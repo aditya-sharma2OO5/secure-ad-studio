@@ -1,0 +1,91 @@
+# Local outputs and raw working logs (never commit)
+outputs/
+
+# Environment files and local secrets (only .env.example is tracked)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.csr
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.srl
+*.secret
+secrets/
+docker-compose.override.yml
+compose.override.yml
+*.har
+*.pcap
+*.pcapng
+storageState*.json
+auth-state*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+celerybeat-schedule*
+
+# Node / Frontend / Playwright
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.map
+*.tsbuildinfo
+*.log.*
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Terraform (optional Cloudflare overlay)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# Logs, editor, and OS temp files
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# Local database / storage data dirs and backup dumps
+pgdata/
+redisdata/
+garagedata/
+backups/
+*.dump
+*.sql.gz
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+
+# Local workflow notes (kept out of public repo)
+/KICKOFF.md
+/REVIEWER_INSTRUCTIONS.md
