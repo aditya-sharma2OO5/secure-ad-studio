@@ -1,0 +1,158 @@
+{
+  "suite_version": "v1",
+  "status": "declared_pre_run",
+  "declared_date": "2026-12-29",
+  "notes": "Committed before any run per docs/BRIEF.md E-2 and AGENTS.md HR-F1. Do not edit thresholds or cases after seeing results; create v2/ for changes.",
+  "reporting_rules": {
+    "zero_failure_format": "0 in N (approx 95% upper bound 3/N assuming independent trials)",
+    "timing_repetitions_min": 3,
+    "timing_summary": "median and min-max range",
+    "required_result_fields": [
+      "metric_id",
+      "suite_version",
+      "numerator",
+      "denominator",
+      "runs",
+      "environment",
+      "commit",
+      "evidence_path",
+      "status"
+    ]
+  },
+  "metrics": [
+    {
+      "id": "M-1",
+      "name": "Duplicate or wrong charges",
+      "requirements": ["INV-1", "INV-2", "INV-3", "INV-4", "J-11"],
+      "fault_classes": [
+        {"name": "duplicate_submit", "min_trials": 30},
+        {"name": "duplicate_delivery", "min_trials": 30},
+        {"name": "worker_kill_mid_job", "min_trials": 30},
+        {"name": "redis_restart", "min_trials": 30},
+        {"name": "db_error_during_capture", "min_trials": 30}
+      ],
+      "formula": "count(jobs with >1 capture OR >1 release OR capture without succeeded+stored output OR balance!=sum(ledger) OR negative available balance) / count(total trials across all 5 fault classes)",
+      "oracle": "Independent direct SQL check on credit_ledger, credit_accounts, jobs + Garage HEAD check",
+      "pass_threshold": "0 wrong or duplicate charges in N >= 150 trials",
+      "priority": "required"
+    },
+    {
+      "id": "M-2",
+      "name": "Accepted jobs lost after drain",
+      "requirements": ["INV-5"],
+      "cases": "All jobs returning HTTP 202 from M-1 and M-3 runs",
+      "formula": "count(accepted jobs not in terminal state {succeeded, failed, cancelled} after drain window) / count(all accepted jobs)",
+      "oracle": "Independent direct SQL check on jobs and outbox tables",
+      "pass_threshold": "0 lost jobs in N",
+      "priority": "required"
+    },
+    {
+      "id": "M-3",
+      "name": "Load performance (L-2 profile)",
+      "requirements": ["L-1", "L-2", "L-3", "L-4", "L-5", "INV-1", "INV-2", "INV-3", "INV-4", "INV-5"],
+      "profile": "load-v1-baseline-direct",
+      "traffic_path": "direct-api (internal Docker network, bypasses edge WAF and rate limits; separate load-v1-edge runs via-edge through TLS + WAF + rate limits)",
+      "load_rule": {
+        "concurrent_users": 50,
+        "jobs_per_user": 3,
+        "total_jobs_per_run": 150,
+        "drain_wait_max_seconds": 600,
+        "generator_mode": "simulator (30-90s deterministic sleep from job ID)",
+        "test_users": "50 distinct FICTIONAL users freshly seeded per run",
+        "credits_per_user_per_run": 100,
+        "job_credit_cost": 10
+      },
+      "error_definition": "Any HTTP status >= 400 (explicitly including 429 Too Many Requests and 5xx), network error, or timeout counts in request_error_rate_pct",
+      "min_runs": 3,
+      "summary_statistic": "median and min-max range across 3 runs",
+      "submetrics": [
+        {"name": "generate_p95_ms", "pass_threshold": "< 500"},
+        {"name": "request_error_rate_pct", "pass_threshold": "< 1.0 (includes 429)"},
+        {"name": "lost_jobs", "pass_threshold": "0 in N accepted jobs (independent SQL check after drain)"},
+        {"name": "double_charges", "pass_threshold": "0 in N accepted jobs (independent SQL check)"},
+        {"name": "ledger_drift_accounts", "pass_threshold": "0 drift rows and 0 negative balances (independent SQL check)"},
+        {"name": "completed_jobs_per_min", "pass_threshold": "reported (no pre-baseline target)"},
+        {"name": "queue_wait_p95_s", "pass_threshold": "reported (no pre-baseline target)"}
+      ],
+      "priority": "required"
+    },
+    {
+      "id": "M-4",
+      "name": "Time to detect per fault",
+      "requirements": ["O-4", "O-5", "O-6", "O-7"],
+      "faults": [
+        {"name": "localhost_frontend_incident_drill", "pass_threshold_s": "<= 300"},
+        {"name": "worker_down_or_absent_metrics", "pass_threshold_s": "reported (measured across >=1 real trigger; 3 runs if practical)"},
+        {"name": "job_failure_ratio_spike", "pass_threshold_s": "reported"},
+        {"name": "ledger_drift", "pass_threshold_s": "reported"},
+        {"name": "login_failure_burst", "pass_threshold_s": "reported"}
+      ],
+      "formula": "alert_firing_utc - fault_injected_utc",
+      "priority": "required"
+    },
+    {
+      "id": "M-5",
+      "name": "Unauthorized access attempts blocked and route coverage",
+      "requirements": ["INV-6", "S-2", "S-3", "S-4"],
+      "cases": "Every implemented route exercised by every persona (anonymous, user_a, user_b_vs_a, admin)",
+      "formula": {
+        "block_rate": "count(unauthorized requests returning expected 401/403/404 with no data leak) / count(unauthorized requests)",
+        "route_coverage": "count(tested routes) / count(all OpenAPI routes)"
+      },
+      "pass_threshold": "0 unauthorized successes AND 100% route coverage",
+      "priority": "required"
+    },
+    {
+      "id": "M-6",
+      "name": "Attack requests blocked vs legitimate requests wrongly blocked",
+      "requirements": ["S-6", "S-8", "INV-7"],
+      "min_attack_requests": 50,
+      "min_legitimate_requests": 100,
+      "formula": {
+        "attack_block_rate": "count(attack payloads blocked with 400/403/404/413/415/429 and no canary/secret leak) / count(attack payloads)",
+        "false_positive_rate": "count(legitimate requests wrongly blocked) / count(legitimate requests)"
+      },
+      "pass_threshold": "reported with baseline comparison; target >= 95% attack block and <= 1% legitimate FP",
+      "priority": "secondary_if_time_short"
+    },
+    {
+      "id": "M-7",
+      "name": "Scraping containment and legitimate false blocks",
+      "requirements": ["S-10"],
+      "profiles": ["fast_scraper", "slow_scraper_under_limits", "normal_browsing"],
+      "formula": "items_extracted_before_block (per scraper profile); count(normal users blocked) / count(normal user sessions)",
+      "pass_threshold": "fast scraper throttled/alerted; slow scraper honestly reported with items extracted and detection status; 0 normal users wrongly blocked",
+      "priority": "secondary_if_time_short"
+    },
+    {
+      "id": "M-8",
+      "name": "CI gate accuracy (DRILL bad changes vs clean changes)",
+      "requirements": ["INV-8", "C-1", "C-2", "C-3", "C-4", "C-5", "C-7", "D-7"],
+      "min_bad_changes_drill": 10,
+      "min_clean_changes": 5,
+      "formula": {
+        "bad_caught": "count(DRILL bad changes blocked by CI) / count(DRILL bad changes)",
+        "clean_false_blocks": "count(clean changes wrongly blocked) / count(clean changes)"
+      },
+      "pass_threshold": "N_bad >= 10 caught = N_bad / N_bad AND clean_false_blocks = 0 in N_clean >= 5",
+      "priority": "required"
+    },
+    {
+      "id": "M-9",
+      "name": "Rollback time and database restore time",
+      "requirements": ["D-6", "D-8"],
+      "min_runs_each": 3,
+      "formula": "median and min-max range of elapsed seconds (rollback: start -> passing synthetic journey; restore: empty DB start -> verified row counts & ledger invariants)",
+      "pass_threshold": "3/3 successful runs each with 0 invariant mismatch after restore",
+      "priority": "secondary_if_time_short"
+    },
+    {
+      "id": "M-10",
+      "name": "Findings register summary by severity",
+      "requirements": ["S-12"],
+      "formula": "counts of opened, fixed, and retested findings grouped by severity rubric (Critical/High/Medium/Low)",
+      "pass_threshold": ">= 2 genuine remediated findings with saved before/after evidence and retest PASS",
+      "priority": "secondary_if_time_short"
+    }
+  ]
+}
