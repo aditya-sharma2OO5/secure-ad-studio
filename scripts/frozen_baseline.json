@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "normalization": "CRLF (\\r\\n) -> LF (\\n) before SHA-256",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "status": "PRESENT",
+      "sha256": "cb43761b655b7482e4d5abd04aff480445c2e988207f4b02c459e2c2b7a5373c"
+    },
+    {
+      "path": "CLAUDE.md",
+      "status": "PRESENT",
+      "sha256": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
+    },
+    {
+      "path": "docs/BRIEF.md",
+      "status": "PRESENT",
+      "sha256": "23d01e3d3b31c9e0c81f73b92624fbbb4172bde5b3ef4bcaeed362854b281bad"
+    },
+    {
+      "path": "FROZEN_FILES.txt",
+      "status": "PRESENT",
+      "sha256": "4d9fed7fcbf5c86356691d8edfe54bc09de5a12aace322362c1a605b1a9470e5"
+    },
+    {
+      "path": "scripts/check_no_fallbacks.py",
+      "status": "PRESENT",
+      "sha256": "9f0f941990326763fcc6f61a8c7873891711aec866e9d3d46a33df99fc2d010c"
+    },
+    {
+      "path": "tests/fallback_allowlist.txt",
+      "status": "ABSENT",
+      "sha256": null
+    }
+  ]
+}
