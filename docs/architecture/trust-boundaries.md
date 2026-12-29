@@ -1,0 +1,22 @@
+# Trust Boundaries Draft (P0)
+
+Status: **Draft v1 (P0, 2026-12-29)**. Every boundary states both **what controls reduce risk** and **what those controls cannot stop** (`AGENTS.md` HR-A7).
+
+| ID | Boundary | Assets Crossing | Primary Controls | What Controls CANNOT Stop |
+|---|---|---|---|---|
+| **TB-0 → TB-1** | Untrusted browser / internet client / AI browser agent → Edge proxy | Credentials, session cookies, CSRF tokens, uploaded images, prompt text, API requests, scraped pages | TLS, OWASP CRS WAF, per-IP rate/conn limits, request body size cap, security headers (CSP, HSTS, X-Content-Type-Options, Referrer-Policy), Turnstile on signup/login (real keys required in prod) | A legitimate logged-in user (or AI browser agent using their session) performing permitted actions; low-and-slow scraping under rate thresholds; vendor Turnstile test keys provide zero bot protection (KL-04). |
+| **TB-1 → TB-2** | Edge proxy → FastAPI API | Authenticated/unauthenticated `/api/...` traffic, `X-Request-ID`, cookies, CSRF, multipart uploads | Same-origin routing only (no wildcard CORS), trusted proxy header stripping/overwriting, strict Pydantic schemas, Argon2id, opaque hashed DB sessions, CSRF synchronizer token, RBAC, login throttling, generic errors, no user enumeration | Bugs in business logic within authorized scope; XSS inside SPA triggering authenticated calls if CSP were bypassed. |
+| **TB-2 → TB-3** | API → Private services (domain logic, Redis, Celery, simulator) | Job IDs, untrusted user text/image references, credit tariff constants, `request_id`/`job_id` | Server-side prompt template separation (`PROMPT_CANARY_TOKEN` never serialized), internal Docker network, Redis password + `noeviction` + AOF, generator receives zero secrets/DB creds/cross-user data, transactional outbox | Prompt injection influencing *simulated* text/metadata inside a single job's own sandboxed output (must not affect other users or secrets — tested in S-11). |
+| **TB-2/TB-3 → TB-4** | API / Worker / Reconciler → PostgreSQL & Garage S3 | Tenant rows, credit ledger entries, audit records, product uploads, generated videos | Separate least-privilege DB roles (`sas_migrator`, `sas_api`, `sas_worker`, `sas_reconciler`), `ENABLE` + `FORCE ROW LEVEL SECURITY`, fail-closed `app.current_user_id`, append-only ledger + partial unique indexes + CHECK constraints, private Garage bucket, magic-byte check + image re-encode (reject SVG), random upload keys, short-lived presigned URLs | Full API-container RCE compromising `sas_api` credentials to spoof `app.current_user_id`; accidental deletion of unversioned objects in Garage via valid write key (KL-06). |
+| **TB-2/TB-3 → TB-5** | App / Worker / Edge → Observability & Logs | Metrics, JSON logs, synthetic journey status, alert payloads | Redaction filter stripping secrets/cookies/emails/presigned URLs before emission, `obs_net` internal, Grafana/Prometheus/Alertmanager bound to `127.0.0.1` only with auth on Grafana, outside-in journey checking real browser flow | Alert blind spots if Alertmanager itself fails without an external dead-man switch (noted as limitation in KL-01). |
+| **TB-6 → Stack** | GitHub Actions CI/CD → Repository & Runtime Deployment | Source code, commit history, container images, env configs, deploy approvals | Least-privilege workflow `permissions`, SHA-pinned actions, no secrets on untrusted PRs, Dependabot 14-day cooldown, `gitleaks`, `check_no_fallbacks.py`, Grype (not compromised Trivy), OSV-Scanner, pip-audit, npm audit, bundle gate, `ops.py deploy` auto-rollback | Compromised upstream maintainer releases older than 14 days before advisory disclosure; compromised local developer workstation holding repo/Docker access. |
+
+## Proprietary IP and Secret Classification Preview (S-7)
+
+| Item | Classification | May Reach Browser? |
+|---|---|---|
+| Relative API route paths (`/api/jobs`, `/api/generate`) | Public configuration | Yes (inherent to SPA calls) |
+| Static UI labels, job states, Turnstile **public** sitekey | Public configuration | Yes |
+| `PROMPT_CANARY_TOKEN` and server-side ad prompt templates / workflow rules | **Proprietary / internal IP** | **No** (verified in S-7 bundle, response & log checks) |
+| DB passwords, Redis password, Garage keys, `SESSION_SECRET_KEY`, `CSRF_SECRET_KEY`, `TURNSTILE_SECRET_KEY`, presigned URL signatures in logs | **True secret** | **No** |
+| Another user's IDs, emails, uploads, job statuses, ledger rows | **Tenant-private data** | **No** |

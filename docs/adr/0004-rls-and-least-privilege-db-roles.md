@@ -1,0 +1,29 @@
+# ADR-0004: PostgreSQL Least-Privilege Roles and Forced Row Level Security
+
+- **Status:** Accepted (P0, 2026-12-29)
+- **Requirements:** INV-6, S-3, S-4
+
+## Context
+Application-layer authorization checks alone can be bypassed by a single missing `WHERE user_id = ...` clause or ORM bug. `docs/BRIEF.md` S-4 mandates separate database roles, forced RLS, per-transaction user context, fail-closed unset context, and direct SQL proof run as the API role.
+
+## Decision
+1. **Separate database roles (no shared superuser, zero runtime `BYPASSRLS`):**
+   - `sas_migrator`: Owns schema and tables; used strictly during Alembic migrations (`ops.py deploy`), never by runtime containers.
+   - `sas_api`: `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOBYPASSRLS`. Owns **zero** tables. Granted minimal DML (`SELECT`/`INSERT`/`UPDATE` as required; NO `DELETE` on `credit_ledger` or `audit_log`; NO DDL).
+   - `sas_worker`: `NOSUPERUSER`, `NOBYPASSRLS`. Owns **zero** tables. Scoped access for job claiming, state transitions, output recording, and ledger capture/release (via explicit per-role RLS policies or reviewed `SECURITY DEFINER` stored functions owned by `sas_migrator` with fixed `SET search_path = pg_catalog, public`).
+   - `sas_dispatcher`: `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOBYPASSRLS`. Owns **zero** tables. Dedicated role for the outbox dispatcher only. Granted `SELECT`/`UPDATE` **only on `outbox`** (no access to `users`, `sessions`, `products`, `credit_accounts`, `credit_ledger`, or `audit_log`).
+   - `sas_reconciler`: `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOBYPASSRLS`. Owns **zero** tables. Dedicated role for the scheduled reconciler only. Granted read-only visibility across users on `jobs`, `outbox`, `credit_accounts`, and `credit_ledger` for expired-lease detection, stuck/orphan checks, and drift computation; state mutations (requeue expired lease, release orphaned reservation, append reconciler audit row) occur strictly through reviewed `SECURITY DEFINER` functions with fixed `search_path` and fencing checks (`WHERE state = 'running' AND lease_expires_at < now()`). Zero access to `sessions`, password hashes, or product uploads.
+2. **How `sas_dispatcher` and `sas_reconciler` read across users without `BYPASSRLS`:**
+   - Neither role receives `BYPASSRLS` (nor ownership of any table).
+   - Instead, PostgreSQL evaluates **explicit role-scoped RLS policies** alongside tenant policies (under `FORCE ROW LEVEL SECURITY`):
+     - On `outbox`: `CREATE POLICY outbox_dispatcher_rw ON outbox FOR SELECT, UPDATE TO sas_dispatcher USING (true) WITH CHECK (true);` (row lock via `FOR UPDATE SKIP LOCKED`, updates only `published_at`, `attempts`, `last_error` via column-level `GRANT UPDATE (...)`).
+     - On `jobs`, `outbox`, `credit_accounts`, `credit_ledger`: explicit `FOR SELECT TO sas_reconciler USING (true)` policies (read-only cross-tenant audit/drift view) — OR narrow `SECURITY DEFINER` functions owned by `sas_migrator` with fixed `SET search_path = pg_catalog, public` and `REVOKE ALL ... FROM PUBLIC; GRANT EXECUTE ... TO sas_reconciler;`. Note: `SECURITY DEFINER` executes as the table owner (`sas_migrator`, subject to `FORCE RLS` unless the function owner has an explicit `TO sas_migrator` policy on those tables — exact SQL verified in P1 direct-SQL tests!).
+   - All tenant roles (`sas_api`) stay bound strictly to `NULLIF(current_setting('app.current_user_id', true), '')::uuid` and receive zero rows when context is unset.
+3. **Enable AND Force RLS:** Every tenant-scoped table (`users`, `sessions`, `products`, `jobs`, `outbox`, `credit_accounts`, `credit_ledger`, `idempotency_keys`, etc.) executes `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` and `ALTER TABLE ... FORCE ROW LEVEL SECURITY`.
+4. **Fail-closed transaction context:** Every authenticated API transaction runs `SELECT set_config('app.current_user_id', :uid, true)` (transaction-local) and `SELECT set_config('app.current_role', :role, true)`. RLS policies compare against `NULLIF(current_setting('app.current_user_id', true), '')::uuid`. When unset or empty, the expression yields `NULL`, matching **zero rows** (fail closed).
+5. **Independent verification:** Tests in P1/P2 connect directly as `sas_api`, `sas_dispatcher`, and `sas_reconciler` without calling the API and verify: (a) `sas_api` with unset context returns 0 rows, (b) user B context cannot read/update/delete user A rows, (c) `sas_api` cannot `UPDATE`/`DELETE` `credit_ledger` or `ALTER TABLE` or disable RLS, (d) `sas_dispatcher` cannot read `users`, `sessions`, `jobs`, or `credit_ledger`, and (e) none of `sas_api`, `sas_worker`, `sas_dispatcher`, `sas_reconciler` has `rolbypassrls = true` or `rolsuper = true`.
+
+## Consequences & Trade-offs
+- **Benefits:** Defense in depth against IDOR/missing-filter bugs in FastAPI handlers, plus blast-radius separation between outbox dispatch, reconciliation, worker execution, and API handling — without granting `BYPASSRLS` to any runtime role.
+- **Limitations:** Connection pooling requires strictly transaction-local `set_config(..., true)` (never session-level `SET` without reset) so context cannot bleed across pooled requests. Admin routes and login/register lookups require carefully audited narrow `SECURITY DEFINER` functions or explicit `app.current_role = 'admin'` policy verified in tests. Because `FORCE RLS` also applies to table owners, any `SECURITY DEFINER` function owned by `sas_migrator` must have an explicit scoped policy (verified in P1 SQL tests, never assumed).
+- **Cannot stop:** Compromised `sas_api` credentials executing as a spoofed `app.current_user_id` via SQL injection or RCE in the API container (mitigated by parameterized SQLAlchemy queries, WAF, input validation, and non-root read-only containers), or compromised `sas_reconciler` credentials reading cross-user job/ledger metadata within its read policy.
