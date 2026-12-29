@@ -3,3 +3,5 @@ CLAUDE.md
 docs/BRIEF.md
 scripts/check_no_fallbacks.py
 tests/fallback_allowlist.txt
+docs/SLO.md
+evals/v1/suite.json

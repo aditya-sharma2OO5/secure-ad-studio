@@ -20,7 +20,7 @@
     {
       "path": "FROZEN_FILES.txt",
       "status": "PRESENT",
-      "sha256": "4d9fed7fcbf5c86356691d8edfe54bc09de5a12aace322362c1a605b1a9470e5"
+      "sha256": "e7b4d956f9ab947c1998e4cf18bf0dc1e483b1cf9920b9acd324f8ed9d62489a"
     },
     {
       "path": "scripts/check_no_fallbacks.py",
@@ -31,6 +31,16 @@
       "path": "tests/fallback_allowlist.txt",
       "status": "ABSENT",
       "sha256": null
+    },
+    {
+      "path": "docs/SLO.md",
+      "status": "PRESENT",
+      "sha256": "10422023d8a15e80089524aafaf7d3fb00692fad8c9b372d588073f58a77b0b6"
+    },
+    {
+      "path": "evals/v1/suite.json",
+      "status": "PRESENT",
+      "sha256": "9ad7e7f464913dc7a3f2063ded7b042ea5ac2ee900183aba17d30f1b5ba4b2b5"
     }
   ]
 }
