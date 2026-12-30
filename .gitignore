@@ -44,6 +44,7 @@ celerybeat-schedule*
 node_modules/
 dist/
 build/
+!evidence/**/build/
 .vite/
 coverage/
 *.map
