@@ -1,0 +1,122 @@
+DRILL: building p1a-fix-drill-bad from p1a-fix (broken index.html, no localhost)
+BEFORE frontend running id=sha256:1595ca53fb655f341941f24d53a230b841955753a4a0407a84df4cca309ac173 (good=sha256:1595ca53fb655f341941f24d53a230b841955753a4a0407a84df4cca309ac173, drill_bad=sha256:b16c466f22a7c075c8289e8c6b29f1acf4cd97810d255d1ff612fd3bbccb1953)
+=== ops.py deploy stdout ===
+OK: no pattern matches in 36 file(s)
+OK: bundle gate passed for <REPO_ROOT>\outputs\bundle_check_tmp\tmpjrk4rg8l\html
+OK: smoke journey passed (request_id=smoke-ddf1ad070c064405)
+UTC: 2026-12-30T12:14:44.335214+00:00
+Root: <REPO_ROOT>
+Baseline: <REPO_ROOT>\scripts\frozen_baseline.json
+Normalization: CRLF (\r\n) -> LF (\n) before SHA-256
+OK                  cb43761b655b7482e4d5abd04aff480445c2e988207f4b02c459e2c2b7a5373c  AGENTS.md
+OK                  336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49  CLAUDE.md
+OK                  23d01e3d3b31c9e0c81f73b92624fbbb4172bde5b3ef4bcaeed362854b281bad  docs/BRIEF.md
+OK                  e7b4d956f9ab947c1998e4cf18bf0dc1e483b1cf9920b9acd324f8ed9d62489a  FROZEN_FILES.txt
+OK                  9f0f941990326763fcc6f61a8c7873891711aec866e9d3d46a33df99fc2d010c  scripts/check_no_fallbacks.py
+OK_ABSENT           ----------------------------------------------------------------  tests/fallback_allowlist.txt
+OK                  10422023d8a15e80089524aafaf7d3fb00692fad8c9b372d588073f58a77b0b6  docs/SLO.md
+OK                  9ad7e7f464913dc7a3f2063ded7b042ea5ac2ee900183aba17d30f1b5ba4b2b5  evals/v1/suite.json
+OK: 8 frozen entries match baseline
+OK: stack ready at https://127.0.0.1:8443/api/health/ready
+OK: stack ready at https://127.0.0.1:8443/api/health/ready
+
+=== ops.py deploy stderr ===
+ Container secure-ad-studio-postgres-1 Running 
+ Container secure-ad-studio-postgres-1 Waiting 
+ Container secure-ad-studio-postgres-1 Healthy 
+ Container secure-ad-studio-migrator-run-969ad77cc9eb Creating 
+ Container secure-ad-studio-migrator-run-969ad77cc9eb Created 
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+ Container secure-ad-studio-garage-1 Running 
+ Container secure-ad-studio-redis-1 Running 
+ Container secure-ad-studio-postgres-1 Running 
+ Container secure-ad-studio-api-1 Recreate 
+ Container secure-ad-studio-reconciler-1 Recreate 
+ Container secure-ad-studio-dispatcher-1 Recreate 
+ Container secure-ad-studio-worker-1 Recreate 
+ Container secure-ad-studio-frontend-1 Recreate 
+ Container secure-ad-studio-frontend-1 Recreated 
+ Container secure-ad-studio-reconciler-1 Recreated 
+ Container secure-ad-studio-dispatcher-1 Recreated 
+ Container secure-ad-studio-api-1 Recreated 
+ Container secure-ad-studio-edge-1 Recreate 
+ Container secure-ad-studio-edge-1 Recreated 
+ Container secure-ad-studio-worker-1 Recreated 
+ Container secure-ad-studio-frontend-1 Starting 
+ Container secure-ad-studio-redis-1 Waiting 
+ Container secure-ad-studio-postgres-1 Waiting 
+ Container secure-ad-studio-redis-1 Healthy 
+ Container secure-ad-studio-postgres-1 Healthy 
+ Container secure-ad-studio-worker-1 Starting 
+ Container secure-ad-studio-reconciler-1 Starting 
+ Container secure-ad-studio-dispatcher-1 Starting 
+ Container secure-ad-studio-api-1 Starting 
+ Container secure-ad-studio-frontend-1 Started 
+ Container secure-ad-studio-worker-1 Started 
+ Container secure-ad-studio-reconciler-1 Started 
+ Container secure-ad-studio-dispatcher-1 Started 
+ Container secure-ad-studio-api-1 Started 
+ Container secure-ad-studio-api-1 Waiting 
+ Container secure-ad-studio-api-1 Healthy 
+ Container secure-ad-studio-edge-1 Starting 
+ Container secure-ad-studio-edge-1 Started 
+FAIL: SPA root check status=200
+ERROR: deploy of p1a-fix-drill-bad failed (Smoke journey FAILED against https://127.0.0.1:8443); rolling back to p1a-fix
+ Container secure-ad-studio-postgres-1 Running 
+ Container secure-ad-studio-postgres-1 Waiting 
+ Container secure-ad-studio-postgres-1 Healthy 
+ Container secure-ad-studio-migrator-run-db1994857440 Creating 
+ Container secure-ad-studio-migrator-run-db1994857440 Created 
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+ Container secure-ad-studio-garage-1 Running 
+ Container secure-ad-studio-redis-1 Running 
+ Container secure-ad-studio-postgres-1 Running 
+ Container secure-ad-studio-api-1 Recreate 
+ Container secure-ad-studio-dispatcher-1 Recreate 
+ Container secure-ad-studio-worker-1 Recreate 
+ Container secure-ad-studio-reconciler-1 Recreate 
+ Container secure-ad-studio-frontend-1 Recreate 
+ Container secure-ad-studio-frontend-1 Recreated 
+ Container secure-ad-studio-reconciler-1 Recreated 
+ Container secure-ad-studio-dispatcher-1 Recreated 
+ Container secure-ad-studio-api-1 Recreated 
+ Container secure-ad-studio-edge-1 Recreate 
+ Container secure-ad-studio-edge-1 Recreated 
+ Container secure-ad-studio-worker-1 Recreated 
+ Container secure-ad-studio-frontend-1 Starting 
+ Container secure-ad-studio-postgres-1 Waiting 
+ Container secure-ad-studio-redis-1 Waiting 
+ Container secure-ad-studio-redis-1 Healthy 
+ Container secure-ad-studio-postgres-1 Healthy 
+ Container secure-ad-studio-worker-1 Starting 
+ Container secure-ad-studio-dispatcher-1 Starting 
+ Container secure-ad-studio-reconciler-1 Starting 
+ Container secure-ad-studio-api-1 Starting 
+ Container secure-ad-studio-frontend-1 Started 
+ Container secure-ad-studio-worker-1 Started 
+ Container secure-ad-studio-dispatcher-1 Started 
+ Container secure-ad-studio-reconciler-1 Started 
+ Container secure-ad-studio-api-1 Started 
+ Container secure-ad-studio-api-1 Waiting 
+ Container secure-ad-studio-api-1 Healthy 
+ Container secure-ad-studio-edge-1 Starting 
+ Container secure-ad-studio-edge-1 Started 
+ROLLBACK COMPLETE: restored p1a-fix in 13.09s
+
+=== DRILL SUMMARY ===
+{
+  "drill_label": "DRILL",
+  "good_tag": "p1a-fix",
+  "bad_tag": "p1a-fix-drill-bad",
+  "deploy_exit_code": 1,
+  "before_frontend_image_id": "sha256:1595ca53fb655f341941f24d53a230b841955753a4a0407a84df4cca309ac173",
+  "bad_frontend_image_id": "sha256:b16c466f22a7c075c8289e8c6b29f1acf4cd97810d255d1ff612fd3bbccb1953",
+  "after_frontend_image_id": "sha256:1595ca53fb655f341941f24d53a230b841955753a4a0407a84df4cca309ac173",
+  "recorded_deployed_tag": "p1a-fix",
+  "rollback_restored_good_image": true,
+  "rollback_banner_present": true,
+  "smoke_failed_on_bad_tag": true
+}
+OK: D-5 DRILL failed deploy detected and auto-rolled back to p1a-fix

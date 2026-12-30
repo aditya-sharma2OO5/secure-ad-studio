@@ -1,0 +1,30 @@
+OK: generated local env at <REPO_ROOT>\outputs\P1a-FIX\fresh_copy_stack\.env, Garage config at <REPO_ROOT>\outputs\P1a-FIX\fresh_copy_stack\secrets\garage.toml, TLS certs in <REPO_ROOT>\outputs\P1a-FIX\fresh_copy_stack\secrets\tls
+OK: bundle gate passed for <REPO_ROOT>\outputs\P1a-FIX\fresh_copy_stack\outputs\bundle_check_tmp\tmpmlrcggvs\html
+SEED_CREATED admin.fictional@fictional.invalid (admin, credits=500)
+SEED_CREATED synthetic.fictional@fictional.invalid (user, credits=100)
+OK: smoke journey passed (request_id=smoke-c513cb624f89400d)
+Building sas-backend:p1a-fix-fresh from <REPO_ROOT>\outputs\P1a-FIX\fresh_copy_stack\backend ...
+Building sas-frontend:p1a-fix-fresh from <REPO_ROOT>\outputs\P1a-FIX\fresh_copy_stack\frontend ...
+Building sas-edge:p1a-fix-fresh from <REPO_ROOT>\outputs\P1a-FIX\fresh_copy_stack\infra\edge ...
+OK: Garage initialized (bucket=sas-private-media)
+OK: stack ready at https://127.0.0.1:8444/api/health/ready
+OK: stack up and smoke-verified (tag=p1a-fix-fresh)
+DRIVER    VOLUME NAME
+local     sas-fresh-p1a-fix_garagedata
+local     sas-fresh-p1a-fix_pgdata
+local     sas-fresh-p1a-fix_redisdata
+NAME                             IMAGE                                                                                           COMMAND                  SERVICE      CREATED          STATUS                           PORTS
+sas-fresh-p1a-fix-api-1          sas-backend:p1a-fix-fresh                                                                       "uvicorn app.main:ap…"   api          7 seconds ago    Up 6 seconds (healthy)           8000/tcp
+sas-fresh-p1a-fix-dispatcher-1   sas-backend:p1a-fix-fresh                                                                       "python -m app.dispa…"   dispatcher   7 seconds ago    Up 6 seconds                     8000/tcp
+sas-fresh-p1a-fix-edge-1         sas-edge:p1a-fix-fresh                                                                          "/docker-entrypoint.…"   edge         7 seconds ago    Up 1 second (health: starting)   127.0.0.1:8444->8443/tcp
+sas-fresh-p1a-fix-frontend-1     sas-frontend:p1a-fix-fresh                                                                      "/docker-entrypoint.…"   frontend     7 seconds ago    Up 7 seconds                     80/tcp, 8080/tcp
+sas-fresh-p1a-fix-garage-1       dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013    "/garage -c /etc/gar…"   garage       17 seconds ago   Up 17 seconds                    
+sas-fresh-p1a-fix-postgres-1     postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139   "docker-entrypoint.s…"   postgres     17 seconds ago   Up 17 seconds (healthy)          5432/tcp
+sas-fresh-p1a-fix-reconciler-1   sas-backend:p1a-fix-fresh                                                                       "python -m app.recon…"   reconciler   7 seconds ago    Up 7 seconds                     8000/tcp
+sas-fresh-p1a-fix-redis-1        redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe        "docker-entrypoint.s…"   redis        17 seconds ago   Up 17 seconds (healthy)          6379/tcp
+sas-fresh-p1a-fix-worker-1       sas-backend:p1a-fix-fresh                                                                       "celery -A app.worke…"   worker       7 seconds ago    Up 7 seconds                     8000/tcp
+$ <REPO_ROOT>\.venv\Scripts\python.exe scripts/ops.py init-local --tag p1a-fix-fresh
+$ <REPO_ROOT>\.venv\Scripts\python.exe scripts/ops.py up --tag p1a-fix-fresh
+=== FRESH COPY VOLUMES ===
+=== FRESH COPY CONTAINERS ===
+OK: fresh copy started with new volumes, passed readiness + smoke journey, and stopped

@@ -1,0 +1,192 @@
+{
+  "containers": [
+    {
+      "container": "secure-ad-studio-api-1",
+      "image": "sas-backend:p1a-fix",
+      "config_user": "10001:10001",
+      "live_uid": "10001",
+      "readonly_rootfs": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "published_ports": [],
+      "mem_limit_bytes": 536870912,
+      "nano_cpus": 1000000000,
+      "restart_policy": "unless-stopped"
+    },
+    {
+      "container": "secure-ad-studio-dispatcher-1",
+      "image": "sas-backend:p1a-fix",
+      "config_user": "10001:10001",
+      "live_uid": "10001",
+      "readonly_rootfs": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "published_ports": [],
+      "mem_limit_bytes": 201326592,
+      "nano_cpus": 500000000,
+      "restart_policy": "unless-stopped"
+    },
+    {
+      "container": "secure-ad-studio-edge-1",
+      "image": "sas-edge:p1a-fix",
+      "config_user": "101:101",
+      "live_uid": "101",
+      "readonly_rootfs": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "published_ports": [
+        "8443/tcp->[{'HostIp': '127.0.0.1', 'HostPort': '8443'}]"
+      ],
+      "mem_limit_bytes": 268435456,
+      "nano_cpus": 500000000,
+      "restart_policy": "unless-stopped"
+    },
+    {
+      "container": "secure-ad-studio-frontend-1",
+      "image": "sas-frontend:p1a-fix",
+      "config_user": "101:101",
+      "live_uid": "101",
+      "readonly_rootfs": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "published_ports": [],
+      "mem_limit_bytes": 134217728,
+      "nano_cpus": 250000000,
+      "restart_policy": "unless-stopped"
+    },
+    {
+      "container": "secure-ad-studio-garage-1",
+      "image": "dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013",
+      "config_user": "(image-default)",
+      "live_uid": "unknown",
+      "readonly_rootfs": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "published_ports": [],
+      "mem_limit_bytes": 268435456,
+      "nano_cpus": 500000000,
+      "restart_policy": "unless-stopped"
+    },
+    {
+      "container": "secure-ad-studio-postgres-1",
+      "image": "postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139",
+      "config_user": "(image-default)",
+      "live_uid": "0",
+      "readonly_rootfs": false,
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [
+        "CAP_CHOWN",
+        "CAP_DAC_OVERRIDE",
+        "CAP_FOWNER",
+        "CAP_SETGID",
+        "CAP_SETUID"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "published_ports": [],
+      "mem_limit_bytes": 805306368,
+      "nano_cpus": 1000000000,
+      "restart_policy": "unless-stopped"
+    },
+    {
+      "container": "secure-ad-studio-reconciler-1",
+      "image": "sas-backend:p1a-fix",
+      "config_user": "10001:10001",
+      "live_uid": "10001",
+      "readonly_rootfs": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "published_ports": [],
+      "mem_limit_bytes": 201326592,
+      "nano_cpus": 500000000,
+      "restart_policy": "unless-stopped"
+    },
+    {
+      "container": "secure-ad-studio-redis-1",
+      "image": "redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+      "config_user": "999:1000",
+      "live_uid": "999",
+      "readonly_rootfs": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "published_ports": [],
+      "mem_limit_bytes": 268435456,
+      "nano_cpus": 500000000,
+      "restart_policy": "unless-stopped"
+    },
+    {
+      "container": "secure-ad-studio-worker-1",
+      "image": "sas-backend:p1a-fix",
+      "config_user": "10001:10001",
+      "live_uid": "10001",
+      "readonly_rootfs": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "published_ports": [],
+      "mem_limit_bytes": 536870912,
+      "nano_cpus": 1000000000,
+      "restart_policy": "unless-stopped"
+    }
+  ],
+  "frontend_map_files": [],
+  "dockerfiles": {
+    "backend/Dockerfile": {
+      "stage_count": 2,
+      "multi_stage": true,
+      "copies_env_or_secrets": false
+    },
+    "frontend/Dockerfile": {
+      "stage_count": 2,
+      "multi_stage": true,
+      "copies_env_or_secrets": false
+    },
+    "infra/edge/Dockerfile": {
+      "stage_count": 1,
+      "multi_stage": false,
+      "copies_env_or_secrets": false
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "command": [
+    ".\\.venv\\Scripts\\python.exe",
+    "outputs/P1a-FIX/run_linux_static_checks.py",
+    "pip-audit-dev"
+  ],
+  "cwd": ".",
+  "git_commit": "f30f26df2cba0c9a5b3ec6bfe9a551d989a66178",
+  "started_utc": "2026-12-30T12:14:59.707078+00:00",
+  "finished_utc": "2026-12-30T12:15:21.500985+00:00",
+  "timeout_seconds": 300,
+  "timed_out": false,
+  "exit_code": 1,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

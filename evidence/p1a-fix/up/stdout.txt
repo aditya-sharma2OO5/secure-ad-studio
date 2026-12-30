@@ -1,0 +1,6 @@
+SEED_EXISTS  admin.fictional@fictional.invalid (admin)
+SEED_EXISTS  synthetic.fictional@fictional.invalid (user)
+OK: smoke journey passed (request_id=smoke-abd1e457bd274471)
+OK: Garage initialized (bucket=sas-private-media)
+OK: stack ready at https://127.0.0.1:8443/api/health/ready
+OK: stack up and smoke-verified (tag=p1a-fix)

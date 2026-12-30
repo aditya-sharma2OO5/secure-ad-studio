@@ -1,0 +1,60 @@
+{
+  "tag": "p1a-fix",
+  "recorded_deployed_tag": "p1a-fix",
+  "images": {
+    "sas-backend:p1a-fix": "sha256:b473ef2a84557ec826a9a0ed1ce2314b594506aef2875820dfd64cc948cc2ec6",
+    "sas-frontend:p1a-fix": "sha256:1595ca53fb655f341941f24d53a230b841955753a4a0407a84df4cca309ac173",
+    "sas-edge:p1a-fix": "sha256:7087ae0aff7ff293719bcfb59811913d43e6a905d1738d957765cca9d0329273"
+  },
+  "services": [
+    {
+      "service": "api",
+      "expected_ref": "sas-backend:p1a-fix",
+      "expected_image_id": "sha256:b473ef2a84557ec826a9a0ed1ce2314b594506aef2875820dfd64cc948cc2ec6",
+      "actual_ref": "sas-backend:p1a-fix",
+      "actual_image_id": "sha256:b473ef2a84557ec826a9a0ed1ce2314b594506aef2875820dfd64cc948cc2ec6",
+      "match": true
+    },
+    {
+      "service": "worker",
+      "expected_ref": "sas-backend:p1a-fix",
+      "expected_image_id": "sha256:b473ef2a84557ec826a9a0ed1ce2314b594506aef2875820dfd64cc948cc2ec6",
+      "actual_ref": "sas-backend:p1a-fix",
+      "actual_image_id": "sha256:b473ef2a84557ec826a9a0ed1ce2314b594506aef2875820dfd64cc948cc2ec6",
+      "match": true
+    },
+    {
+      "service": "dispatcher",
+      "expected_ref": "sas-backend:p1a-fix",
+      "expected_image_id": "sha256:b473ef2a84557ec826a9a0ed1ce2314b594506aef2875820dfd64cc948cc2ec6",
+      "actual_ref": "sas-backend:p1a-fix",
+      "actual_image_id": "sha256:b473ef2a84557ec826a9a0ed1ce2314b594506aef2875820dfd64cc948cc2ec6",
+      "match": true
+    },
+    {
+      "service": "reconciler",
+      "expected_ref": "sas-backend:p1a-fix",
+      "expected_image_id": "sha256:b473ef2a84557ec826a9a0ed1ce2314b594506aef2875820dfd64cc948cc2ec6",
+      "actual_ref": "sas-backend:p1a-fix",
+      "actual_image_id": "sha256:b473ef2a84557ec826a9a0ed1ce2314b594506aef2875820dfd64cc948cc2ec6",
+      "match": true
+    },
+    {
+      "service": "frontend",
+      "expected_ref": "sas-frontend:p1a-fix",
+      "expected_image_id": "sha256:1595ca53fb655f341941f24d53a230b841955753a4a0407a84df4cca309ac173",
+      "actual_ref": "sas-frontend:p1a-fix",
+      "actual_image_id": "sha256:1595ca53fb655f341941f24d53a230b841955753a4a0407a84df4cca309ac173",
+      "match": true
+    },
+    {
+      "service": "edge",
+      "expected_ref": "sas-edge:p1a-fix",
+      "expected_image_id": "sha256:7087ae0aff7ff293719bcfb59811913d43e6a905d1738d957765cca9d0329273",
+      "actual_ref": "sas-edge:p1a-fix",
+      "actual_image_id": "sha256:7087ae0aff7ff293719bcfb59811913d43e6a905d1738d957765cca9d0329273",
+      "match": true
+    }
+  ]
+}
+OK: all 6 app/edge services run exact promoted image IDs for tag=p1a-fix

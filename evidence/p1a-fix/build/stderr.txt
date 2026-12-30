@@ -1,0 +1,186 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 999B 0.0s done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 1.6s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+#4 DONE 1.5s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 2B done
+#5 DONE 0.0s
+
+#6 [builder 1/4] FROM docker.io/library/python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+#6 resolve docker.io/library/python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 147.31kB done
+#7 DONE 0.0s
+
+#8 [builder 2/4] WORKDIR /build
+#8 CACHED
+
+#9 [builder 3/4] COPY requirements.txt .
+#9 CACHED
+
+#10 [builder 4/4] RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+#10 CACHED
+
+#11 [runtime 3/8] COPY --from=builder /install /usr/local
+#11 CACHED
+
+#12 [runtime 2/8] RUN groupadd --system --gid 10001 app &&     useradd --system --uid 10001 --gid app --home-dir /nonexistent --shell /usr/sbin/nologin app
+#12 CACHED
+
+#13 [runtime 4/8] WORKDIR /app
+#13 CACHED
+
+#14 [runtime 5/8] COPY app/ /app/app/
+#14 DONE 0.0s
+
+#15 [runtime 6/8] COPY alembic/ /app/alembic/
+#15 DONE 0.0s
+
+#16 [runtime 7/8] COPY alembic.ini /app/alembic.ini
+#16 DONE 0.0s
+
+#17 [runtime 8/8] RUN chown -R app:app /app
+#17 DONE 0.4s
+
+#18 exporting to image
+#18 exporting layers
+#18 exporting layers 0.2s done
+#18 exporting manifest sha256:046bf86e3c4c787582e75ba42d35c5a768d6223619996fba464559ec5b423d3c 0.0s done
+#18 exporting config sha256:11fff750fc0fd176875e95a18eaf07f31330d2548860902022604c9625212aa3 0.0s done
+#18 exporting attestation manifest sha256:20819ac71e7d377f6e6b87d4dd9e7aa95c0c042d8ea4ac2206c542bf02c350ee 0.0s done
+#18 exporting manifest list sha256:b473ef2a84557ec826a9a0ed1ce2314b594506aef2875820dfd64cc948cc2ec6 0.0s done
+#18 naming to docker.io/library/sas-backend:p1a-fix done
+#18 unpacking to docker.io/library/sas-backend:p1a-fix 0.1s done
+#18 DONE 0.5s
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 941B done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.4s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+#4 DONE 1.5s
+
+#5 [internal] load metadata for docker.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+#5 DONE 1.6s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2B done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 DONE 0.0s
+
+#8 [builder 1/7] FROM docker.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+#8 resolve docker.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+#8 resolve docker.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 0.0s done
+#8 DONE 0.1s
+
+#9 [runtime 1/4] FROM docker.io/library/nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+#9 resolve docker.io/library/nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce 0.0s done
+#9 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 412B done
+#7 DONE 0.0s
+
+#10 [builder 4/7] RUN npm ci --ignore-scripts
+#10 CACHED
+
+#11 [builder 7/7] RUN npm run typecheck && npm run build
+#11 CACHED
+
+#12 [builder 3/7] COPY package.json package-lock.json ./
+#12 CACHED
+
+#13 [builder 5/7] COPY tsconfig.json vite.config.ts index.html ./
+#13 CACHED
+
+#14 [runtime 2/4] RUN rm -f /etc/nginx/conf.d/default.conf &&     mkdir -p /tmp/nginx/client_temp /tmp/nginx/proxy_temp /tmp/nginx/fastcgi_temp              /tmp/nginx/uwsgi_temp /tmp/nginx/scgi_temp &&     chown -R 101:101 /tmp/nginx /var/cache/nginx
+#14 CACHED
+
+#15 [runtime 3/4] COPY nginx.conf /etc/nginx/nginx.conf
+#15 CACHED
+
+#16 [builder 2/7] WORKDIR /build
+#16 CACHED
+
+#17 [builder 6/7] COPY src/ ./src/
+#17 CACHED
+
+#18 [runtime 4/4] COPY --from=builder /build/dist /usr/share/nginx/html
+#18 CACHED
+
+#19 exporting to image
+#19 exporting layers 0.0s done
+#19 exporting manifest sha256:0b83c67f688628ce6bc93674aab5325815ad570722620d3b757487ed447f5a93 done
+#19 exporting config sha256:59010e020112a592e82477a632071762735878941d868490ca943411189c0c47 done
+#19 exporting attestation manifest sha256:13d57545c146a918549397105a6b2d93ee8a8d407da58adf2f0db4fcfebc256d 0.0s done
+#19 exporting manifest list sha256:1595ca53fb655f341941f24d53a230b841955753a4a0407a84df4cca309ac173 0.0s done
+#19 naming to docker.io/library/sas-frontend:p1a-fix done
+#19 unpacking to docker.io/library/sas-frontend:p1a-fix done
+#19 DONE 0.1s
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 598B done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.4s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 2B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 32B done
+#6 DONE 0.0s
+
+#7 [1/3] FROM docker.io/library/nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+#7 resolve docker.io/library/nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce 0.0s done
+#7 DONE 0.0s
+
+#8 [2/3] RUN rm -f /etc/nginx/conf.d/default.conf &&     mkdir -p /tmp/nginx/client_temp /tmp/nginx/proxy_temp /tmp/nginx/fastcgi_temp              /tmp/nginx/uwsgi_temp /tmp/nginx/scgi_temp &&     chown -R 101:101 /tmp/nginx /var/cache/nginx
+#8 CACHED
+
+#9 [3/3] COPY nginx.conf /etc/nginx/nginx.conf
+#9 CACHED
+
+#10 exporting to image
+#10 exporting layers 0.0s done
+#10 exporting manifest sha256:ec425325876cb15916641f3f5f1496bf2cbb308ba94e1f660b2c7af689bb8e83 done
+#10 exporting config sha256:0f1a609c2a1c4de54763cd4ac0c5ba06440719ae866f7a5e25f8ecf9f89274a5 done
+#10 exporting attestation manifest sha256:bad65aa2ca4ecd8e9c385b0d4b77758608c33cb5aae0563a59ce1e007219d878 0.0s done
+#10 exporting manifest list sha256:7087ae0aff7ff293719bcfb59811913d43e6a905d1738d957765cca9d0329273 0.0s done
+#10 naming to docker.io/library/sas-edge:p1a-fix done
+#10 unpacking to docker.io/library/sas-edge:p1a-fix done
+#10 DONE 0.1s

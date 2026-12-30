@@ -1,0 +1,83 @@
+{
+  "job_id": "6e8ada53-91e0-4ddb-b537-7f0ec639e62d",
+  "job_duration_s": 14,
+  "configured_lease_seconds": 6,
+  "configured_renew_interval_seconds": 2,
+  "distinct_lease_expiries_while_running": 7,
+  "distinct_lease_expiries": [
+    "2026-12-30 12:18:09.954826+00",
+    "2026-12-30 12:18:11.962673+00",
+    "2026-12-30 12:18:13.972023+00",
+    "2026-12-30 12:18:15.979382+00",
+    "2026-12-30 12:18:17.983617+00",
+    "2026-12-30 12:18:19.990286+00",
+    "2026-12-30 12:18:21.994583+00"
+  ],
+  "final_state": "succeeded",
+  "final_fencing_token": 1,
+  "capture_count": 1,
+  "renew_log_count": 6,
+  "samples": [
+    {
+      "elapsed_s": 0.3,
+      "state": "queued",
+      "fencing_token": 0,
+      "lease_expires_at": ""
+    },
+    {
+      "elapsed_s": 2.08,
+      "state": "running",
+      "fencing_token": 1,
+      "lease_expires_at": "2026-12-30 12:18:09.954826+00"
+    },
+    {
+      "elapsed_s": 3.8,
+      "state": "running",
+      "fencing_token": 1,
+      "lease_expires_at": "2026-12-30 12:18:11.962673+00"
+    },
+    {
+      "elapsed_s": 5.61,
+      "state": "running",
+      "fencing_token": 1,
+      "lease_expires_at": "2026-12-30 12:18:13.972023+00"
+    },
+    {
+      "elapsed_s": 7.41,
+      "state": "running",
+      "fencing_token": 1,
+      "lease_expires_at": "2026-12-30 12:18:15.979382+00"
+    },
+    {
+      "elapsed_s": 9.22,
+      "state": "running",
+      "fencing_token": 1,
+      "lease_expires_at": "2026-12-30 12:18:17.983617+00"
+    },
+    {
+      "elapsed_s": 11.01,
+      "state": "running",
+      "fencing_token": 1,
+      "lease_expires_at": "2026-12-30 12:18:19.990286+00"
+    },
+    {
+      "elapsed_s": 12.8,
+      "state": "running",
+      "fencing_token": 1,
+      "lease_expires_at": "2026-12-30 12:18:21.994583+00"
+    },
+    {
+      "elapsed_s": 14.58,
+      "state": "running",
+      "fencing_token": 1,
+      "lease_expires_at": "2026-12-30 12:18:21.994583+00"
+    },
+    {
+      "elapsed_s": 16.34,
+      "state": "succeeded",
+      "fencing_token": 1,
+      "lease_expires_at": ""
+    }
+  ]
+}
+OK: worker renewed lease across full 14s job (> 6s JOB_LEASE_SECONDS)

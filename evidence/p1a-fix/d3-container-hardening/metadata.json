@@ -1,0 +1,18 @@
+{
+  "command": [
+    ".\\.venv\\Scripts\\python.exe",
+    "outputs/P1a-FIX/check_d3_hardening.py"
+  ],
+  "cwd": ".",
+  "git_commit": "f30f26df2cba0c9a5b3ec6bfe9a551d989a66178",
+  "started_utc": "2026-12-30T12:14:34.491879+00:00",
+  "finished_utc": "2026-12-30T12:14:37.094456+00:00",
+  "timeout_seconds": 120,
+  "timed_out": false,
+  "exit_code": 0,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}
