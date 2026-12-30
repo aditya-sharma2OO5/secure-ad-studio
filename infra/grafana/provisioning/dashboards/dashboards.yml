@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: secure-ad-studio
+    orgId: 1
+    folder: Secure Ad Studio
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /etc/grafana/dashboards

@@ -1,0 +1,173 @@
+{
+  "uid": "sas-overview-v1",
+  "title": "Secure Ad Studio Overview (O-1 / O-2)",
+  "tags": ["secure-ad-studio", "baseline"],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "API Request Rate (req/s)",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (method, path) (rate(sas_http_requests_total[1m]))",
+          "legendFormat": "{{method}} {{path}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "API Error Rate (HTTP >= 400 incl. 429)",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(sas_http_requests_total{status=~\"[45]..\"}[1m])) / sum(rate(sas_http_requests_total[1m]))",
+          "legendFormat": "error_ratio"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "API Request Latency p95 (s)",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, path) (rate(sas_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95 {{path}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Queue Length (Redis LLEN)",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sas_queue_length", "legendFormat": "queue" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Oldest Queued Job Age (s)",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sas_oldest_queued_job_age_seconds", "legendFormat": "age_s" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Worker Scrape Health (up)",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "up{job=\"worker\"}", "legendFormat": "worker_up" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Ledger Drift Accounts (target: 0)",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sas_credit_ledger_drift_accounts", "legendFormat": "drift" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Jobs Queued / Running & Outstanding Reservations",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sas_queued_jobs_count", "legendFormat": "queued" },
+        { "refId": "B", "expr": "sas_running_jobs_count", "legendFormat": "running" },
+        { "refId": "C", "expr": "sas_outstanding_reservations", "legendFormat": "reserved_accounts" }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Job Outcomes & Failures (rate/m)",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (state) (rate(sas_job_completed_total[5m])) * 60",
+          "legendFormat": "outcome={{state}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (reason) (rate(sas_job_failures_total[5m])) * 60",
+          "legendFormat": "fail={{reason}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Reconciler Actions & Outbox Dispatched (rate/m)",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (action) (rate(sas_reconciler_actions_total[5m])) * 60",
+          "legendFormat": "reconciler={{action}}"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(sas_outbox_dispatched_total[5m]) * 60",
+          "legendFormat": "outbox_dispatched"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Security Signals: Auth Failures, Authz Denials, Admin & Rate-Limit Hits",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (action, reason) (rate(sas_auth_failures_total[5m])) * 60",
+          "legendFormat": "auth_fail {{action}}/{{reason}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (reason) (rate(sas_authz_denials_total[5m])) * 60",
+          "legendFormat": "authz_deny {{reason}}"
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (action) (rate(sas_admin_actions_total[5m])) * 60",
+          "legendFormat": "admin {{action}}"
+        },
+        {
+          "refId": "D",
+          "expr": "sum by (action) (rate(sas_rate_limit_hits_total[5m])) * 60",
+          "legendFormat": "rate_limit {{action}}"
+        }
+      ]
+    }
+  ]
+}
