@@ -1,0 +1,7 @@
+DRY RUN baseline tag=1e0a5e05a68e log_dir=<REPO_ROOT>\outputs\baseline\20261230T225109Z_1e0a5e05a68e
+  0. check clean tree (excluding measured-run outputs)
+  1. build images sas-backend/sas-frontend/sas-edge:1e0a5e05a68e
+  2. force-recreate api worker dispatcher reconciler frontend edge for 1e0a5e05a68e
+  3. eval M-3 --traffic-path direct-api (timeout=21600s, idle_wait_max=9000s, slug=m3_direct)
+  4. eval M-1 (timeout=21600s, idle_wait_max=9000s, slug=m1)
+  5. eval M-3 --traffic-path via-edge (timeout=21600s, idle_wait_max=9000s, slug=m3_edge)

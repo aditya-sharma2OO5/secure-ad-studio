@@ -1,0 +1,2 @@
+repo/tests/test_p1b_unit.py:850: error: "append" of "list" does not return a value (it only ever returns None)  [func-returns-value]
+Found 1 error in 1 file (checked 28 source files)

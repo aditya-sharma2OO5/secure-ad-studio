@@ -1,0 +1,37 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- <REPO_ROOT>\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <REPO_ROOT>
+plugins: anyio-4.16.0
+collecting ... collected 28 items
+
+tests/test_p1a_unit.py::test_settings_rejects_placeholder_and_prod_hazards PASSED [  3%]
+tests/test_p1a_unit.py::test_deterministic_simulator_range_canary_and_abort PASSED [  7%]
+tests/test_p1a_unit.py::test_image_sanitization_rejects_svg_and_reencodes_png PASSED [ 10%]
+tests/test_p1a_unit.py::test_bundle_gate_catches_localhost_map_secret_and_canary PASSED [ 14%]
+tests/test_p1b_unit.py::test_status_class_label PASSED                   [ 17%]
+tests/test_p1b_unit.py::test_role_scoped_registries_do_not_leak_gauges PASSED [ 21%]
+tests/test_p1b_unit.py::test_dashboard_json_scopes_gauges_and_has_no_vector_zero PASSED [ 25%]
+tests/test_p1b_unit.py::test_attack_corpus_meets_minimum_counts PASSED   [ 28%]
+tests/test_p1b_unit.py::test_k6_scripts_have_no_localhost_defaults_and_classify_rejections PASSED [ 32%]
+tests/test_p1b_unit.py::test_classify_http_rejection_separates_edge_storage_and_app PASSED [ 35%]
+tests/test_p1b_unit.py::test_dirty_tree_and_image_sha_guard_refuses_mismatches PASSED [ 39%]
+tests/test_p1b_unit.py::test_m3_zero_accepted_jobs_raises PASSED         [ 42%]
+tests/test_p1b_unit.py::test_m2_drain_timeout_marks_incomplete_without_counting_queued_as_lost PASSED [ 46%]
+tests/test_p1b_unit.py::test_rebuild_scorecard_preserves_all_saved_runs_and_excludes_smoke PASSED [ 50%]
+tests/test_p1b_unit.py::test_dirty_tree_allows_only_measured_run_outputs PASSED [ 53%]
+tests/test_p1b_unit.py::test_dirty_tree_refuses_other_changes_and_evidence_mutations PASSED [ 57%]
+tests/test_p1b_unit.py::test_wait_for_queue_idle_records_wait_and_aborts_on_backlog PASSED [ 60%]
+tests/test_p1b_unit.py::test_m3_runs_idle_wait_before_each_run_outside_drain PASSED [ 64%]
+tests/test_p1b_unit.py::test_baseline_plan_order_and_outcome_classification PASSED [ 67%]
+tests/test_p1b_unit.py::test_is_malformed_content_length_and_raw_request_loopback PASSED [ 71%]
+tests/test_p1b_unit.py::test_m6_transport_error_recorded_as_incomplete_never_blocked PASSED [ 75%]
+tests/test_p1b_unit.py::test_committed_scorecard_regen_allowed_and_result_json_immutable PASSED [ 78%]
+tests/test_p1b_unit.py::test_rebuild_scorecard_groups_by_commit PASSED   [ 82%]
+tests/test_p1b_unit.py::test_cmd_baseline_continues_after_crash_and_exits_nonzero PASSED [ 85%]
+tests/test_p1b_unit.py::test_smoke_drain_seconds_refused_without_smoke PASSED [ 89%]
+tests/test_p1b_unit.py::test_seed_users_and_sessions_sql_uses_app_functions PASSED [ 92%]
+tests/test_p1b_unit.py::test_k6_generate_excludes_auth_endpoints PASSED  [ 96%]
+tests/test_p1b_unit.py::test_resolve_baseline_plan_suites_order_and_validation PASSED [100%]
+
+============================= 28 passed in 9.11s ==============================
