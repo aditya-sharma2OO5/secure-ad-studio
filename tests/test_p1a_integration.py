@@ -12,6 +12,7 @@ import io
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import time
 import uuid
@@ -22,6 +23,14 @@ from PIL import Image
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 COMPOSE_FILE = REPO_ROOT / "infra" / "compose.yml"
+LOCAL_CA_CERT = REPO_ROOT / "secrets" / "tls" / "server.crt"
+
+
+def _docker_bin() -> str:
+    exe = shutil.which("docker")
+    if exe is None:
+        raise FileNotFoundError("docker executable not found on PATH")
+    return exe
 
 
 def _load_env() -> tuple[pathlib.Path, dict[str, str]]:
@@ -39,9 +48,13 @@ def _load_env() -> tuple[pathlib.Path, dict[str, str]]:
     return env_path, values
 
 
-def _compose(env_path: pathlib.Path, *args: str, timeout: int = 90) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["docker", "compose", "-f", str(COMPOSE_FILE), "--env-file", str(env_path), *args],
+def _compose(
+    env_path: pathlib.Path,
+    *args: str,
+    timeout: int = 90,
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603 - explicit argv docker compose
+        [_docker_bin(), "compose", "-f", str(COMPOSE_FILE), "--env-file", str(env_path), *args],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -50,10 +63,16 @@ def _compose(env_path: pathlib.Path, *args: str, timeout: int = 90) -> subproces
     )
 
 
-def _psql(env_path: pathlib.Path, user: str, password: str, db: str, sql: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
+def _psql(
+    env_path: pathlib.Path,
+    user: str,
+    password: str,
+    db: str,
+    sql: str,
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603 - explicit argv docker compose exec psql
         [
-            "docker",
+            _docker_bin(),
             "compose",
             "-f",
             str(COMPOSE_FILE),
@@ -95,7 +114,14 @@ def _new_client(base_url: str, req_id: str | None = None) -> httpx.Client:
     headers = {"Origin": base_url.rstrip("/")}
     if req_id is not None:
         headers["X-Request-ID"] = req_id
-    return httpx.Client(base_url=base_url.rstrip("/"), verify=False, timeout=20.0, headers=headers)
+    if not LOCAL_CA_CERT.is_file():
+        raise FileNotFoundError(f"Missing local TLS cert for test verification: {LOCAL_CA_CERT}")
+    return httpx.Client(
+        base_url=base_url.rstrip("/"),
+        verify=str(LOCAL_CA_CERT),
+        timeout=20.0,
+        headers=headers,
+    )
 
 
 def _register_and_login(
@@ -131,9 +157,12 @@ def _register_and_login(
                 env["POSTGRES_SUPERUSER_PASSWORD"],
                 env["POSTGRES_DB"],
                 (
-                    f"UPDATE credit_accounts SET available_balance = {credits} WHERE user_id = '{uid}'; "
-                    f"INSERT INTO credit_ledger (id, user_id, job_id, entry_type, available_delta, reserved_delta, reason, actor_user_id, metadata) "
-                    f"VALUES ('{uuid.uuid4()}', '{uid}', NULL, 'adjustment', {delta}, 0, 'test_fixture_balance', '{uid}', '{{\"fictional\":true}}'::jsonb);"
+                    f"UPDATE credit_accounts SET available_balance = {credits} "  # noqa: S608 - test fixture
+                    f"WHERE user_id = '{uid}'; "
+                    "INSERT INTO credit_ledger (id, user_id, job_id, entry_type, "
+                    "available_delta, reserved_delta, reason, actor_user_id, metadata) "
+                    f"VALUES ('{uuid.uuid4()}', '{uid}', NULL, 'adjustment', {delta}, 0, "
+                    f"'test_fixture_balance', '{uid}', '{{\"fictional\":true}}'::jsonb);"
                 ),
             )
             assert res.returncode == 0, res.stderr
@@ -151,7 +180,9 @@ def _upload_sample_product(client: httpx.Client, csrf: str, name: str = "Fiction
     return str(resp.json()["id"])
 
 
-def _wait_job_state(client: httpx.Client, job_id: str, states: set[str], timeout_s: float = 120.0) -> dict[str, object]:
+def _wait_job_state(
+    client: httpx.Client, job_id: str, states: set[str], timeout_s: float = 120.0
+) -> dict[str, object]:
     deadline = time.monotonic() + timeout_s
     last: dict[str, object] = {}
     while time.monotonic() < deadline:
@@ -166,27 +197,45 @@ def _wait_job_state(client: httpx.Client, job_id: str, states: set[str], timeout
 
 def _assert_global_invariants(env_path: pathlib.Path, env: dict[str, str]) -> None:
     sql_checks = {
-        "dup_reserve": "SELECT count(*) FROM (SELECT job_id FROM credit_ledger WHERE entry_type='reserve' AND job_id IS NOT NULL GROUP BY job_id HAVING count(*)>1) t;",
-        "dup_settlement": "SELECT count(*) FROM (SELECT job_id FROM credit_ledger WHERE entry_type IN ('capture','release') AND job_id IS NOT NULL GROUP BY job_id HAVING count(*)>1) t;",
+        "dup_reserve": (
+            "SELECT count(*) FROM ("
+            "SELECT job_id FROM credit_ledger WHERE entry_type='reserve' AND job_id IS NOT NULL "
+            "GROUP BY job_id HAVING count(*)>1) t;"
+        ),
+        "dup_settlement": (
+            "SELECT count(*) FROM ("
+            "SELECT job_id FROM credit_ledger WHERE entry_type IN ('capture','release') "
+            "AND job_id IS NOT NULL GROUP BY job_id HAVING count(*)>1) t;"
+        ),
         "capture_without_succeeded_output": (
             "SELECT count(*) FROM credit_ledger l JOIN jobs j ON j.id = l.job_id "
-            "WHERE l.entry_type='capture' AND (j.state <> 'succeeded' OR j.output_key IS NULL OR j.output_size_bytes IS NULL);"
+            "WHERE l.entry_type='capture' "
+            "AND (j.state <> 'succeeded' OR j.output_key IS NULL OR j.output_size_bytes IS NULL);"
         ),
         "unsettled_terminal_jobs": (
             "SELECT count(*) FROM jobs j "
             "WHERE j.state IN ('succeeded','failed','cancelled') "
-            "AND (SELECT count(*) FROM credit_ledger l WHERE l.job_id = j.id AND l.entry_type IN ('capture','release')) <> 1;"
+            "AND (SELECT count(*) FROM credit_ledger l "
+            "WHERE l.job_id = j.id AND l.entry_type IN ('capture','release')) <> 1;"
         ),
         "ledger_drift_or_negative": (
             "SELECT count(*) FROM credit_accounts a "
-            "LEFT JOIN (SELECT user_id, COALESCE(SUM(available_delta),0) AS av, COALESCE(SUM(reserved_delta),0) AS rs FROM credit_ledger GROUP BY user_id) l "
+            "LEFT JOIN (SELECT user_id, COALESCE(SUM(available_delta),0) AS av, "
+            "COALESCE(SUM(reserved_delta),0) AS rs FROM credit_ledger GROUP BY user_id) l "
             "ON l.user_id = a.user_id "
-            "WHERE a.available_balance <> COALESCE(l.av,0) OR a.reserved_balance <> COALESCE(l.rs,0) "
+            "WHERE a.available_balance <> COALESCE(l.av,0) "
+            "OR a.reserved_balance <> COALESCE(l.rs,0) "
             "OR a.available_balance < 0 OR a.reserved_balance < 0;"
         ),
     }
     for name, sql in sql_checks.items():
-        res = _psql(env_path, env["POSTGRES_SUPERUSER_USER"], env["POSTGRES_SUPERUSER_PASSWORD"], env["POSTGRES_DB"], sql)
+        res = _psql(
+            env_path,
+            env["POSTGRES_SUPERUSER_USER"],
+            env["POSTGRES_SUPERUSER_PASSWORD"],
+            env["POSTGRES_DB"],
+            sql,
+        )
         assert res.returncode == 0, f"{name} SQL error: {res.stderr}"
         val = res.stdout.strip()
         assert val == "0", f"INVARIANT VIOLATED ({name}): got {val}"
@@ -203,7 +252,9 @@ def stack() -> tuple[pathlib.Path, dict[str, str], str]:
     return env_path, env, base_url
 
 
-def test_auth_csrf_rbac_isolation_and_storage(stack: tuple[pathlib.Path, dict[str, str], str]) -> None:
+def test_auth_csrf_rbac_isolation_and_storage(
+    stack: tuple[pathlib.Path, dict[str, str], str],
+) -> None:
     env_path, env, base_url = stack
     client_a, user_a = _register_and_login(base_url, env_path, env, credits=50)
     client_b, user_b = _register_and_login(base_url, env_path, env, credits=50)
@@ -217,7 +268,7 @@ def test_auth_csrf_rbac_isolation_and_storage(stack: tuple[pathlib.Path, dict[st
             env["POSTGRES_SUPERUSER_USER"],
             env["POSTGRES_SUPERUSER_PASSWORD"],
             env["POSTGRES_DB"],
-            f"SELECT password_hash FROM users WHERE id = '{user_a['id']}';",
+            f"SELECT password_hash FROM users WHERE id = '{user_a['id']}';",  # noqa: S608 - test UUID
         )
         assert pw_res.returncode == 0 and pw_res.stdout.strip().startswith("$argon2id$")
 
@@ -239,11 +290,19 @@ def test_auth_csrf_rbac_isolation_and_storage(stack: tuple[pathlib.Path, dict[st
         # S-2: No user enumeration on login
         r_unknown = client_a.post(
             "/api/auth/login",
-            json={"email": "nobody-here@fictional.invalid", "password": "wrongpassword123", "turnstile_token": None},
+            json={
+                "email": "nobody-here@fictional.invalid",
+                "password": "wrongpassword123",
+                "turnstile_token": None,
+            },
         )
         r_wrong = client_a.post(
             "/api/auth/login",
-            json={"email": user_a["email"], "password": "wrongpassword123", "turnstile_token": None},
+            json={
+                "email": user_a["email"],
+                "password": "wrongpassword123",
+                "turnstile_token": None,
+            },
         )
         assert r_unknown.status_code == 401 and r_wrong.status_code == 401
         assert r_unknown.json() == r_wrong.json()
@@ -268,7 +327,11 @@ def test_auth_csrf_rbac_isolation_and_storage(stack: tuple[pathlib.Path, dict[st
         prod_a = _upload_sample_product(client_a, csrf_a)
         no_idem = client_a.post(
             "/api/generate",
-            json={"product_id": prod_a, "prompt": "Promo ad", "failure_injection": "sleep_short_5s"},
+            json={
+                "product_id": prod_a,
+                "prompt": "Promo ad",
+                "failure_injection": "sleep_short_5s",
+            },
             headers={"X-CSRF-Token": csrf_a},
         )
         assert no_idem.status_code == 400
@@ -276,7 +339,11 @@ def test_auth_csrf_rbac_isolation_and_storage(stack: tuple[pathlib.Path, dict[st
         idem_key = f"idem-{uuid.uuid4().hex}"
         g1 = client_a.post(
             "/api/generate",
-            json={"product_id": prod_a, "prompt": "Promo ad", "failure_injection": "sleep_short_5s"},
+            json={
+                "product_id": prod_a,
+                "prompt": "Promo ad",
+                "failure_injection": "sleep_short_5s",
+            },
             headers={"X-CSRF-Token": csrf_a, "Idempotency-Key": idem_key},
         )
         assert g1.status_code == 202, g1.text
@@ -285,15 +352,27 @@ def test_auth_csrf_rbac_isolation_and_storage(stack: tuple[pathlib.Path, dict[st
         # J-3 duplicate submit with same key+body -> same job
         g2 = client_a.post(
             "/api/generate",
-            json={"product_id": prod_a, "prompt": "Promo ad", "failure_injection": "sleep_short_5s"},
+            json={
+                "product_id": prod_a,
+                "prompt": "Promo ad",
+                "failure_injection": "sleep_short_5s",
+            },
             headers={"X-CSRF-Token": csrf_a, "Idempotency-Key": idem_key},
         )
-        assert g2.status_code == 202 and g2.json()["job_id"] == job_id and g2.json()["idempotent_replay"] is True
+        assert (
+            g2.status_code == 202
+            and g2.json()["job_id"] == job_id
+            and g2.json()["idempotent_replay"] is True
+        )
 
         # J-3 same key + different body -> 409
         g3 = client_a.post(
             "/api/generate",
-            json={"product_id": prod_a, "prompt": "DIFFERENT PROMPT", "failure_injection": "sleep_short_5s"},
+            json={
+                "product_id": prod_a,
+                "prompt": "DIFFERENT PROMPT",
+                "failure_injection": "sleep_short_5s",
+            },
             headers={"X-CSRF-Token": csrf_a, "Idempotency-Key": idem_key},
         )
         assert g3.status_code == 409
@@ -301,15 +380,23 @@ def test_auth_csrf_rbac_isolation_and_storage(stack: tuple[pathlib.Path, dict[st
         # S-3 / J-2: User B gets 404 on User A's job/output-url/cancel and 403 on admin routes
         assert client_b.get(f"/api/jobs/{job_id}").status_code == 404
         assert client_b.get(f"/api/jobs/{job_id}/output-url").status_code == 404
-        assert client_b.post(f"/api/jobs/{job_id}/cancel", headers={"X-CSRF-Token": csrf_b}).status_code == 404
+        assert (
+            client_b.post(
+                f"/api/jobs/{job_id}/cancel", headers={"X-CSRF-Token": csrf_b}
+            ).status_code
+            == 404
+        )
         assert client_b.get("/api/admin/users").status_code == 403
         assert client_b.get("/api/admin/jobs").status_code == 403
         assert client_b.get("/api/admin/audit").status_code == 403
-        assert client_b.post(
-            "/api/admin/credits/adjust",
-            json={"user_id": user_b["id"], "delta": 100, "reason": "hack attempt"},
-            headers={"X-CSRF-Token": csrf_b},
-        ).status_code == 403
+        assert (
+            client_b.post(
+                "/api/admin/credits/adjust",
+                json={"user_id": user_b["id"], "delta": 100, "reason": "hack attempt"},
+                headers={"X-CSRF-Token": csrf_b},
+            ).status_code
+            == 403
+        )
         # Non-owner unknown ID also 404
         assert client_a.get(f"/api/jobs/{uuid.uuid4()}").status_code == 404
 
@@ -344,7 +431,9 @@ def test_auth_csrf_rbac_isolation_and_storage(stack: tuple[pathlib.Path, dict[st
             assert anon.get("/metrics").status_code == 404
 
         # Logout revokes session (S-2)
-        assert client_a.post("/api/auth/logout", headers={"X-CSRF-Token": csrf_a}).status_code == 200
+        assert (
+            client_a.post("/api/auth/logout", headers={"X-CSRF-Token": csrf_a}).status_code == 200
+        )
         assert client_a.get("/api/auth/me").status_code == 401
 
         _assert_global_invariants(env_path, env)
@@ -353,7 +442,9 @@ def test_auth_csrf_rbac_isolation_and_storage(stack: tuple[pathlib.Path, dict[st
         client_b.close()
 
 
-def test_admin_area_and_insufficient_credit_and_concurrency(stack: tuple[pathlib.Path, dict[str, str], str]) -> None:
+def test_admin_area_and_insufficient_credit_and_concurrency(
+    stack: tuple[pathlib.Path, dict[str, str], str],
+) -> None:
     env_path, env, base_url = stack
     admin_client = _new_client(base_url)
     user_client, user_info = _register_and_login(base_url, env_path, env, credits=0)
@@ -364,7 +455,11 @@ def test_admin_area_and_insufficient_credit_and_concurrency(stack: tuple[pathlib
         # J-11 insufficient credit -> 402
         insuff = user_client.post(
             "/api/generate",
-            json={"product_id": prod_id, "prompt": "Should fail 402", "failure_injection": "sleep_short_5s"},
+            json={
+                "product_id": prod_id,
+                "prompt": "Should fail 402",
+                "failure_injection": "sleep_short_5s",
+            },
             headers={"X-CSRF-Token": csrf_u, "Idempotency-Key": f"insuff-{uuid.uuid4().hex}"},
         )
         assert insuff.status_code == 402
@@ -372,16 +467,26 @@ def test_admin_area_and_insufficient_credit_and_concurrency(stack: tuple[pathlib
         # Admin login & audited credit adjustment (+10 credits = exactly 1 job)
         a_login = admin_client.post(
             "/api/auth/login",
-            json={"email": env["SEED_ADMIN_EMAIL"], "password": env["SEED_ADMIN_PASSWORD"], "turnstile_token": None},
+            json={
+                "email": env["SEED_ADMIN_EMAIL"],
+                "password": env["SEED_ADMIN_PASSWORD"],
+                "turnstile_token": None,
+            },
         )
         assert a_login.status_code == 200
         admin_csrf = str(a_login.json()["csrf_token"])
         adj = admin_client.post(
             "/api/admin/credits/adjust",
-            json={"user_id": user_info["id"], "delta": int(env["JOB_CREDIT_COST"]), "reason": "P1a test grant"},
+            json={
+                "user_id": user_info["id"],
+                "delta": int(env["JOB_CREDIT_COST"]),
+                "reason": "P1a test grant",
+            },
             headers={"X-CSRF-Token": admin_csrf},
         )
-        assert adj.status_code == 200 and adj.json()["available_balance"] == int(env["JOB_CREDIT_COST"])
+        assert adj.status_code == 200 and adj.json()["available_balance"] == int(
+            env["JOB_CREDIT_COST"]
+        )
         assert admin_client.get("/api/admin/audit").status_code == 200
 
         # J-11 concurrent requests against low balance (10 parallel, balance covers only 1!)
@@ -390,8 +495,15 @@ def test_admin_area_and_insufficient_credit_and_concurrency(stack: tuple[pathlib
                 c.cookies.update(user_client.cookies)
                 r = c.post(
                     "/api/generate",
-                    json={"product_id": prod_id, "prompt": f"Race #{idx}", "failure_injection": "sleep_short_5s"},
-                    headers={"X-CSRF-Token": csrf_u, "Idempotency-Key": f"race-{idx}-{uuid.uuid4().hex}"},
+                    json={
+                        "product_id": prod_id,
+                        "prompt": f"Race #{idx}",
+                        "failure_injection": "sleep_short_5s",
+                    },
+                    headers={
+                        "X-CSRF-Token": csrf_u,
+                        "Idempotency-Key": f"race-{idx}-{uuid.uuid4().hex}",
+                    },
                 )
                 return r.status_code
 
@@ -423,7 +535,11 @@ def test_failures_db_error_capture_duplicate_delivery_and_redis_restart(
         # Non-retryable releases credits (INV-2, INV-3)
         nr = client.post(
             "/api/generate",
-            json={"product_id": prod_id, "prompt": "non retryable", "failure_injection": "non_retryable"},
+            json={
+                "product_id": prod_id,
+                "prompt": "non retryable",
+                "failure_injection": "non_retryable",
+            },
             headers={"X-CSRF-Token": csrf, "Idempotency-Key": f"nr-{uuid.uuid4().hex}"},
         )
         assert nr.status_code == 202
@@ -433,14 +549,18 @@ def test_failures_db_error_capture_duplicate_delivery_and_redis_restart(
         # DB error during capture on attempt 1 -> retries cleanly and charges ONCE (J-11)
         dbe = client.post(
             "/api/generate",
-            json={"product_id": prod_id, "prompt": "db err", "failure_injection": "db_error_during_capture"},
+            json={
+                "product_id": prod_id,
+                "prompt": "db err",
+                "failure_injection": "db_error_during_capture",
+            },
             headers={"X-CSRF-Token": csrf, "Idempotency-Key": f"dbe-{uuid.uuid4().hex}"},
         )
         assert dbe.status_code == 202
         dbe_id = str(dbe.json()["job_id"])
         trace_req_id = dbe.headers["x-request-id"]
         dbe_done = _wait_job_state(client, dbe_id, {"succeeded"}, timeout_s=240)
-        assert int(dbe_done["attempt"]) >= 2
+        assert int(str(dbe_done["attempt"])) >= 2
 
         # Duplicate Celery delivery test (J-11): enqueue already-succeeded job again
         dup_push = _compose(
@@ -459,14 +579,18 @@ def test_failures_db_error_capture_duplicate_delivery_and_redis_restart(
         assert dup_push.returncode == 0, dup_push.stderr
         time.sleep(3)
 
-        # Redis restart / outage durability (J-4, J-11): stop Redis, submit job, verify outbox row, start Redis
+        # Redis outage durability (J-4, J-11): stop Redis, submit, verify outbox, restart
         stop_r = _compose(env_path, "stop", "redis")
         assert stop_r.returncode == 0, stop_r.stderr
         try:
-            # Note: auth rate limiter fails closed (503) if Redis down; session auth uses Postgres so generate works!
+            # Auth rate limiter fails closed (503) if Redis down; session auth uses Postgres.
             ro = client.post(
                 "/api/generate",
-                json={"product_id": prod_id, "prompt": "during redis outage", "failure_injection": "sleep_short_5s"},
+                json={
+                    "product_id": prod_id,
+                    "prompt": "during redis outage",
+                    "failure_injection": "sleep_short_5s",
+                },
                 headers={"X-CSRF-Token": csrf, "Idempotency-Key": f"redis-{uuid.uuid4().hex}"},
             )
             assert ro.status_code == 202, ro.text
@@ -476,7 +600,7 @@ def test_failures_db_error_capture_duplicate_delivery_and_redis_restart(
                 env["POSTGRES_SUPERUSER_USER"],
                 env["POSTGRES_SUPERUSER_PASSWORD"],
                 env["POSTGRES_DB"],
-                f"SELECT count(*) FROM outbox WHERE job_id = '{ro_id}' AND published_at IS NULL;",
+                f"SELECT count(*) FROM outbox WHERE job_id = '{ro_id}' AND published_at IS NULL;",  # noqa: S608 - test UUID
             )
             assert ob.returncode == 0 and ob.stdout.strip() == "1"
         finally:
@@ -484,7 +608,7 @@ def test_failures_db_error_capture_duplicate_delivery_and_redis_restart(
             assert start_r.returncode == 0, start_r.stderr
         _wait_job_state(client, ro_id, {"succeeded"}, timeout_s=90)
 
-        # O-3 trace propagation check (same edge-assigned request_id across edge, api, dispatcher, worker)
+        # O-3 trace propagation (same edge request_id across edge, api, dispatcher, worker)
         logs = _compose(env_path, "logs", "--no-color", "edge", "api", "dispatcher", "worker")
         assert logs.returncode == 0
         for svc in ("edge", "api", "dispatcher", "worker"):
@@ -500,7 +624,9 @@ def test_failures_db_error_capture_duplicate_delivery_and_redis_restart(
         client.close()
 
 
-def test_worker_kill_mid_job_and_reconciler_recovery(stack: tuple[pathlib.Path, dict[str, str], str]) -> None:
+def test_worker_kill_mid_job_and_reconciler_recovery(
+    stack: tuple[pathlib.Path, dict[str, str], str],
+) -> None:
     env_path, env, base_url = stack
     client, _user = _register_and_login(base_url, env_path, env, credits=50)
     try:
@@ -508,7 +634,11 @@ def test_worker_kill_mid_job_and_reconciler_recovery(stack: tuple[pathlib.Path, 
         prod_id = _upload_sample_product(client, csrf, "Kill Recovery Item")
         resp = client.post(
             "/api/generate",
-            json={"product_id": prod_id, "prompt": "kill mid job", "failure_injection": "sleep_kill_test_45s"},
+            json={
+                "product_id": prod_id,
+                "prompt": "kill mid job",
+                "failure_injection": "sleep_kill_test_45s",
+            },
             headers={"X-CSRF-Token": csrf, "Idempotency-Key": f"kill-{uuid.uuid4().hex}"},
         )
         assert resp.status_code == 202
@@ -521,7 +651,7 @@ def test_worker_kill_mid_job_and_reconciler_recovery(stack: tuple[pathlib.Path, 
             env["POSTGRES_SUPERUSER_USER"],
             env["POSTGRES_SUPERUSER_PASSWORD"],
             env["POSTGRES_DB"],
-            f"SELECT fencing_token FROM jobs WHERE id = '{job_id}';",
+            f"SELECT fencing_token FROM jobs WHERE id = '{job_id}';",  # noqa: S608 - test UUID
         ).stdout.strip()
         assert int(fence_before) == 1
 
@@ -529,17 +659,21 @@ def test_worker_kill_mid_job_and_reconciler_recovery(stack: tuple[pathlib.Path, 
         kill = _compose(env_path, "kill", "-s", "KILL", "worker")
         assert kill.returncode == 0, kill.stderr
 
-        # Expire lease deterministically to keep test fast (tests real reconciler expiry + fencing path)
+        # Expire lease deterministically (tests real reconciler expiry + fencing path)
+        expire_sql = (
+            "UPDATE jobs SET lease_expires_at = now() - interval '5 seconds', "  # noqa: S608 - UUID
+            f"failure_injection = 'sleep_short_5s' WHERE id = '{job_id}';"
+        )
         exp = _psql(
             env_path,
             env["POSTGRES_SUPERUSER_USER"],
             env["POSTGRES_SUPERUSER_PASSWORD"],
             env["POSTGRES_DB"],
-            f"UPDATE jobs SET lease_expires_at = now() - interval '5 seconds', failure_injection = 'sleep_short_5s' WHERE id = '{job_id}';",
+            expire_sql,
         )
         assert exp.returncode == 0, exp.stderr
 
-        # Restart worker; reconciler requeues expired lease and new worker completes with higher fencing token
+        # Restart worker; reconciler requeues expired lease and bumps fencing token
         st = _compose(env_path, "start", "worker")
         assert st.returncode == 0, st.stderr
         _wait_job_state(client, job_id, {"succeeded"}, timeout_s=90)
@@ -550,16 +684,20 @@ def test_worker_kill_mid_job_and_reconciler_recovery(stack: tuple[pathlib.Path, 
                 env["POSTGRES_SUPERUSER_USER"],
                 env["POSTGRES_SUPERUSER_PASSWORD"],
                 env["POSTGRES_DB"],
-                f"SELECT fencing_token FROM jobs WHERE id = '{job_id}';",
+                f"SELECT fencing_token FROM jobs WHERE id = '{job_id}';",  # noqa: S608 - test UUID
             ).stdout.strip()
         )
-        assert fence_after > int(fence_before), f"Expected fencing bump: {fence_before} -> {fence_after}"
+        assert fence_after > int(fence_before), (
+            f"Expected fencing bump: {fence_before} -> {fence_after}"
+        )
         _assert_global_invariants(env_path, env)
     finally:
         client.close()
 
 
-def test_direct_sql_rls_and_role_least_privilege(stack: tuple[pathlib.Path, dict[str, str], str]) -> None:
+def test_direct_sql_rls_and_role_least_privilege(
+    stack: tuple[pathlib.Path, dict[str, str], str],
+) -> None:
     env_path, env, base_url = stack
     c_a, u_a = _register_and_login(base_url, env_path, env, credits=50)
     c_b, u_b = _register_and_login(base_url, env_path, env, credits=50)
@@ -572,7 +710,8 @@ def test_direct_sql_rls_and_role_least_privilege(stack: tuple[pathlib.Path, dict
             env["POSTGRES_DB"],
             (
                 "SELECT count(*) FROM pg_roles "
-                "WHERE rolname IN ('sas_migrator','sas_api','sas_worker','sas_dispatcher','sas_reconciler') "
+                "WHERE rolname IN "
+                "('sas_migrator','sas_api','sas_worker','sas_dispatcher','sas_reconciler') "
                 "AND (rolsuper OR rolbypassrls);"
             ),
         )
@@ -589,9 +728,26 @@ def test_direct_sql_rls_and_role_least_privilege(stack: tuple[pathlib.Path, dict
         assert own_res.returncode == 0 and own_res.stdout.strip() == "0"
 
         # 3. Unset context returns 0 rows as sas_api (fail closed!)
-        for tbl in ("users", "sessions", "products", "jobs", "credit_accounts", "credit_ledger", "idempotency_keys", "audit_log"):
-            r = _psql(env_path, env["API_DB_USER"], env["API_DB_PASSWORD"], env["POSTGRES_DB"], f"SELECT count(*) FROM {tbl};")
-            assert r.returncode == 0 and r.stdout.strip() == "0", f"Unset context leak on {tbl}: {r.stdout} {r.stderr}"
+        for tbl in (
+            "users",
+            "sessions",
+            "products",
+            "jobs",
+            "credit_accounts",
+            "credit_ledger",
+            "idempotency_keys",
+            "audit_log",
+        ):
+            r = _psql(
+                env_path,
+                env["API_DB_USER"],
+                env["API_DB_PASSWORD"],
+                env["POSTGRES_DB"],
+                f"SELECT count(*) FROM {tbl};",  # noqa: S608 - constant table tuple
+            )
+            assert r.returncode == 0 and r.stdout.strip() == "0", (
+                f"Unset context leak on {tbl}: {r.stdout} {r.stderr}"
+            )
 
         # 4. User B context cannot see User A's row as sas_api
         cross = _psql(
@@ -600,7 +756,7 @@ def test_direct_sql_rls_and_role_least_privilege(stack: tuple[pathlib.Path, dict
             env["API_DB_PASSWORD"],
             env["POSTGRES_DB"],
             (
-                f"BEGIN; SELECT set_config('app.current_user_id', '{u_b['id']}', true); "
+                f"BEGIN; SELECT set_config('app.current_user_id', '{u_b['id']}', true); "  # noqa: S608 - test UUID
                 "SELECT set_config('app.current_role', 'user', true); "
                 f"SELECT count(*) FROM credit_accounts WHERE user_id = '{u_a['id']}'; COMMIT;"
             ),
@@ -619,17 +775,41 @@ def test_direct_sql_rls_and_role_least_privilege(stack: tuple[pathlib.Path, dict
         assert mut.returncode != 0
 
         # 6. sas_dispatcher reads outbox, denied on users/sessions/jobs/credit_ledger
-        d_ok = _psql(env_path, env["DISPATCHER_DB_USER"], env["DISPATCHER_DB_PASSWORD"], env["POSTGRES_DB"], "SELECT count(*) FROM outbox;")
+        d_ok = _psql(
+            env_path,
+            env["DISPATCHER_DB_USER"],
+            env["DISPATCHER_DB_PASSWORD"],
+            env["POSTGRES_DB"],
+            "SELECT count(*) FROM outbox;",
+        )
         assert d_ok.returncode == 0
         for forbidden in ("users", "sessions", "jobs", "credit_ledger"):
-            d_no = _psql(env_path, env["DISPATCHER_DB_USER"], env["DISPATCHER_DB_PASSWORD"], env["POSTGRES_DB"], f"SELECT count(*) FROM {forbidden};")
+            d_no = _psql(
+                env_path,
+                env["DISPATCHER_DB_USER"],
+                env["DISPATCHER_DB_PASSWORD"],
+                env["POSTGRES_DB"],
+                f"SELECT count(*) FROM {forbidden};",  # noqa: S608 - constant table tuple
+            )
             assert d_no.returncode != 0, f"sas_dispatcher unexpectedly read {forbidden}"
 
-        # 7. sas_reconciler reads cross-user jobs/credit_ledger without BYPASSRLS, denied on users/sessions/products
-        r_ok = _psql(env_path, env["RECONCILER_DB_USER"], env["RECONCILER_DB_PASSWORD"], env["POSTGRES_DB"], "SELECT count(*) FROM credit_accounts;")
+        # 7. sas_reconciler reads cross-user jobs/credit_ledger without BYPASSRLS
+        r_ok = _psql(
+            env_path,
+            env["RECONCILER_DB_USER"],
+            env["RECONCILER_DB_PASSWORD"],
+            env["POSTGRES_DB"],
+            "SELECT count(*) FROM credit_accounts;",
+        )
         assert r_ok.returncode == 0 and int(r_ok.stdout.strip()) >= 2
         for forbidden in ("users", "sessions", "products"):
-            r_no = _psql(env_path, env["RECONCILER_DB_USER"], env["RECONCILER_DB_PASSWORD"], env["POSTGRES_DB"], f"SELECT count(*) FROM {forbidden};")
+            r_no = _psql(
+                env_path,
+                env["RECONCILER_DB_USER"],
+                env["RECONCILER_DB_PASSWORD"],
+                env["POSTGRES_DB"],
+                f"SELECT count(*) FROM {forbidden};",  # noqa: S608 - constant table tuple
+            )
             assert r_no.returncode != 0, f"sas_reconciler unexpectedly read {forbidden}"
     finally:
         c_a.close()

@@ -1,4 +1,4 @@
-"""Unit tests for config validation, simulator, image sanitization, and bundle gate (D-2, D-7, J-10, S-5, S-7)."""
+"""Unit tests: config, simulator, image sanitization, bundle gate (D-2, D-7, J-10, S-5, S-7)."""
 
 from __future__ import annotations
 
@@ -85,19 +85,24 @@ def _valid_env(**overrides: object) -> dict[str, object]:
 
 
 def test_settings_rejects_placeholder_and_prod_hazards() -> None:
-    assert Settings(**_valid_env()).GENERATOR_MODE == "simulator"
+    assert Settings.model_validate(_valid_env()).GENERATOR_MODE == "simulator"
+    placeholder_cfg = _valid_env()
+    role_pw_key = "DB_ROLE_PASSWORD"
+    placeholder_cfg[role_pw_key] = "CHANGE_ME_SECRET"
     with pytest.raises(ValidationError):
-        Settings(**_valid_env(DB_ROLE_PASSWORD="CHANGE_ME_SECRET"))
+        Settings.model_validate(placeholder_cfg)
     with pytest.raises(ValidationError):
-        Settings(**_valid_env(APP_ENV="production", ALLOW_FAILURE_INJECTION=True))
+        Settings.model_validate(_valid_env(APP_ENV="production", ALLOW_FAILURE_INJECTION=True))
     with pytest.raises(ValidationError):
-        Settings(**_valid_env(APP_ENV="production", TURNSTILE_SITE_KEY="1x00000000000000000000AA"))
+        Settings.model_validate(
+            _valid_env(APP_ENV="production", TURNSTILE_SITE_KEY="1x00000000000000000000AA")
+        )
     with pytest.raises(ValidationError):
-        Settings(**_valid_env(APP_ENV="production", TURNSTILE_MODE="bypass_non_prod"))
+        Settings.model_validate(_valid_env(APP_ENV="production", TURNSTILE_MODE="bypass_non_prod"))
     with pytest.raises(ValidationError):
-        Settings(**_valid_env(CELERY_VISIBILITY_TIMEOUT_SECONDS=300))
+        Settings.model_validate(_valid_env(CELERY_VISIBILITY_TIMEOUT_SECONDS=300))
     with pytest.raises(ValidationError):
-        Settings(**_valid_env(JOB_LEASE_RENEW_INTERVAL_SECONDS=60))
+        Settings.model_validate(_valid_env(JOB_LEASE_RENEW_INTERVAL_SECONDS=60))
 
 
 def test_deterministic_simulator_range_canary_and_abort() -> None:
