@@ -1,0 +1,13 @@
+UTC: 2026-12-30T18:15:21.380848+00:00
+Root: <REPO_ROOT>
+Baseline: <REPO_ROOT>\scripts\frozen_baseline.json
+Normalization: CRLF (\r\n) -> LF (\n) before SHA-256
+OK                  cb43761b655b7482e4d5abd04aff480445c2e988207f4b02c459e2c2b7a5373c  AGENTS.md
+OK                  336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49  CLAUDE.md
+OK                  23d01e3d3b31c9e0c81f73b92624fbbb4172bde5b3ef4bcaeed362854b281bad  docs/BRIEF.md
+OK                  e7b4d956f9ab947c1998e4cf18bf0dc1e483b1cf9920b9acd324f8ed9d62489a  FROZEN_FILES.txt
+OK                  9f0f941990326763fcc6f61a8c7873891711aec866e9d3d46a33df99fc2d010c  scripts/check_no_fallbacks.py
+OK_ABSENT           ----------------------------------------------------------------  tests/fallback_allowlist.txt
+OK                  10422023d8a15e80089524aafaf7d3fb00692fad8c9b372d588073f58a77b0b6  docs/SLO.md
+OK                  9ad7e7f464913dc7a3f2063ded7b042ea5ac2ee900183aba17d30f1b5ba4b2b5  evals/v1/suite.json
+OK: 8 frozen entries match baseline

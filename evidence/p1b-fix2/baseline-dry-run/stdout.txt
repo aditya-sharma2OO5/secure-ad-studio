@@ -1,0 +1,10 @@
+DRY RUN baseline tag=7a56b52815f8 log_dir=<REPO_ROOT>\outputs\baseline\20261230T181530Z_7a56b52815f8
+  0. check clean tree (excluding measured-run outputs)
+  1. build images sas-backend/sas-frontend/sas-edge:7a56b52815f8
+  2. force-recreate api worker dispatcher reconciler frontend edge for 7a56b52815f8
+  3. eval M-5 (timeout=600s, idle_wait_max=9000s, slug=m5)
+  4. eval M-6 (timeout=600s, idle_wait_max=9000s, slug=m6)
+  5. eval M-7 (timeout=900s, idle_wait_max=9000s, slug=m7)
+  6. eval M-3 --traffic-path direct-api (timeout=21600s, idle_wait_max=9000s, slug=m3_direct)
+  7. eval M-1 (timeout=21600s, idle_wait_max=9000s, slug=m1)
+  8. eval M-3 --traffic-path via-edge (timeout=21600s, idle_wait_max=9000s, slug=m3_edge)
