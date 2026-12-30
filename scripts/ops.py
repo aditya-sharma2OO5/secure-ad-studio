@@ -11,6 +11,7 @@ Implemented commands (P0 + P1a):
   up                   Bring up the full stack (supports --bootstrap-local for clean clones).
   deploy               Preflight -> migrate -> promote -> readiness -> smoke -> auto-rollback.
   rollback             Promote a previous image tag and verify readiness + smoke (timed).
+  eval                 Run versioned eval suites from evals/v1/suite.json (E-1, E-2).
   down                 Stop containers without removing volumes (HR-C3).
 """
 
@@ -990,7 +991,18 @@ def cmd_up(args: argparse.Namespace) -> int:
 
     res = compose_cmd(
         env_path,
-        ["up", "-d", "api", "worker", "dispatcher", "reconciler", "frontend", "edge"],
+        [
+            "up",
+            "-d",
+            "api",
+            "worker",
+            "dispatcher",
+            "reconciler",
+            "frontend",
+            "edge",
+            "prometheus",
+            "grafana",
+        ],
         overrides,
     )
     if res.returncode != 0:
@@ -1068,6 +1080,30 @@ def cmd_rollback(args: argparse.Namespace) -> int:
     DEPLOYED_TAG_FILE.write_text(args.to_tag + "\n", encoding="utf-8", newline="\n")
     print(f"OK: rolled back to {args.to_tag} in {elapsed:.2f}s")
     return 0
+
+
+def cmd_eval(args: argparse.Namespace) -> int:
+    runner = REPO_ROOT / "scripts" / "eval_runner.py"
+    if not runner.is_file():
+        print(f"ERROR: missing eval runner {runner}", file=sys.stderr)
+        return 2
+    cmd = [sys.executable, str(runner), args.suite, "--env-file", str(args.env_file)]
+    if args.smoke:
+        cmd.append("--smoke")
+    if args.traffic_path is not None:
+        cmd.extend(["--traffic-path", args.traffic_path])
+    if args.out_dir is not None:
+        cmd.extend(["--out-dir", args.out_dir])
+    if args.trials is not None:
+        cmd.extend(["--trials", str(args.trials)])
+    if args.runs is not None:
+        cmd.extend(["--runs", str(args.runs)])
+    if args.vus is not None:
+        cmd.extend(["--vus", str(args.vus)])
+    if args.jobs_per_vu is not None:
+        cmd.extend(["--jobs-per-vu", str(args.jobs_per_vu)])
+    proc = subprocess.run(cmd, cwd=REPO_ROOT, timeout=3600, check=False)  # noqa: S603 - explicit
+    return proc.returncode
 
 
 def cmd_down(args: argparse.Namespace) -> int:
@@ -1149,6 +1185,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_rb.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
     p_rb.add_argument("--to-tag", required=True)
     p_rb.set_defaults(func=cmd_rollback)
+
+    p_ev_run = sub.add_parser(
+        "eval", help="Run versioned evals from evals/v1/suite.json (E-1, E-2)"
+    )
+    p_ev_run.add_argument("suite", choices=["M-1", "M-2", "M-3", "M-5", "M-6", "M-7", "all"])
+    p_ev_run.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
+    p_ev_run.add_argument("--smoke", action="store_true", help="Tiny SMOKE profile (excluded)")
+    p_ev_run.add_argument("--traffic-path", choices=["direct-api", "via-edge"])
+    p_ev_run.add_argument("--out-dir")
+    p_ev_run.add_argument("--trials", type=int)
+    p_ev_run.add_argument("--runs", type=int)
+    p_ev_run.add_argument("--vus", type=int)
+    p_ev_run.add_argument("--jobs-per-vu", type=int)
+    p_ev_run.set_defaults(func=cmd_eval)
 
     p_down = sub.add_parser("down", help="Stop containers without deleting volumes")
     p_down.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
