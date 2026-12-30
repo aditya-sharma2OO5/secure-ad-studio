@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Cross-platform operational CLI for secure-ad-studio (AGENTS.md HR-E4).
 
-P0 implemented commands:
+Implemented commands (P0 + P1a):
   check-tools          Inspect installed host tools and versions.
   check-no-fallbacks   Run scripts/check_no_fallbacks.py on the repository.
   check-frozen         Verify LF-normalized SHA-256 of frozen files against baseline.
   evidence             Execute a command and save output + metadata to a new dir.
-
-Additional commands (up, deploy, rollback, backup, restore, eval, drill, verify)
-will be added in P1-P4 alongside the components they operate on (no stubs).
+  init-local           Generate gitignored .env, secrets/garage.toml, and local TLS cert.
+  build                Build backend, frontend, and edge images once + run D-7 bundle gate.
+  up                   Bring up the full stack (supports --bootstrap-local for clean clones).
+  deploy               Preflight -> migrate -> promote -> readiness -> smoke -> auto-rollback.
+  rollback             Promote a previous image tag and verify readiness + smoke (timed).
+  down                 Stop containers without removing volumes (HR-C3).
 """
 
 from __future__ import annotations
@@ -17,18 +20,39 @@ import argparse
 import datetime
 import hashlib
 import json
+import os
 import pathlib
 import platform
+import secrets
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 from typing import Sequence
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+COMPOSE_FILE = REPO_ROOT / "infra" / "compose.yml"
+SECRETS_DIR = REPO_ROOT / "secrets"
+GARAGE_CONFIG_PATH = SECRETS_DIR / "garage.toml"
+TLS_DIR = SECRETS_DIR / "tls"
+DEPLOYED_TAG_FILE = SECRETS_DIR / "deployed_tag.txt"
+DEFAULT_ENV_FILE = REPO_ROOT / ".env"
+
 TOOL_PROBE_TIMEOUT_SECONDS = 15
 EVIDENCE_DEFAULT_TIMEOUT_SECONDS = 300
-
+BUILD_TIMEOUT_SECONDS = 600
+STACK_TIMEOUT_SECONDS = 180
+READINESS_TIMEOUT_SECONDS = 120
 FROZEN_BASELINE_REL = "scripts/frozen_baseline.json"
+PYTHON_SLIM_IMAGE = (
+    "python:3.12-slim-bookworm"
+    "@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2"
+)
+OPENSSL_IMAGE = (
+    "nginx:1.30-alpine"
+    "@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce"
+)
 
 TOOL_SPECS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("git", ("--version",)),
@@ -76,49 +100,349 @@ def get_git_commit() -> str:
     return proc.stdout.strip()
 
 
+def get_git_short_sha() -> str:
+    full = get_git_commit()
+    if len(full) >= 12 and all(c in "0123456789abcdef" for c in full[:12]):
+        return full[:12]
+    raise RuntimeError(f"Cannot derive git short SHA from '{full}'; pass --tag explicitly")
+
+
+def parse_env_file(env_path: pathlib.Path) -> dict[str, str]:
+    if not env_path.is_file():
+        raise FileNotFoundError(f"Missing env file: {env_path}")
+    values: dict[str, str] = {}
+    for line_no, raw_line in enumerate(env_path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" not in line:
+            raise ValueError(f"Invalid env line {line_no} in {env_path}")
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip()
+        if not key:
+            raise ValueError(f"Empty env key on line {line_no} in {env_path}")
+        values[key] = val
+    return values
+
+
+def validate_env_values(values: dict[str, str]) -> None:
+    required_keys = (
+        "APP_ENV",
+        "APP_ORIGIN",
+        "EDGE_BIND_ADDRESS",
+        "EDGE_HTTPS_PORT",
+        "IMAGE_TAG",
+        "PUBLIC_TLS_CERT_PATH",
+        "PUBLIC_TLS_KEY_PATH",
+        "POSTGRES_DB",
+        "POSTGRES_HOST",
+        "POSTGRES_PORT",
+        "POSTGRES_SUPERUSER_USER",
+        "POSTGRES_SUPERUSER_PASSWORD",
+        "MIGRATOR_DB_USER",
+        "MIGRATOR_DB_PASSWORD",
+        "API_DB_USER",
+        "API_DB_PASSWORD",
+        "WORKER_DB_USER",
+        "WORKER_DB_PASSWORD",
+        "DISPATCHER_DB_USER",
+        "DISPATCHER_DB_PASSWORD",
+        "RECONCILER_DB_USER",
+        "RECONCILER_DB_PASSWORD",
+        "REDIS_PASSWORD",
+        "GARAGE_RPC_SECRET",
+        "GARAGE_ADMIN_TOKEN",
+        "GARAGE_S3_REGION",
+        "GARAGE_BUCKET_NAME",
+        "GARAGE_S3_ACCESS_KEY_ID",
+        "GARAGE_S3_SECRET_ACCESS_KEY",
+        "SESSION_SECRET_KEY",
+        "CSRF_SECRET_KEY",
+        "PROMPT_CANARY_TOKEN",
+        "TURNSTILE_MODE",
+        "TURNSTILE_SITE_KEY",
+        "TURNSTILE_SECRET_KEY",
+        "GENERATOR_MODE",
+        "ALLOW_FAILURE_INJECTION",
+        "SEED_ADMIN_EMAIL",
+        "SEED_ADMIN_PASSWORD",
+        "SYNTHETIC_USER_EMAIL",
+        "SYNTHETIC_USER_PASSWORD",
+    )
+    missing: list[str] = []
+    placeholders: list[str] = []
+    for key in required_keys:
+        val = values.get(key)
+        if val is None or not val.strip():
+            missing.append(key)
+        elif "CHANGE_ME_" in val.upper():
+            placeholders.append(key)
+    if missing:
+        raise ValueError(f"Missing required env keys: {', '.join(missing)}")
+    if placeholders:
+        raise ValueError(f"Placeholder env values rejected: {', '.join(placeholders)}")
+    if values["APP_ENV"] == "production" and values["ALLOW_FAILURE_INJECTION"].lower() == "true":
+        raise ValueError("ALLOW_FAILURE_INJECTION must be false in production")
+    if values["GENERATOR_MODE"] != "simulator":
+        raise ValueError("GENERATOR_MODE must be explicitly set to 'simulator'")
+
+
+def write_garage_config(values: dict[str, str]) -> None:
+    SECRETS_DIR.mkdir(parents=True, exist_ok=True)
+    toml_text = "\n".join(
+        [
+            'metadata_dir = "/var/lib/garage/meta"',
+            'data_dir = "/var/lib/garage/data"',
+            'db_engine = "sqlite"',
+            "replication_factor = 1",
+            "",
+            'rpc_bind_addr = "[::]:3901"',
+            'rpc_public_addr = "127.0.0.1:3901"',
+            f'rpc_secret = "{values["GARAGE_RPC_SECRET"]}"',
+            "",
+            "[s3_api]",
+            f's3_region = "{values["GARAGE_S3_REGION"]}"',
+            'api_bind_addr = "[::]:3900"',
+            'root_domain = ".s3.local.invalid"',
+            "",
+            "[admin]",
+            'api_bind_addr = "[::]:3903"',
+            f'admin_token = "{values["GARAGE_ADMIN_TOKEN"]}"',
+            "",
+        ]
+    )
+    GARAGE_CONFIG_PATH.write_text(toml_text, encoding="utf-8", newline="\n")
+
+
+def generate_local_tls_cert() -> tuple[pathlib.Path, pathlib.Path]:
+    TLS_DIR.mkdir(parents=True, exist_ok=True)
+    cert_path = TLS_DIR / "server.crt"
+    key_path = TLS_DIR / "server.key"
+    if cert_path.is_file() and key_path.is_file():
+        return cert_path, key_path
+    proc = subprocess.run(
+        [
+            "docker",
+            "run",
+            "--rm",
+            "-v",
+            f"{TLS_DIR}:/tls",
+            OPENSSL_IMAGE,
+            "sh",
+            "-c",
+            (
+                "apk add --no-cache openssl >/dev/null && "
+                "openssl req -x509 -nodes -newkey rsa:2048 -days 30 "
+                "-keyout /tls/server.key -out /tls/server.crt "
+                "-subj '/CN=127.0.0.1' "
+                "-addext 'subjectAltName=IP:127.0.0.1,DNS:localhost' && "
+                "chmod 644 /tls/server.crt && chmod 644 /tls/server.key"
+            ),
+        ],
+        timeout=120,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"Failed to generate local TLS certificate (exit={proc.returncode})")
+    return cert_path, key_path
+
+
+def compose_cmd(env_file: pathlib.Path, extra_args: list[str], env_overrides: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    cmd = ["docker", "compose", "-f", str(COMPOSE_FILE), "--env-file", str(env_file), *extra_args]
+    proc_env = os.environ.copy()
+    if env_overrides is not None:
+        proc_env.update(env_overrides)
+    return subprocess.run(
+        cmd,
+        cwd=REPO_ROOT,
+        env=proc_env,
+        timeout=STACK_TIMEOUT_SECONDS,
+        check=False,
+        text=True,
+    )
+
+
+def init_garage_single_node(env_file: pathlib.Path, values: dict[str, str]) -> None:
+    def _garage(*g_args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [
+                "docker",
+                "compose",
+                "-f",
+                str(COMPOSE_FILE),
+                "--env-file",
+                str(env_file),
+                "exec",
+                "-T",
+                "garage",
+                "/garage",
+                "-c",
+                "/etc/garage.toml",
+                *g_args,
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+
+    status_out = ""
+    for _attempt in range(20):
+        res = _garage("status")
+        if res.returncode == 0 and res.stdout.strip():
+            status_out = res.stdout
+            break
+        time.sleep(1.5)
+    if not status_out:
+        raise RuntimeError("Garage did not become ready for CLI initialization")
+
+    node_id = ""
+    for line in status_out.splitlines():
+        parts = line.split()
+        if parts and len(parts[0]) >= 16 and all(c in "0123456789abcdef" for c in parts[0]):
+            node_id = parts[0]
+            break
+    if not node_id:
+        raise RuntimeError(f"Could not parse Garage node ID from status output:\n{status_out}")
+
+    layout = _garage("layout", "show")
+    if layout.returncode != 0:
+        raise RuntimeError(f"garage layout show failed: {layout.stderr}")
+    if "Current cluster layout version: 0" in layout.stdout or "No nodes currently" in layout.stdout:
+        assign = _garage("layout", "assign", "-z", "dc1", "-c", "10G", node_id)
+        if assign.returncode != 0:
+            raise RuntimeError(f"garage layout assign failed: {assign.stderr}\n{assign.stdout}")
+        apply_res = _garage("layout", "apply", "--version", "1")
+        if apply_res.returncode != 0:
+            raise RuntimeError(f"garage layout apply failed: {apply_res.stderr}\n{apply_res.stdout}")
+
+    bucket = values["GARAGE_BUCKET_NAME"]
+    b_list = _garage("bucket", "list")
+    if bucket not in b_list.stdout:
+        b_create = _garage("bucket", "create", bucket)
+        if b_create.returncode != 0:
+            raise RuntimeError(f"garage bucket create failed: {b_create.stderr}\n{b_create.stdout}")
+
+    ak = values["GARAGE_S3_ACCESS_KEY_ID"]
+    sk = values["GARAGE_S3_SECRET_ACCESS_KEY"]
+    k_list = _garage("key", "list")
+    if ak not in k_list.stdout and "sas-app" not in k_list.stdout:
+        k_imp = _garage("key", "import", "--yes", "-n", "sas-app", ak, sk)
+        if k_imp.returncode != 0:
+            raise RuntimeError(f"garage key import failed: {k_imp.stderr}\n{k_imp.stdout}")
+
+    allow = _garage("bucket", "allow", "--read", "--write", "--owner", bucket, "--key", "sas-app")
+    if allow.returncode != 0:
+        raise RuntimeError(f"garage bucket allow failed: {allow.stderr}\n{allow.stdout}")
+    print(f"OK: Garage initialized (bucket={bucket})")
+
+
+def run_bundle_gate_for_image(image_ref: str, canary_token: str) -> None:
+    tmp_parent = REPO_ROOT / "outputs" / "bundle_check_tmp"
+    tmp_parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=tmp_parent) as tmp_dir:
+        created = subprocess.run(
+            ["docker", "create", image_ref],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        if created.returncode != 0:
+            raise RuntimeError(f"docker create failed for {image_ref}: {created.stderr}")
+        cid = created.stdout.strip()
+        try:
+            cp = subprocess.run(
+                ["docker", "cp", f"{cid}:/usr/share/nginx/html", tmp_dir],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            if cp.returncode != 0:
+                raise RuntimeError(f"docker cp failed for {image_ref}: {cp.stderr}")
+        finally:
+            subprocess.run(["docker", "rm", "-f", cid], capture_output=True, timeout=30, check=False)
+
+        env = os.environ.copy()
+        env["PROMPT_CANARY_TOKEN"] = canary_token
+        scan = subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "scripts" / "check_bundle.py"),
+                str(pathlib.Path(tmp_dir) / "html"),
+                "--require-canary-env",
+            ],
+            cwd=REPO_ROOT,
+            env=env,
+            timeout=60,
+            check=False,
+        )
+        if scan.returncode != 0:
+            raise RuntimeError(f"Bundle gate FAILED for {image_ref}")
+
+
+def wait_for_readiness(base_url: str, timeout_seconds: int) -> None:
+    import ssl
+    import urllib.error
+    import urllib.request
+
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    url = f"{base_url.rstrip('/')}/api/health/ready"
+    deadline = time.monotonic() + timeout_seconds
+    last_err = "not tried"
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(url, timeout=5, context=ctx) as resp:  # noqa: S310
+                body = json.loads(resp.read().decode("utf-8"))
+                if resp.status == 200 and body.get("status") == "ready":
+                    print(f"OK: stack ready at {url}")
+                    return
+                last_err = f"status={resp.status} body={body}"
+        except (urllib.error.URLError, OSError, json.JSONDecodeError) as exc:
+            last_err = str(exc)
+        time.sleep(2)
+    raise RuntimeError(f"Timed out waiting for readiness at {url}: {last_err}")
+
+
+def run_smoke_journey(base_url: str, values: dict[str, str]) -> None:
+    env = os.environ.copy()
+    env["SYNTHETIC_USER_EMAIL"] = values["SYNTHETIC_USER_EMAIL"]
+    env["SYNTHETIC_USER_PASSWORD"] = values["SYNTHETIC_USER_PASSWORD"]
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "scripts" / "smoke_journey.py"),
+            "--base-url",
+            base_url,
+            "--insecure-tls",
+        ],
+        cwd=REPO_ROOT,
+        env=env,
+        timeout=60,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"Smoke journey FAILED against {base_url}")
+
+
 def probe_tool(name: str, version_args: tuple[str, ...]) -> dict[str, object]:
     exe = shutil.which(name)
     if exe is None:
-        return {
-            "tool": name,
-            "status": "MISSING",
-            "path": None,
-            "version_output": None,
-            "exit_code": None,
-        }
+        return {"tool": name, "status": "MISSING", "path": None, "version_output": None, "exit_code": None}
     try:
-        proc = subprocess.run(
-            [exe, *version_args],
-            capture_output=True,
-            text=True,
-            timeout=TOOL_PROBE_TIMEOUT_SECONDS,
-            check=False,
-        )
+        proc = subprocess.run([exe, *version_args], capture_output=True, text=True, timeout=TOOL_PROBE_TIMEOUT_SECONDS, check=False)
     except subprocess.TimeoutExpired:
-        return {
-            "tool": name,
-            "status": "TIMEOUT",
-            "path": exe,
-            "version_output": None,
-            "exit_code": None,
-        }
+        return {"tool": name, "status": "TIMEOUT", "path": exe, "version_output": None, "exit_code": None}
     except OSError as exc:
-        return {
-            "tool": name,
-            "status": "ERROR",
-            "path": exe,
-            "version_output": str(exc),
-            "exit_code": None,
-        }
+        return {"tool": name, "status": "ERROR", "path": exe, "version_output": str(exc), "exit_code": None}
     combined = (proc.stdout + "\n" + proc.stderr).strip()
     first_line = combined.splitlines()[0] if combined else ""
-    return {
-        "tool": name,
-        "status": "OK" if proc.returncode == 0 else "NONZERO_EXIT",
-        "path": exe,
-        "version_output": first_line,
-        "exit_code": proc.returncode,
-    }
+    return {"tool": name, "status": "OK" if proc.returncode == 0 else "NONZERO_EXIT", "path": exe, "version_output": first_line, "exit_code": proc.returncode}
 
 
 def cmd_check_tools(args: argparse.Namespace) -> int:
@@ -139,12 +463,9 @@ def cmd_check_tools(args: argparse.Namespace) -> int:
         "",
     ]
     for entry in results:
-        line = (
-            f"{str(entry['tool']):14s}  {str(entry['status']):12s}  "
-            f"{entry['version_output'] if entry['version_output'] is not None else '-'}  "
-            f"({entry['path'] if entry['path'] is not None else 'not on PATH'})"
-        )
-        text_lines.append(line)
+        ver = entry["version_output"] if entry["version_output"] is not None else "-"
+        pth = entry["path"] if entry["path"] is not None else "not on PATH"
+        text_lines.append(f"{str(entry['tool']):14s}  {str(entry['status']):12s}  {ver}  ({pth})")
     rendered = "\n".join(text_lines) + "\n"
     if args.out is not None:
         out_path = pathlib.Path(args.out)
@@ -167,28 +488,17 @@ def cmd_check_no_fallbacks(_args: argparse.Namespace) -> int:
     if not checker.is_file():
         print(f"ERROR: missing checker script {checker}", file=sys.stderr)
         return 2
-    proc = subprocess.run(
-        [sys.executable, str(checker), str(REPO_ROOT)],
-        cwd=REPO_ROOT,
-        timeout=EVIDENCE_DEFAULT_TIMEOUT_SECONDS,
-        check=False,
-    )
+    proc = subprocess.run([sys.executable, str(checker), str(REPO_ROOT)], cwd=REPO_ROOT, timeout=EVIDENCE_DEFAULT_TIMEOUT_SECONDS, check=False)
     return proc.returncode
 
 
 def sha256_lf_normalized(path: pathlib.Path) -> str:
-    raw = path.read_bytes()
-    normalized = raw.replace(b"\r\n", b"\n")
-    return hashlib.sha256(normalized).hexdigest()
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def cmd_check_frozen(args: argparse.Namespace) -> int:
     root = pathlib.Path(args.root).resolve() if args.root is not None else REPO_ROOT
-    baseline_path = (
-        pathlib.Path(args.baseline).resolve()
-        if args.baseline is not None
-        else root / FROZEN_BASELINE_REL
-    )
+    baseline_path = pathlib.Path(args.baseline).resolve() if args.baseline is not None else root / FROZEN_BASELINE_REL
     if not baseline_path.is_file():
         print(f"ERROR: missing frozen baseline file {baseline_path}", file=sys.stderr)
         return 2
@@ -201,8 +511,7 @@ def cmd_check_frozen(args: argparse.Namespace) -> int:
     if not isinstance(entries, list) or not entries:
         print(f"ERROR: invalid frozen baseline entries in {baseline_path}", file=sys.stderr)
         return 2
-
-    lines: list[str] = [
+    lines = [
         f"UTC: {utc_now_iso()}",
         f"Root: {root}",
         f"Baseline: {baseline_path}",
@@ -220,28 +529,10 @@ def cmd_check_frozen(args: argparse.Namespace) -> int:
                 failures += 1
                 actual_sha = sha256_lf_normalized(target) if target.is_file() else "NON_FILE"
                 lines.append(f"UNEXPECTED_PRESENT  {actual_sha}  {rel} (expected ABSENT)")
-                records.append(
-                    {
-                        "path": rel,
-                        "expected_status": expected_status,
-                        "actual_status": "PRESENT",
-                        "expected_sha256": None,
-                        "actual_sha256": actual_sha,
-                        "result": "FAIL",
-                    }
-                )
+                records.append({"path": rel, "expected_status": expected_status, "actual_status": "PRESENT", "expected_sha256": None, "actual_sha256": actual_sha, "result": "FAIL"})
             else:
                 lines.append(f"OK_ABSENT           {'-' * 64}  {rel}")
-                records.append(
-                    {
-                        "path": rel,
-                        "expected_status": expected_status,
-                        "actual_status": "ABSENT",
-                        "expected_sha256": None,
-                        "actual_sha256": None,
-                        "result": "OK",
-                    }
-                )
+                records.append({"path": rel, "expected_status": expected_status, "actual_status": "ABSENT", "expected_sha256": None, "actual_sha256": None, "result": "OK"})
         elif expected_status == "PRESENT":
             if not isinstance(expected_sha, str) or len(expected_sha) != 64:
                 print(f"ERROR: invalid expected sha256 for {rel} in baseline", file=sys.stderr)
@@ -249,16 +540,7 @@ def cmd_check_frozen(args: argparse.Namespace) -> int:
             if not target.is_file():
                 failures += 1
                 lines.append(f"MISSING             {'-' * 64}  {rel} (expected {expected_sha})")
-                records.append(
-                    {
-                        "path": rel,
-                        "expected_status": expected_status,
-                        "actual_status": "ABSENT",
-                        "expected_sha256": expected_sha,
-                        "actual_sha256": None,
-                        "result": "FAIL",
-                    }
-                )
+                records.append({"path": rel, "expected_status": expected_status, "actual_status": "ABSENT", "expected_sha256": expected_sha, "actual_sha256": None, "result": "FAIL"})
             else:
                 actual_sha = sha256_lf_normalized(target)
                 if actual_sha == expected_sha:
@@ -266,28 +548,13 @@ def cmd_check_frozen(args: argparse.Namespace) -> int:
                     result = "OK"
                 else:
                     failures += 1
-                    lines.append(
-                        f"MISMATCH            {actual_sha}  {rel} (expected {expected_sha})"
-                    )
+                    lines.append(f"MISMATCH            {actual_sha}  {rel} (expected {expected_sha})")
                     result = "FAIL"
-                records.append(
-                    {
-                        "path": rel,
-                        "expected_status": expected_status,
-                        "actual_status": "PRESENT",
-                        "expected_sha256": expected_sha,
-                        "actual_sha256": actual_sha,
-                        "result": result,
-                    }
-                )
+                records.append({"path": rel, "expected_status": expected_status, "actual_status": "PRESENT", "expected_sha256": expected_sha, "actual_sha256": actual_sha, "result": result})
         else:
             print(f"ERROR: unknown baseline status {expected_status!r} for {rel}", file=sys.stderr)
             return 2
-
-    if failures:
-        lines.append(f"FAIL: {failures} mismatch(es) in {len(entries)} frozen entries")
-    else:
-        lines.append(f"OK: {len(entries)} frozen entries match baseline")
+    lines.append(f"FAIL: {failures} mismatch(es) in {len(entries)} frozen entries" if failures else f"OK: {len(entries)} frozen entries match baseline")
     output = "\n".join(lines) + "\n"
     if args.out is not None:
         out_path = pathlib.Path(args.out)
@@ -300,20 +567,7 @@ def cmd_check_frozen(args: argparse.Namespace) -> int:
         if json_path.exists():
             print(f"ERROR: refusing to overwrite existing file {json_path}", file=sys.stderr)
             return 2
-        json_path.write_text(
-            json.dumps(
-                {
-                    "utc_time": utc_now_iso(),
-                    "root": str(root),
-                    "baseline": str(baseline_path),
-                    "failures": failures,
-                    "files": records,
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
+        json_path.write_text(json.dumps({"utc_time": utc_now_iso(), "root": str(root), "baseline": str(baseline_path), "failures": failures, "files": records}, indent=2) + "\n", encoding="utf-8")
     print(output, end="")
     return 1 if failures else 0
 
@@ -330,29 +584,16 @@ def cmd_evidence(args: argparse.Namespace) -> int:
         print(f"ERROR: refusing to overwrite existing directory {out_dir}", file=sys.stderr)
         return 2
     out_dir.mkdir(parents=True, exist_ok=False)
-
     started = utc_now_iso()
     commit = get_git_commit()
     try:
-        proc = subprocess.run(
-            command,
-            cwd=REPO_ROOT,
-            capture_output=True,
-            text=True,
-            timeout=args.timeout,
-            check=False,
-        )
-        stdout = proc.stdout
-        stderr = proc.stderr
-        exit_code = proc.returncode
-        timed_out = False
+        proc = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True, timeout=args.timeout, check=False)
+        stdout, stderr, exit_code, timed_out = proc.stdout, proc.stderr, proc.returncode, False
     except subprocess.TimeoutExpired as exc:
         stdout = exc.stdout if isinstance(exc.stdout, str) else ""
         stderr = exc.stderr if isinstance(exc.stderr, str) else ""
-        exit_code = 124
-        timed_out = True
+        exit_code, timed_out = 124, True
     finished = utc_now_iso()
-
     (out_dir / "stdout.txt").write_text(stdout, encoding="utf-8")
     (out_dir / "stderr.txt").write_text(stderr, encoding="utf-8")
     metadata = {
@@ -364,15 +605,237 @@ def cmd_evidence(args: argparse.Namespace) -> int:
         "timeout_seconds": args.timeout,
         "timed_out": timed_out,
         "exit_code": exit_code,
-        "environment": {
-            "os": platform.platform(),
-            "python_executable": sys.executable,
-            "python_version": sys.version.splitlines()[0],
-        },
+        "environment": {"os": platform.platform(), "python_executable": sys.executable, "python_version": sys.version.splitlines()[0]},
     }
     (out_dir / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     print(f"Saved evidence to {out_dir} (exit_code={exit_code})")
     return exit_code
+
+
+def _generate_local_env(env_path: pathlib.Path, tag: str) -> dict[str, str]:
+    cert_path, key_path = generate_local_tls_cert()
+    values: dict[str, str] = {
+        "APP_ENV": "development",
+        "APP_ORIGIN": "https://127.0.0.1:8443",
+        "EDGE_BIND_ADDRESS": "127.0.0.1",
+        "EDGE_HTTPS_PORT": "8443",
+        "IMAGE_TAG": tag,
+        "PUBLIC_TLS_CERT_PATH": cert_path.as_posix(),
+        "PUBLIC_TLS_KEY_PATH": key_path.as_posix(),
+        "POSTGRES_DB": "secure_ad_studio",
+        "POSTGRES_HOST": "postgres",
+        "POSTGRES_PORT": "5432",
+        "POSTGRES_SUPERUSER_USER": "postgres",
+        "POSTGRES_SUPERUSER_PASSWORD": secrets.token_hex(24),
+        "MIGRATOR_DB_USER": "sas_migrator",
+        "MIGRATOR_DB_PASSWORD": secrets.token_hex(24),
+        "API_DB_USER": "sas_api",
+        "API_DB_PASSWORD": secrets.token_hex(24),
+        "WORKER_DB_USER": "sas_worker",
+        "WORKER_DB_PASSWORD": secrets.token_hex(24),
+        "DISPATCHER_DB_USER": "sas_dispatcher",
+        "DISPATCHER_DB_PASSWORD": secrets.token_hex(24),
+        "RECONCILER_DB_USER": "sas_reconciler",
+        "RECONCILER_DB_PASSWORD": secrets.token_hex(24),
+        "DB_POOL_SIZE": "10",
+        "DB_MAX_OVERFLOW": "5",
+        "REDIS_HOST": "redis",
+        "REDIS_PORT": "6379",
+        "REDIS_PASSWORD": secrets.token_hex(24),
+        "GARAGE_RPC_SECRET": secrets.token_hex(32),
+        "GARAGE_ADMIN_TOKEN": secrets.token_hex(24),
+        "GARAGE_ENDPOINT_URL": "http://garage:3900",
+        "GARAGE_S3_REGION": "garage",
+        "GARAGE_BUCKET_NAME": "sas-private-media",
+        "GARAGE_S3_ACCESS_KEY_ID": f"GK{secrets.token_hex(12)}",
+        "GARAGE_S3_SECRET_ACCESS_KEY": secrets.token_hex(32),
+        "SIGNED_URL_TTL_SECONDS": "60",
+        "SESSION_SECRET_KEY": secrets.token_hex(32),
+        "CSRF_SECRET_KEY": secrets.token_hex(32),
+        "SESSION_TTL_SECONDS": "28800",
+        "SESSION_COOKIE_SECURE": "true",
+        "PROMPT_CANARY_TOKEN": f"CANARY_{secrets.token_hex(12)}",
+        "TURNSTILE_MODE": "bypass_non_prod",
+        "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+        "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",
+        "TURNSTILE_VERIFY_URL": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        "GENERATOR_MODE": "simulator",
+        "ALLOW_FAILURE_INJECTION": "true",
+        "JOB_CREDIT_COST": "10",
+        "JOB_SOFT_TIME_LIMIT_SECONDS": "360",
+        "JOB_HARD_TIME_LIMIT_SECONDS": "420",
+        "CELERY_VISIBILITY_TIMEOUT_SECONDS": "900",
+        "JOB_LEASE_SECONDS": "180",
+        "JOB_LEASE_RENEW_INTERVAL_SECONDS": "60",
+        "MAX_JOB_RETRIES": "3",
+        "RETRY_BASE_DELAY_SECONDS": "5",
+        "RETRY_MAX_DELAY_SECONDS": "60",
+        "DISPATCH_POLL_INTERVAL_SECONDS": "1.0",
+        "RECONCILE_INTERVAL_SECONDS": "5.0",
+        "HTTP_TIMEOUT_SECONDS": "10",
+        "MAX_UPLOAD_BYTES": "5242880",
+        "LOGIN_RATE_LIMIT_PER_WINDOW": "20",
+        "LOGIN_RATE_WINDOW_SECONDS": "60",
+        "REGISTER_INITIAL_CREDITS": "50",
+        "LOG_LEVEL": "INFO",
+        "GRAFANA_ADMIN_USER": "admin",
+        "GRAFANA_ADMIN_PASSWORD": secrets.token_hex(16),
+        "SYNTHETIC_USER_EMAIL": "synthetic.fictional@fictional.invalid",
+        "SYNTHETIC_USER_PASSWORD": secrets.token_hex(16),
+        "SEED_ADMIN_EMAIL": "admin.fictional@fictional.invalid",
+        "SEED_ADMIN_PASSWORD": secrets.token_hex(16),
+    }
+    header = "# Local gitignored environment generated by ops.py init-local (FICTIONAL/SIMULATED).\n"
+    env_path.write_text(header + "\n".join(f"{k}={v}" for k, v in values.items()) + "\n", encoding="utf-8", newline="\n")
+    write_garage_config(values)
+    print(f"OK: generated local env at {env_path}, Garage config at {GARAGE_CONFIG_PATH}, TLS certs in {TLS_DIR}")
+    return values
+
+
+def cmd_init_local(args: argparse.Namespace) -> int:
+    env_path = pathlib.Path(args.env_file).resolve()
+    if env_path.exists() and not args.force:
+        print(f"ERROR: refusing to overwrite existing {env_path} (pass --force if intended)", file=sys.stderr)
+        return 2
+    tag = args.tag if args.tag is not None else get_git_short_sha()
+    _generate_local_env(env_path, tag)
+    return 0
+
+
+def _build_images(tag: str, canary_token: str) -> None:
+    targets = (
+        (f"sas-backend:{tag}", REPO_ROOT / "backend"),
+        (f"sas-frontend:{tag}", REPO_ROOT / "frontend"),
+        (f"sas-edge:{tag}", REPO_ROOT / "infra" / "edge"),
+    )
+    for image_ref, context in targets:
+        print(f"Building {image_ref} from {context} ...")
+        proc = subprocess.run(["docker", "build", "-t", image_ref, str(context)], cwd=REPO_ROOT, timeout=BUILD_TIMEOUT_SECONDS, check=False)
+        if proc.returncode != 0:
+            raise RuntimeError(f"docker build failed for {image_ref}")
+    run_bundle_gate_for_image(f"sas-frontend:{tag}", canary_token)
+
+
+def cmd_build(args: argparse.Namespace) -> int:
+    env_path = pathlib.Path(args.env_file).resolve()
+    values = parse_env_file(env_path)
+    validate_env_values(values)
+    tag = args.tag if args.tag is not None else values["IMAGE_TAG"]
+    _build_images(tag, values["PROMPT_CANARY_TOKEN"])
+    print(f"OK: built and verified images tagged '{tag}'")
+    return 0
+
+
+def cmd_up(args: argparse.Namespace) -> int:
+    env_path = pathlib.Path(args.env_file).resolve()
+    if not env_path.exists():
+        if not args.bootstrap_local:
+            print(f"ERROR: missing {env_path}; run init-local or pass --bootstrap-local", file=sys.stderr)
+            return 2
+        tag = args.tag if args.tag is not None else get_git_short_sha()
+        values = _generate_local_env(env_path, tag)
+    else:
+        values = parse_env_file(env_path)
+        validate_env_values(values)
+        write_garage_config(values)
+        tag = args.tag if args.tag is not None else values["IMAGE_TAG"]
+
+    if not args.no_build:
+        _build_images(tag, values["PROMPT_CANARY_TOKEN"])
+
+    overrides = {"IMAGE_TAG": tag}
+    for step_args in (
+        ["up", "-d", "postgres", "redis", "garage"],
+    ):
+        res = compose_cmd(env_path, step_args, overrides)
+        if res.returncode != 0:
+            return res.returncode
+
+    init_garage_single_node(env_path, values)
+
+    for one_shot in (
+        ["--profile", "ops", "run", "--rm", "migrator"],
+        ["--profile", "ops", "run", "--rm", "seeder"],
+    ):
+        res = compose_cmd(env_path, one_shot, overrides)
+        if res.returncode != 0:
+            return res.returncode
+
+    res = compose_cmd(env_path, ["up", "-d", "api", "worker", "dispatcher", "reconciler", "frontend", "edge"], overrides)
+    if res.returncode != 0:
+        return res.returncode
+
+    wait_for_readiness(values["APP_ORIGIN"], READINESS_TIMEOUT_SECONDS)
+    run_smoke_journey(values["APP_ORIGIN"], values)
+    SECRETS_DIR.mkdir(parents=True, exist_ok=True)
+    DEPLOYED_TAG_FILE.write_text(tag + "\n", encoding="utf-8", newline="\n")
+    print(f"OK: stack up and smoke-verified (tag={tag})")
+    return 0
+
+
+def _promote_tag(env_path: pathlib.Path, values: dict[str, str], tag: str) -> None:
+    overrides = {"IMAGE_TAG": tag}
+    mig = compose_cmd(env_path, ["--profile", "ops", "run", "--rm", "migrator"], overrides)
+    if mig.returncode != 0:
+        raise RuntimeError(f"Migration failed for tag={tag}")
+    up = compose_cmd(env_path, ["up", "-d", "--no-build", "api", "worker", "dispatcher", "reconciler", "frontend", "edge"], overrides)
+    if up.returncode != 0:
+        raise RuntimeError(f"Start failed for tag={tag}")
+    wait_for_readiness(values["APP_ORIGIN"], READINESS_TIMEOUT_SECONDS)
+    run_smoke_journey(values["APP_ORIGIN"], values)
+
+
+def cmd_deploy(args: argparse.Namespace) -> int:
+    env_path = pathlib.Path(args.env_file).resolve()
+    values = parse_env_file(env_path)
+    validate_env_values(values)
+    new_tag = args.tag
+    if args.previous_tag is not None:
+        prev_tag = args.previous_tag
+    elif DEPLOYED_TAG_FILE.is_file():
+        prev_tag = DEPLOYED_TAG_FILE.read_text(encoding="utf-8").strip()
+    else:
+        raise RuntimeError("No previous deployed tag recorded; pass --previous-tag explicitly")
+
+    # Preflight: frozen baseline + no-fallbacks + bundle gate on target tag
+    if cmd_check_frozen(argparse.Namespace(root=None, baseline=None, out=None)) != 0:
+        return 1
+    if cmd_check_no_fallbacks(argparse.Namespace()) != 0:
+        return 1
+    run_bundle_gate_for_image(f"sas-frontend:{new_tag}", values["PROMPT_CANARY_TOKEN"])
+
+    started = time.monotonic()
+    try:
+        _promote_tag(env_path, values, new_tag)
+    except RuntimeError as exc:
+        print(f"ERROR: deploy of {new_tag} failed ({exc}); rolling back to {prev_tag}", file=sys.stderr)
+        rb_start = time.monotonic()
+        _promote_tag(env_path, values, prev_tag)
+        rb_elapsed = time.monotonic() - rb_start
+        print(f"ROLLBACK COMPLETE: restored {prev_tag} in {rb_elapsed:.2f}s", file=sys.stderr)
+        return 1
+
+    DEPLOYED_TAG_FILE.write_text(new_tag + "\n", encoding="utf-8", newline="\n")
+    print(f"OK: deployed {new_tag} in {time.monotonic() - started:.2f}s")
+    return 0
+
+
+def cmd_rollback(args: argparse.Namespace) -> int:
+    env_path = pathlib.Path(args.env_file).resolve()
+    values = parse_env_file(env_path)
+    validate_env_values(values)
+    started = time.monotonic()
+    _promote_tag(env_path, values, args.to_tag)
+    elapsed = time.monotonic() - started
+    DEPLOYED_TAG_FILE.write_text(args.to_tag + "\n", encoding="utf-8", newline="\n")
+    print(f"OK: rolled back to {args.to_tag} in {elapsed:.2f}s")
+    return 0
+
+
+def cmd_down(args: argparse.Namespace) -> int:
+    env_path = pathlib.Path(args.env_file).resolve()
+    res = compose_cmd(env_path, ["down"])
+    return res.returncode
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -386,10 +849,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_fb = sub.add_parser("check-no-fallbacks", help="Run scripts/check_no_fallbacks.py")
     p_fb.set_defaults(func=cmd_check_no_fallbacks)
 
-    p_fr = sub.add_parser(
-        "check-frozen",
-        help="Verify LF-normalized SHA-256 of frozen files against scripts/frozen_baseline.json",
-    )
+    p_fr = sub.add_parser("check-frozen", help="Verify LF-normalized SHA-256 against scripts/frozen_baseline.json")
     p_fr.add_argument("--root", help="Optional repository root override (for temporary tests)")
     p_fr.add_argument("--baseline", help="Optional baseline JSON path override")
     p_fr.add_argument("--out", help="Optional text output path (also writes sibling .json)")
@@ -397,14 +857,42 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_ev = sub.add_parser("evidence", help="Run a command and capture output + metadata")
     p_ev.add_argument("--out-dir", required=True, help="New directory for captured evidence")
-    p_ev.add_argument(
-        "--timeout",
-        type=int,
-        required=True,
-        help="Explicit command timeout in seconds (AGENTS.md HR-E2)",
-    )
+    p_ev.add_argument("--timeout", type=int, required=True, help="Explicit command timeout in seconds")
     p_ev.add_argument("command", nargs=argparse.REMAINDER, help="Command to run after --")
     p_ev.set_defaults(func=cmd_evidence)
+
+    p_init = sub.add_parser("init-local", help="Generate local gitignored .env, Garage config, and TLS certs")
+    p_init.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
+    p_init.add_argument("--tag", help="Explicit IMAGE_TAG (defaults to git short SHA)")
+    p_init.add_argument("--force", action="store_true")
+    p_init.set_defaults(func=cmd_init_local)
+
+    p_build = sub.add_parser("build", help="Build backend, frontend, edge images and run D-7 bundle gate")
+    p_build.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
+    p_build.add_argument("--tag", help="Explicit IMAGE_TAG override")
+    p_build.set_defaults(func=cmd_build)
+
+    p_up = sub.add_parser("up", help="Bring up the full stack (D-1)")
+    p_up.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
+    p_up.add_argument("--tag", help="Explicit IMAGE_TAG override")
+    p_up.add_argument("--bootstrap-local", action="store_true", help="Generate local .env/certs if missing")
+    p_up.add_argument("--no-build", action="store_true")
+    p_up.set_defaults(func=cmd_up)
+
+    p_dep = sub.add_parser("deploy", help="Preflight, migrate, promote, readiness, smoke, auto-rollback (D-5)")
+    p_dep.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
+    p_dep.add_argument("--tag", required=True)
+    p_dep.add_argument("--previous-tag")
+    p_dep.set_defaults(func=cmd_deploy)
+
+    p_rb = sub.add_parser("rollback", help="Roll back runtime services to a previous image tag (D-6)")
+    p_rb.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
+    p_rb.add_argument("--to-tag", required=True)
+    p_rb.set_defaults(func=cmd_rollback)
+
+    p_down = sub.add_parser("down", help="Stop containers without deleting volumes")
+    p_down.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
+    p_down.set_defaults(func=cmd_down)
     return parser
 
 

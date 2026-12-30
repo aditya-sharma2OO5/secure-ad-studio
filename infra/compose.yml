@@ -1,0 +1,395 @@
+# Single-host Docker Compose stack (docs/BRIEF.md D-1, D-3, D-4, ADR-0001..0004).
+# Every variable is required via explicit error syntax (no silent defaults).
+# Only the edge service publishes a host port.
+
+name: secure-ad-studio
+
+x-common-backend-env: &common-backend-env
+  APP_ENV: ${APP_ENV:?APP_ENV is required}
+  APP_ORIGIN: ${APP_ORIGIN:?APP_ORIGIN is required}
+  POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+  POSTGRES_HOST: ${POSTGRES_HOST:?POSTGRES_HOST is required}
+  POSTGRES_PORT: ${POSTGRES_PORT:?POSTGRES_PORT is required}
+  DB_POOL_SIZE: ${DB_POOL_SIZE:?DB_POOL_SIZE is required}
+  DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:?DB_MAX_OVERFLOW is required}
+  REDIS_HOST: ${REDIS_HOST:?REDIS_HOST is required}
+  REDIS_PORT: ${REDIS_PORT:?REDIS_PORT is required}
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+  GARAGE_ENDPOINT_URL: ${GARAGE_ENDPOINT_URL:?GARAGE_ENDPOINT_URL is required}
+  GARAGE_S3_REGION: ${GARAGE_S3_REGION:?GARAGE_S3_REGION is required}
+  GARAGE_BUCKET_NAME: ${GARAGE_BUCKET_NAME:?GARAGE_BUCKET_NAME is required}
+  GARAGE_S3_ACCESS_KEY_ID: ${GARAGE_S3_ACCESS_KEY_ID:?GARAGE_S3_ACCESS_KEY_ID is required}
+  GARAGE_S3_SECRET_ACCESS_KEY: ${GARAGE_S3_SECRET_ACCESS_KEY:?GARAGE_S3_SECRET_ACCESS_KEY is required}
+  SIGNED_URL_TTL_SECONDS: ${SIGNED_URL_TTL_SECONDS:?SIGNED_URL_TTL_SECONDS is required}
+  SESSION_SECRET_KEY: ${SESSION_SECRET_KEY:?SESSION_SECRET_KEY is required}
+  CSRF_SECRET_KEY: ${CSRF_SECRET_KEY:?CSRF_SECRET_KEY is required}
+  SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:?SESSION_TTL_SECONDS is required}
+  SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:?SESSION_COOKIE_SECURE is required}
+  PROMPT_CANARY_TOKEN: ${PROMPT_CANARY_TOKEN:?PROMPT_CANARY_TOKEN is required}
+  TURNSTILE_MODE: ${TURNSTILE_MODE:?TURNSTILE_MODE is required}
+  TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?TURNSTILE_SITE_KEY is required}
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?TURNSTILE_SECRET_KEY is required}
+  TURNSTILE_VERIFY_URL: ${TURNSTILE_VERIFY_URL:?TURNSTILE_VERIFY_URL is required}
+  GENERATOR_MODE: ${GENERATOR_MODE:?GENERATOR_MODE is required}
+  ALLOW_FAILURE_INJECTION: ${ALLOW_FAILURE_INJECTION:?ALLOW_FAILURE_INJECTION is required}
+  JOB_CREDIT_COST: ${JOB_CREDIT_COST:?JOB_CREDIT_COST is required}
+  JOB_SOFT_TIME_LIMIT_SECONDS: ${JOB_SOFT_TIME_LIMIT_SECONDS:?JOB_SOFT_TIME_LIMIT_SECONDS is required}
+  JOB_HARD_TIME_LIMIT_SECONDS: ${JOB_HARD_TIME_LIMIT_SECONDS:?JOB_HARD_TIME_LIMIT_SECONDS is required}
+  CELERY_VISIBILITY_TIMEOUT_SECONDS: ${CELERY_VISIBILITY_TIMEOUT_SECONDS:?CELERY_VISIBILITY_TIMEOUT_SECONDS is required}
+  JOB_LEASE_SECONDS: ${JOB_LEASE_SECONDS:?JOB_LEASE_SECONDS is required}
+  JOB_LEASE_RENEW_INTERVAL_SECONDS: ${JOB_LEASE_RENEW_INTERVAL_SECONDS:?JOB_LEASE_RENEW_INTERVAL_SECONDS is required}
+  MAX_JOB_RETRIES: ${MAX_JOB_RETRIES:?MAX_JOB_RETRIES is required}
+  RETRY_BASE_DELAY_SECONDS: ${RETRY_BASE_DELAY_SECONDS:?RETRY_BASE_DELAY_SECONDS is required}
+  RETRY_MAX_DELAY_SECONDS: ${RETRY_MAX_DELAY_SECONDS:?RETRY_MAX_DELAY_SECONDS is required}
+  DISPATCH_POLL_INTERVAL_SECONDS: ${DISPATCH_POLL_INTERVAL_SECONDS:?DISPATCH_POLL_INTERVAL_SECONDS is required}
+  RECONCILE_INTERVAL_SECONDS: ${RECONCILE_INTERVAL_SECONDS:?RECONCILE_INTERVAL_SECONDS is required}
+  HTTP_TIMEOUT_SECONDS: ${HTTP_TIMEOUT_SECONDS:?HTTP_TIMEOUT_SECONDS is required}
+  MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:?MAX_UPLOAD_BYTES is required}
+  LOGIN_RATE_LIMIT_PER_WINDOW: ${LOGIN_RATE_LIMIT_PER_WINDOW:?LOGIN_RATE_LIMIT_PER_WINDOW is required}
+  LOGIN_RATE_WINDOW_SECONDS: ${LOGIN_RATE_WINDOW_SECONDS:?LOGIN_RATE_WINDOW_SECONDS is required}
+  REGISTER_INITIAL_CREDITS: ${REGISTER_INITIAL_CREDITS:?REGISTER_INITIAL_CREDITS is required}
+  LOG_LEVEL: ${LOG_LEVEL:?LOG_LEVEL is required}
+
+services:
+  postgres:
+    image: postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_SUPERUSER_USER:?POSTGRES_SUPERUSER_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?POSTGRES_SUPERUSER_PASSWORD is required}
+      MIGRATOR_DB_USER: ${MIGRATOR_DB_USER:?MIGRATOR_DB_USER is required}
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?MIGRATOR_DB_PASSWORD is required}
+      API_DB_USER: ${API_DB_USER:?API_DB_USER is required}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?API_DB_PASSWORD is required}
+      WORKER_DB_USER: ${WORKER_DB_USER:?WORKER_DB_USER is required}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD is required}
+      DISPATCHER_DB_USER: ${DISPATCHER_DB_USER:?DISPATCHER_DB_USER is required}
+      DISPATCHER_DB_PASSWORD: ${DISPATCHER_DB_PASSWORD:?DISPATCHER_DB_PASSWORD is required}
+      RECONCILER_DB_USER: ${RECONCILER_DB_USER:?RECONCILER_DB_USER is required}
+      RECONCILER_DB_PASSWORD: ${RECONCILER_DB_PASSWORD:?RECONCILER_DB_PASSWORD is required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/01_init_roles.sh:/docker-entrypoint-initdb.d/01_init_roles.sh:ro
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+    networks:
+      - data_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    cpus: 1.0
+
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    user: "999:1000"
+    restart: unless-stopped
+    read_only: true
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 192mb
+      - --maxmemory-policy
+      - noeviction
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    volumes:
+      - redisdata:/data
+    tmpfs:
+      - /tmp
+    networks:
+      - app_net
+      - data_net
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+
+  garage:
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+    restart: unless-stopped
+    command: ["/garage", "-c", "/etc/garage.toml", "server"]
+    read_only: true
+    volumes:
+      - ../secrets/garage.toml:/etc/garage.toml:ro
+      - garagedata:/var/lib/garage
+    tmpfs:
+      - /tmp
+    networks:
+      - data_net
+      - edge_backend_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+
+  migrator:
+    image: sas-backend:${IMAGE_TAG:?IMAGE_TAG is required}
+    profiles: ["ops"]
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      POSTGRES_HOST: ${POSTGRES_HOST:?POSTGRES_HOST is required}
+      POSTGRES_PORT: ${POSTGRES_PORT:?POSTGRES_PORT is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      MIGRATOR_DB_USER: ${MIGRATOR_DB_USER:?MIGRATOR_DB_USER is required}
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?MIGRATOR_DB_PASSWORD is required}
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - data_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  seeder:
+    image: sas-backend:${IMAGE_TAG:?IMAGE_TAG is required}
+    profiles: ["ops"]
+    command: ["python", "-m", "app.seed"]
+    environment:
+      <<: *common-backend-env
+      DB_ROLE_NAME: ${MIGRATOR_DB_USER:?MIGRATOR_DB_USER is required}
+      DB_ROLE_PASSWORD: ${MIGRATOR_DB_PASSWORD:?MIGRATOR_DB_PASSWORD is required}
+      SERVICE_NAME: seeder
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:?SEED_ADMIN_EMAIL is required}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?SEED_ADMIN_PASSWORD is required}
+      SYNTHETIC_USER_EMAIL: ${SYNTHETIC_USER_EMAIL:?SYNTHETIC_USER_EMAIL is required}
+      SYNTHETIC_USER_PASSWORD: ${SYNTHETIC_USER_PASSWORD:?SYNTHETIC_USER_PASSWORD is required}
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - data_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    image: sas-backend:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    read_only: true
+    stop_grace_period: 20s
+    environment:
+      <<: *common-backend-env
+      DB_ROLE_NAME: ${API_DB_USER:?API_DB_USER is required}
+      DB_ROLE_PASSWORD: ${API_DB_PASSWORD:?API_DB_PASSWORD is required}
+      SERVICE_NAME: api
+    tmpfs:
+      - /tmp
+    networks:
+      - app_net
+      - data_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      garage:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/live', timeout=3).read()"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+
+  worker:
+    image: sas-backend:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    read_only: true
+    stop_grace_period: 30s
+    command:
+      - celery
+      - -A
+      - app.worker_tasks
+      - worker
+      - --loglevel=INFO
+      - --concurrency=2
+      - --prefetch-multiplier=1
+      - --without-gossip
+      - --without-mingle
+    environment:
+      <<: *common-backend-env
+      DB_ROLE_NAME: ${WORKER_DB_USER:?WORKER_DB_USER is required}
+      DB_ROLE_PASSWORD: ${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD is required}
+      SERVICE_NAME: worker
+    tmpfs:
+      - /tmp
+    networks:
+      - data_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      garage:
+        condition: service_started
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+
+  dispatcher:
+    image: sas-backend:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    read_only: true
+    stop_grace_period: 15s
+    command: ["python", "-m", "app.dispatcher"]
+    environment:
+      <<: *common-backend-env
+      DB_ROLE_NAME: ${DISPATCHER_DB_USER:?DISPATCHER_DB_USER is required}
+      DB_ROLE_PASSWORD: ${DISPATCHER_DB_PASSWORD:?DISPATCHER_DB_PASSWORD is required}
+      SERVICE_NAME: dispatcher
+    tmpfs:
+      - /tmp
+    networks:
+      - data_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 192m
+    cpus: 0.5
+
+  reconciler:
+    image: sas-backend:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    read_only: true
+    stop_grace_period: 15s
+    command: ["python", "-m", "app.reconciler"]
+    environment:
+      <<: *common-backend-env
+      DB_ROLE_NAME: ${RECONCILER_DB_USER:?RECONCILER_DB_USER is required}
+      DB_ROLE_PASSWORD: ${RECONCILER_DB_PASSWORD:?RECONCILER_DB_PASSWORD is required}
+      SERVICE_NAME: reconciler
+    tmpfs:
+      - /tmp
+    networks:
+      - data_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 192m
+    cpus: 0.5
+
+  frontend:
+    image: sas-frontend:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+    networks:
+      - app_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 0.25
+
+  edge:
+    image: sas-edge:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - "${EDGE_BIND_ADDRESS:?EDGE_BIND_ADDRESS is required}:${EDGE_HTTPS_PORT:?EDGE_HTTPS_PORT is required}:8443"
+    volumes:
+      - ${PUBLIC_TLS_CERT_PATH:?PUBLIC_TLS_CERT_PATH is required}:/etc/nginx/tls/server.crt:ro
+      - ${PUBLIC_TLS_KEY_PATH:?PUBLIC_TLS_KEY_PATH is required}:/etc/nginx/tls/server.key:ro
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+    networks:
+      - edge_net
+      - app_net
+      - edge_backend_net
+    depends_on:
+      api:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+      garage:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-check-certificate -qO- https://127.0.0.1:8443/edge-health | grep -q ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+
+networks:
+  edge_net:
+    driver: bridge
+  app_net:
+    driver: bridge
+    internal: true
+  data_net:
+    driver: bridge
+    internal: true
+  edge_backend_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  pgdata:
+  redisdata:
+  garagedata:
