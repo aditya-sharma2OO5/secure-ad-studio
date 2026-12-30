@@ -1,0 +1,21 @@
+{
+  "metric_id": "M-5",
+  "suite_version": "v1",
+  "run_label": "MEASURED",
+  "excluded_from_results": false,
+  "numerator": 0,
+  "denominator": 23,
+  "routes_tested": 19,
+  "routes_total": 19,
+  "route_coverage_pct": 100.0,
+  "runs": 1,
+  "status": "PASS",
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "docker_version_cpu_mem": "29.10.2|12|8156626944",
+    "worker_concurrency": 2
+  },
+  "commit": "a9f624f7852a6c5c6dd8633ff98872102872bca3",
+  "evidence_path": "evidence/eval_runs/20261230T223910Z_a9f624f7852a_m5"
+}
