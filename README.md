@@ -1,8 +1,20 @@
 # secure-ad-studio
 
-Reliable and security-hardened AI ad-video studio (single-host reference architecture, **Phase 0: design & skeleton**).
+Reliable and security-hardened AI ad-video studio (single-host reference architecture, **Phase 1a: core application, jobs, credits, RLS & Compose stack**).
 
-> **Status:** Only Phase 0 (design, architecture drafts, eval specification `evals/v1/`, `.env.example`, `scripts/ops.py` skeleton, and initial CI workflow) exists right now. The runnable application, Docker Compose stack, edge WAF, and observability stack start in **Phase 1**.
+> **Status:** P1a runnable stack is implemented and smoke-verified (FastAPI API, PostgreSQL with FORCE RLS & 5 roles, Redis AOF + Celery worker/dispatcher/reconciler, Garage private S3 with edge-proxied signed URLs, React/Vite SPA using relative `/api/...` paths only). OWASP CRS WAF, Prometheus/Alertmanager/Grafana, k6 load testing, and eval runner follow in **P1b–P4**.
+
+## Quick Start (One Command From Clean Clone, D-1)
+```powershell
+# Windows PowerShell (requires Docker Desktop + Python 3.12 .venv)
+.\.venv\Scripts\python.exe scripts/ops.py up --bootstrap-local
+```
+Open `https://127.0.0.1:8443` (local self-signed TLS cert generated under gitignored `secrets/tls/`). Seeded FICTIONAL accounts are written into gitignored `.env` (`SEED_ADMIN_EMAIL` / `SYNTHETIC_USER_EMAIL`).
+
+Stop without deleting volumes:
+```powershell
+.\.venv\Scripts\python.exe scripts/ops.py down
+```
 
 ## Key Documents
 - Standing instructions: [AGENTS.md](AGENTS.md)
@@ -19,11 +31,17 @@ Reliable and security-hardened AI ad-video studio (single-host reference archite
 - Pre-run eval suite (`v1`): [evals/README.md](evals/README.md), [evals/v1/suite.json](evals/v1/suite.json)
 - Evidence index: [evidence/INDEX.md](evidence/INDEX.md)
 
-## Currently Implemented CLI Commands (P0)
+## Currently Implemented CLI Commands (P0 + P1a)
 ```text
 python scripts/ops.py check-tools
 python scripts/ops.py check-no-fallbacks
 python scripts/ops.py check-frozen   # verifies LF-normalized SHA-256 against scripts/frozen_baseline.json
+python scripts/ops.py init-local     # generates gitignored .env, secrets/garage.toml, and local TLS cert
+python scripts/ops.py build          # builds backend, frontend, edge images + runs D-7 bundle gate
+python scripts/ops.py up --bootstrap-local
+python scripts/ops.py deploy --tag <tag> --previous-tag <prev>
+python scripts/ops.py rollback --to-tag <prev>
+python scripts/ops.py down           # stops containers without removing volumes
 python scripts/ops.py evidence --out-dir outputs/example --timeout 60 -- python scripts/check_no_fallbacks.py .
 ```
 
