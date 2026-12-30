@@ -1,0 +1,23 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- <REPO_ROOT>\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <REPO_ROOT>
+plugins: anyio-4.16.0
+collecting ... collected 14 items
+
+tests/test_p1a_unit.py::test_settings_rejects_placeholder_and_prod_hazards PASSED [  7%]
+tests/test_p1a_unit.py::test_deterministic_simulator_range_canary_and_abort PASSED [ 14%]
+tests/test_p1a_unit.py::test_image_sanitization_rejects_svg_and_reencodes_png PASSED [ 21%]
+tests/test_p1a_unit.py::test_bundle_gate_catches_localhost_map_secret_and_canary PASSED [ 28%]
+tests/test_p1b_unit.py::test_status_class_label PASSED                   [ 35%]
+tests/test_p1b_unit.py::test_role_scoped_registries_do_not_leak_gauges PASSED [ 42%]
+tests/test_p1b_unit.py::test_dashboard_json_scopes_gauges_and_has_no_vector_zero PASSED [ 50%]
+tests/test_p1b_unit.py::test_attack_corpus_meets_minimum_counts PASSED   [ 57%]
+tests/test_p1b_unit.py::test_k6_scripts_have_no_localhost_defaults_and_classify_rejections PASSED [ 64%]
+tests/test_p1b_unit.py::test_classify_http_rejection_separates_edge_storage_and_app PASSED [ 71%]
+tests/test_p1b_unit.py::test_dirty_tree_and_image_sha_guard_refuses_mismatches PASSED [ 78%]
+tests/test_p1b_unit.py::test_m3_zero_accepted_jobs_raises PASSED         [ 85%]
+tests/test_p1b_unit.py::test_m2_drain_timeout_marks_incomplete_without_counting_queued_as_lost PASSED [ 92%]
+tests/test_p1b_unit.py::test_rebuild_scorecard_preserves_all_saved_runs_and_excludes_smoke PASSED [100%]
+
+============================= 14 passed in 7.78s ==============================

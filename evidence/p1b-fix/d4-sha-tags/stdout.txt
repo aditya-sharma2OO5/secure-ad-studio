@@ -1,0 +1,8 @@
+HEAD=488b6e9caa31bd92e277fd68e1f2d2ee3b034f4f short=488b6e9caa31
+  api        expected=sas-backend:488b6e9caa31 actual=running|sas-backend:488b6e9caa31|sha256:45a1fdab3630a4b99edf6dd9b97b1f2cb8224d658763764d78b24ac74fdeb4d0 OK
+  worker     expected=sas-backend:488b6e9caa31 actual=running|sas-backend:488b6e9caa31|sha256:45a1fdab3630a4b99edf6dd9b97b1f2cb8224d658763764d78b24ac74fdeb4d0 OK
+  dispatcher expected=sas-backend:488b6e9caa31 actual=running|sas-backend:488b6e9caa31|sha256:45a1fdab3630a4b99edf6dd9b97b1f2cb8224d658763764d78b24ac74fdeb4d0 OK
+  reconciler expected=sas-backend:488b6e9caa31 actual=running|sas-backend:488b6e9caa31|sha256:45a1fdab3630a4b99edf6dd9b97b1f2cb8224d658763764d78b24ac74fdeb4d0 OK
+  frontend   expected=sas-frontend:488b6e9caa31 actual=running|sas-frontend:488b6e9caa31|sha256:62349355ddc308e164241205b2b85226bd551f9652d2ddf74b34f2cbe2440c91 OK
+  edge       expected=sas-edge:488b6e9caa31 actual=running|sas-edge:488b6e9caa31|sha256:c768e028d5a789570558affb35bfba47370ae25e50751fa6c10f9c6300ac239f OK
+OK: all 6 app/edge containers match HEAD SHA tag and image ID

@@ -1,0 +1,26 @@
+{
+  "command": [
+    ".\\.venv\\Scripts\\ruff.exe",
+    "format",
+    "--check",
+    "--config",
+    "backend/pyproject.toml",
+    "backend/app",
+    "scripts/ops.py",
+    "scripts/eval_runner.py",
+    "tests/test_p1a_unit.py",
+    "tests/test_p1b_unit.py"
+  ],
+  "cwd": ".",
+  "git_commit": "488b6e9caa31bd92e277fd68e1f2d2ee3b034f4f",
+  "started_utc": "2026-12-30T17:41:03.184678+00:00",
+  "finished_utc": "2026-12-30T17:41:03.265803+00:00",
+  "timeout_seconds": 60,
+  "timed_out": false,
+  "exit_code": 0,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

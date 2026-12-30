@@ -1,0 +1,2 @@
+REFUSED: measured eval requires clean tree and images matching HEAD:
+  - dirty working tree (13 changed/untracked path(s)): backend/app/auth_deps.py, backend/app/dispatcher.py, backend/app/main.py, backend/app/metrics.py, backend/app/reconciler.py

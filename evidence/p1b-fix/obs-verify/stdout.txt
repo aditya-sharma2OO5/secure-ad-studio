@@ -1,0 +1,34 @@
+=== DIRECT /metrics ROLE ISOLATION ===
+  sas_queue_length: emitters=['reconciler'] OK
+  sas_queued_jobs_count: emitters=['reconciler'] OK
+  sas_running_jobs_count: emitters=['reconciler'] OK
+  sas_oldest_queued_job_age_seconds: emitters=['reconciler'] OK
+  sas_outstanding_reservations: emitters=['reconciler'] OK
+  sas_outstanding_reserved_credits: emitters=['reconciler'] OK
+  sas_credit_ledger_drift_accounts: emitters=['reconciler'] OK
+  sas_reconciler_last_run_timestamp_seconds: emitters=['reconciler'] OK
+  sas_dispatcher_last_run_timestamp_seconds: emitters=['dispatcher'] OK
+=== PROMETHEUS TARGETS ===
+  job=api health=up
+  job=dispatcher health=up
+  job=prometheus health=up
+  job=reconciler health=up
+  job=worker health=up
+=== PROMETHEUS SCOPED GAUGE SERIES COUNT ===
+  sas_queue_length{job="reconciler"}: series_count=1 value=0 OK
+  sas_queued_jobs_count{job="reconciler"}: series_count=1 value=0 OK
+  sas_running_jobs_count{job="reconciler"}: series_count=1 value=0 OK
+  sas_oldest_queued_job_age_seconds{job="reconciler"}: series_count=1 value=0 OK
+  sas_outstanding_reservations{job="reconciler"}: series_count=1 value=0 OK
+  sas_outstanding_reserved_credits{job="reconciler"}: series_count=1 value=0 OK
+  sas_credit_ledger_drift_accounts{job="reconciler"}: series_count=1 value=0 OK
+  sas_reconciler_last_run_timestamp_seconds{job="reconciler"}: series_count=1 value=1798652492.939794 OK
+  sas_dispatcher_last_run_timestamp_seconds{job="dispatcher"}: series_count=1 value=1798652496.4588764 OK
+=== EDGE /metrics CHECK ===
+  edge /metrics status=404
+=== GRAFANA CHECK ===
+  grafana unauth status=401
+  grafana datasource health=200 OK
+  grafana auth dashboard status=200
+  grafana panels=11 version=2
+OK: all observability isolation and dashboard checks passed
