@@ -569,6 +569,276 @@ def test_baseline_plan_order_and_outcome_classification(tmp_path: pathlib.Path) 
     assert ops._classify_baseline_suite_outcome(2, False, s_pass) == ("REFUSED", False)
     assert ops._classify_baseline_suite_outcome(1, False, tmp_path / "missing.json") == (
         "CRASH_NO_SUMMARY",
-        False,
+        True,
     )
-    assert ops._classify_baseline_suite_outcome(124, True, s_pass) == ("TIMEOUT", False)
+    assert ops._classify_baseline_suite_outcome(124, True, s_pass) == ("TIMEOUT", True)
+
+
+def test_is_malformed_content_length_and_raw_request_loopback() -> None:
+    import socket
+    import threading
+
+    assert eval_runner._is_malformed_content_length({"Content-Length": "abc"}) is True
+    assert eval_runner._is_malformed_content_length({"content-length": "12"}) is False
+    assert eval_runner._is_malformed_content_length({"Origin": "https://example.invalid"}) is False
+
+    received: list[bytes] = []
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.bind(("127.0.0.1", 0))
+    port = srv.getsockname()[1]
+    srv.listen(1)
+
+    def _serve() -> None:
+        conn, _addr = srv.accept()
+        with conn:
+            received.append(conn.recv(4096))
+            conn.sendall(
+                b"HTTP/1.1 400 Bad Request\r\n"
+                b"Content-Type: text/html\r\n"
+                b"Connection: close\r\n\r\n"
+                b"<html>400 Bad Request</html>"
+            )
+        srv.close()
+
+    th = threading.Thread(target=_serve, daemon=True)
+    th.start()
+    code, hdrs, body = eval_runner._send_raw_tls_request(
+        f"http://127.0.0.1:{port}",
+        "GET",
+        "/api/health/live",
+        {"Content-Length": "abc"},
+        timeout_s=5.0,
+    )
+    th.join(timeout=5.0)
+    assert code == 400
+    assert hdrs["content-type"] == "text/html"
+    assert "400 Bad Request" in body
+    assert b"Content-Length: abc\r\n" in received[0]
+
+
+def test_m6_transport_error_recorded_as_incomplete_never_blocked(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    corpus = {
+        "version": "v1",
+        "legitimate_count": 1,
+        "attacks": [
+            {
+                "id": "atk-53",
+                "kind": "bad_content_len",
+                "method": "GET",
+                "path": "/api/health/live",
+                "extra_headers": {"Content-Length": "abc"},
+                "expected_blocked": [400],
+            }
+        ],
+    }
+    corpus_file = tmp_path / "m6_corpus.json"
+    corpus_file.write_text(json.dumps(corpus), encoding="utf-8")
+
+    class FakeResp:
+        status_code = 200
+        headers: dict[str, str] = {}
+        text = "ok"
+
+    class FakeClient:
+        def get(self, _path: str) -> FakeResp:
+            return FakeResp()
+
+        def close(self) -> None:
+            return None
+
+    def fail_raw(*_a: object, **_kw: object) -> tuple[int, dict[str, str], str]:
+        raise OSError("connection reset by peer")
+
+    monkeypatch.setattr(eval_runner, "M6_CORPUS_PATH", corpus_file)
+    monkeypatch.setattr(eval_runner, "_client", lambda *_a, **_kw: FakeClient())
+    monkeypatch.setattr(
+        eval_runner,
+        "_register_login",
+        lambda *_a, **_kw: (FakeClient(), {"csrf_token": "tok"}, "a", "b"),
+    )
+    monkeypatch.setattr(eval_runner, "_send_raw_tls_request", fail_raw)
+
+    res = eval_runner._run_m6(
+        tmp_path / ".env",
+        {
+            "APP_ORIGIN": "https://example.invalid",
+            "PROMPT_CANARY_TOKEN": "CANARY_SECRET_TOKEN",
+            "MAX_UPLOAD_BYTES": "1024",
+        },
+        smoke=True,
+    )
+    assert res["status"] == "INCOMPLETE"
+    assert res["numerator"] == 0
+    assert res["denominator"] == 1
+    assert res["errors"] == 1
+    breakdown = res["breakdown"]
+    assert isinstance(breakdown, dict)
+    assert breakdown["errors"] == 1
+    assert breakdown["edge_blocked"] == 0
+
+
+def test_committed_scorecard_regen_allowed_and_result_json_immutable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    import shutil
+
+    git_bin = shutil.which("git")
+    assert git_bin is not None
+
+    def git_in_tmp(args: list[str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(  # noqa: S603 - resolved git executable, fixed test argv
+            [git_bin, *args],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+
+    assert git_in_tmp(["init"]).returncode == 0
+    assert git_in_tmp(["config", "user.email", "test@fictional.invalid"]).returncode == 0
+    assert git_in_tmp(["config", "user.name", "Test User"]).returncode == 0
+
+    run1 = tmp_path / "evidence" / "eval_runs" / "20261230T010000Z_aaaaaaaaaaaa_m5"
+    run1.mkdir(parents=True)
+    r1_file = run1 / "result.json"
+    sc_json = tmp_path / "evidence" / "scorecard.json"
+    sc_md = tmp_path / "docs" / "SCORECARD.md"
+    sc_md.parent.mkdir(parents=True)
+    r1_file.write_text('{"run": 1}\n', encoding="utf-8")
+    sc_json.write_text('{"v": 1}\n', encoding="utf-8")
+    sc_md.write_text("# v1\n", encoding="utf-8")
+    assert git_in_tmp(["add", "evidence", "docs"]).returncode == 0
+    assert git_in_tmp(["commit", "-m", "commit run1"]).returncode == 0
+
+    # Regenerate scorecard files + add new untracked run2 -> allowed
+    sc_json.write_text('{"v": 2}\n', encoding="utf-8")
+    sc_md.write_text("# v2\n", encoding="utf-8")
+    run2 = tmp_path / "evidence" / "eval_runs" / "20261230T020000Z_bbbbbbbbbbbb_m6"
+    run2.mkdir(parents=True)
+    (run2 / "result.json").write_text('{"run": 2}\n', encoding="utf-8")
+
+    monkeypatch.setattr(eval_runner, "_bin", lambda name: name)
+    monkeypatch.setattr(
+        eval_runner,
+        "_run_argv",
+        lambda argv, timeout=15: git_in_tmp(argv[1:]),
+    )
+    assert eval_runner._verify_clean_tree() == []
+
+    # Mutate committed result.json -> must refuse
+    r1_file.write_text('{"run": 1, "tampered": true}\n', encoding="utf-8")
+    errs = eval_runner._verify_clean_tree()
+    assert errs
+    assert "result.json" in errs[0]
+
+
+def test_rebuild_scorecard_groups_by_commit(tmp_path: pathlib.Path) -> None:
+    runs_root = tmp_path / "evidence" / "eval_runs"
+    for name, utc, sha, mid, num, den, status in (
+        ("r1", "2026-12-30T01:00:00+00:00", "a" * 40, "M-5", 1, 10, "FAIL"),
+        ("r2", "2026-12-30T02:00:00+00:00", "a" * 40, "M-5", 0, 10, "PASS"),
+        ("r3", "2026-12-30T03:00:00+00:00", "b" * 40, "M-6", 50, 55, "FAIL"),
+    ):
+        d = runs_root / name
+        d.mkdir(parents=True)
+        (d / "result.json").write_text(
+            json.dumps(
+                {
+                    "run_id": name,
+                    "suite_version": "v1",
+                    "run_label": "MEASURED",
+                    "excluded_from_results": False,
+                    "generated_utc": utc,
+                    "commit": sha,
+                    "results": [
+                        {
+                            "metric_id": mid,
+                            "numerator": num,
+                            "denominator": den,
+                            "runs": 1,
+                            "status": status,
+                            "commit": sha,
+                            "evidence_path": f"evidence/eval_runs/{name}",
+                        }
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    sc_json = tmp_path / "evidence" / "scorecard.json"
+    sc_md = tmp_path / "docs" / "SCORECARD.md"
+    sc = eval_runner.rebuild_scorecard(runs_root, sc_json, sc_md)
+    by_commit = sc["by_commit"]
+    assert isinstance(by_commit, dict)
+    assert set(by_commit.keys()) == {"a" * 40, "b" * 40}
+    assert by_commit["a" * 40]["run_count"] == 2
+    assert by_commit["a" * 40]["latest_by_metric"]["M-5"]["status"] == "PASS"
+    assert by_commit["b" * 40]["run_count"] == 1
+    md = sc_md.read_text(encoding="utf-8")
+    assert "## Results by Commit" in md
+    assert f"### Commit `{'a' * 12}`" in md
+    assert f"### Commit `{'b' * 12}`" in md
+
+
+def test_cmd_baseline_continues_after_crash_and_exits_nonzero(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    calls: list[str] = []
+
+    def fake_logged(
+        cmd: list[str], log_path: pathlib.Path, timeout: int, env_overrides=None
+    ) -> tuple[int, bool]:
+        log_path.write_text("ok\n", encoding="utf-8")
+        if "--check-clean-tree-only" in cmd or "build" in cmd or "compose" in cmd:
+            return 0, False
+        suite = cmd[2]
+        calls.append(log_path.name)
+        if suite == "M-6":
+            return 1, False  # crash: no summary.json written
+        out_idx = cmd.index("--out-dir") + 1
+        out_dir = pathlib.Path(cmd[out_idx])
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "summary.json").write_text(
+            json.dumps({"results": [{"status": "PASS"}]}), encoding="utf-8"
+        )
+        return 0, False
+
+    monkeypatch.setattr(ops, "REPO_ROOT", tmp_path)
+    scripts_dir = tmp_path / "scripts"
+    scripts_dir.mkdir()
+    (scripts_dir / "eval_runner.py").write_text("", encoding="utf-8")
+    env_file = tmp_path / ".env"
+    env_file.write_text("APP_ORIGIN=https://example.invalid\n", encoding="utf-8")
+    monkeypatch.setattr(ops, "parse_env_file", lambda _p: {"APP_ORIGIN": "https://example.invalid"})
+    monkeypatch.setattr(ops, "validate_env_values", lambda _v: None)
+    monkeypatch.setattr(ops, "get_git_short_sha", lambda: "abcdef123456")
+    monkeypatch.setattr(ops, "wait_for_readiness", lambda *_a: None)
+    monkeypatch.setattr(ops, "_require_bin", lambda name: name)
+    monkeypatch.setattr(ops, "_run_logged_step", fake_logged)
+
+    import argparse
+
+    rc = ops.cmd_baseline(
+        argparse.Namespace(env_file=str(env_file), idle_wait_max_seconds=60, dry_run=False)
+    )
+    assert rc == 1
+    assert len(calls) == 6
+    summaries = list((tmp_path / "outputs" / "baseline").glob("*/baseline_summary.json"))
+    assert len(summaries) == 1
+    summary = json.loads(summaries[0].read_text(encoding="utf-8"))
+    assert summary["crashed_steps"] == ["m6"]
+    assert summary["halted_reason"] is None
+
+
+def test_smoke_drain_seconds_refused_without_smoke(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["eval_runner.py", "M-3", "--smoke-drain-seconds", "1"])
+    rc = eval_runner.main()
+    captured = capsys.readouterr()
+    assert rc == 2
+    assert "REFUSED: --smoke-drain-seconds" in captured.err

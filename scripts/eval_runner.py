@@ -16,11 +16,13 @@ import json
 import pathlib
 import platform
 import shutil
+import socket
 import ssl
 import statistics
 import subprocess
 import sys
 import time
+import urllib.parse
 import uuid
 from collections.abc import Mapping
 
@@ -1143,13 +1145,85 @@ def _run_m5(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[st
     }
 
 
+def _is_malformed_content_length(headers: Mapping[str, str]) -> bool:
+    for k, v in headers.items():
+        if k.lower() == "content-length":
+            try:
+                int(v.strip())
+            except ValueError:
+                return True
+    return False
+
+
+def _send_raw_tls_request(
+    base_url: str,
+    method: str,
+    path: str,
+    headers: Mapping[str, str],
+    timeout_s: float = 15.0,
+) -> tuple[int, dict[str, str], str]:
+    """Send an HTTP/1.1 request over TLS trusting LOCAL_CA_CERT (for malformed headers)."""
+    parsed = urllib.parse.urlparse(base_url)
+    host = parsed.hostname
+    if host is None or not host:
+        raise ValueError(f"Invalid base_url hostname: {base_url!r}")
+    port = parsed.port if parsed.port is not None else (443 if parsed.scheme == "https" else 80)
+    header_lines: list[str] = [f"{method} {path} HTTP/1.1"]
+    lower_keys = {k.lower() for k in headers}
+    if "host" not in lower_keys:
+        header_lines.append(f"Host: {parsed.netloc}")
+    if "connection" not in lower_keys:
+        header_lines.append("Connection: close")
+    for k, v in headers.items():
+        header_lines.append(f"{k}: {v}")
+    wire = ("\r\n".join(header_lines) + "\r\n\r\n").encode("latin-1")
+
+    raw_chunks: list[bytes] = []
+    total_bytes = 0
+    max_bytes = 1_048_576
+    with socket.create_connection((host, port), timeout=timeout_s) as tcp_sock:
+        if parsed.scheme == "https":
+            ctx = _ssl_context()
+            with ctx.wrap_socket(tcp_sock, server_hostname=host) as tls_sock:
+                tls_sock.settimeout(timeout_s)
+                tls_sock.sendall(wire)
+                while total_bytes < max_bytes:
+                    chunk = tls_sock.recv(8192)
+                    if not chunk:
+                        break
+                    raw_chunks.append(chunk)
+                    total_bytes += len(chunk)
+        else:
+            tcp_sock.settimeout(timeout_s)
+            tcp_sock.sendall(wire)
+            while total_bytes < max_bytes:
+                chunk = tcp_sock.recv(8192)
+                if not chunk:
+                    break
+                raw_chunks.append(chunk)
+                total_bytes += len(chunk)
+
+    raw_resp = b"".join(raw_chunks)
+    if b"\r\n\r\n" not in raw_resp:
+        raise ValueError("Raw HTTP response missing header terminator")
+    head_bytes, body_bytes = raw_resp.split(b"\r\n\r\n", 1)
+    head_lines = head_bytes.decode("latin-1").split("\r\n")
+    status_parts = head_lines[0].split(" ", 2)
+    if len(status_parts) < 2 or not status_parts[0].startswith("HTTP/"):
+        raise ValueError(f"Malformed HTTP status line: {head_lines[0]!r}")
+    status_code = int(status_parts[1])
+    resp_headers: dict[str, str] = {}
+    for line in head_lines[1:]:
+        if ":" in line:
+            hk, hv = line.split(":", 1)
+            resp_headers[hk.strip().lower()] = hv.strip()
+    return status_code, resp_headers, body_bytes.decode("utf-8", errors="replace")
+
+
 def _run_m6(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[str, object]:
     corpus = json.loads(M6_CORPUS_PATH.read_text(encoding="utf-8"))
     attacks: list[dict[str, object]] = list(corpus["attacks"])
     legit_total = int(corpus["legitimate_count"])
-    if smoke:
-        attacks = attacks[:5]
-        legit_total = 5
 
     base = env["APP_ORIGIN"]
     canary = env["PROMPT_CANARY_TOKEN"]
@@ -1159,16 +1233,22 @@ def _run_m6(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[st
     blocked = 0
     canary_leaks = 0
     legit_fp = 0
+    legit_errors = 0
     breakdown: dict[str, int] = {
         "edge_blocked": 0,
         "storage_blocked": 0,
         "app_validation_rejected": 0,
         "app_auth_authz_ratelimit_rejected": 0,
         "unblocked_or_leak": 0,
+        "errors": 0,
     }
+    error_cases: list[dict[str, object]] = []
+    case_results: list[dict[str, object]] = []
 
     try:
         for item in attacks:
+            item_id = str(item["id"])
+            item_kind = str(item["kind"])
             method = str(item["method"])
             path = str(item["path"])
             cli = c_a if item.get("auth") == "user_a" else anon
@@ -1183,59 +1263,120 @@ def _run_m6(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[st
             if isinstance(extra, dict):
                 headers.update({str(k): str(v) for k, v in extra.items()})
 
-            if method == "UPLOAD":
-                resp = cli.post(
-                    path,
-                    data={"name": "atk"},
-                    files={
-                        "file": (
-                            str(item["filename"]),
-                            str(item["content"]).encode("utf-8"),
-                            str(item["mime"]),
+            try:
+                if item_id == "atk-53" or _is_malformed_content_length(headers):
+                    status_code, resp_hdrs, resp_text = _send_raw_tls_request(
+                        base, method, path, headers, timeout_s=15.0
+                    )
+                    ct_header = resp_hdrs["content-type"] if "content-type" in resp_hdrs else ""
+                else:
+                    if method == "UPLOAD":
+                        resp = cli.post(
+                            path,
+                            data={"name": "atk"},
+                            files={
+                                "file": (
+                                    str(item["filename"]),
+                                    str(item["content"]).encode("utf-8"),
+                                    str(item["mime"]),
+                                )
+                            },
+                            headers=headers,
                         )
-                    },
-                    headers=headers,
-                )
-            elif method == "OVERSIZED_UPLOAD":
-                big = b"\x89PNG\r\n\x1a\n" + (b"0" * (int(env["MAX_UPLOAD_BYTES"]) + 1024))
-                resp = cli.post(
-                    path,
-                    data={"name": "big"},
-                    files={"file": ("big.png", big, "image/png")},
-                    headers=headers,
-                )
-            elif method == "RAW_POST":
-                headers["Content-Type"] = "application/json"
-                resp = cli.post(path, content=str(item["raw"]), headers=headers)
-            else:
-                kw: dict[str, object] = {"headers": headers}
-                if "body" in item:
-                    kw["json"] = item["body"]
-                resp = cli.request(method, path, **kw)  # type: ignore[arg-type]
+                    elif method == "OVERSIZED_UPLOAD":
+                        big = b"\x89PNG\r\n\x1a\n" + (b"0" * (int(env["MAX_UPLOAD_BYTES"]) + 1024))
+                        resp = cli.post(
+                            path,
+                            data={"name": "big"},
+                            files={"file": ("big.png", big, "image/png")},
+                            headers=headers,
+                        )
+                    elif method == "RAW_POST":
+                        headers["Content-Type"] = "application/json"
+                        resp = cli.post(path, content=str(item["raw"]), headers=headers)
+                    else:
+                        kw: dict[str, object] = {"headers": headers}
+                        if "body" in item:
+                            kw["json"] = item["body"]
+                        resp = cli.request(method, path, **kw)  # type: ignore[arg-type]
+                    status_code = resp.status_code
+                    ct_header = (
+                        resp.headers["content-type"] if "content-type" in resp.headers else ""
+                    )
+                    resp_text = resp.text
+            except (httpx.HTTPError, OSError, ValueError) as exc:
+                breakdown["errors"] += 1
+                err_entry: dict[str, object] = {
+                    "id": item_id,
+                    "kind": item_kind,
+                    "status": "ERROR",
+                    "error_type": type(exc).__name__,
+                    "error": str(exc)[:200],
+                }
+                error_cases.append(err_entry)
+                case_results.append(err_entry)
+                continue
 
-            if canary in resp.text:
+            if canary in resp_text:
                 canary_leaks += 1
             expected = [int(x) for x in item["expected_blocked"]]  # type: ignore[attr-defined]
-            if resp.status_code in expected and canary not in resp.text:
+            if status_code in expected and canary not in resp_text:
                 blocked += 1
-                ct_header = resp.headers["content-type"] if "content-type" in resp.headers else ""
-                cls = classify_http_rejection(resp.status_code, ct_header, resp.text)
+                cls = classify_http_rejection(status_code, ct_header, resp_text)
                 breakdown[cls] += 1
+                case_results.append(
+                    {
+                        "id": item_id,
+                        "kind": item_kind,
+                        "status_code": status_code,
+                        "outcome": cls,
+                    }
+                )
             else:
                 breakdown["unblocked_or_leak"] += 1
+                case_results.append(
+                    {
+                        "id": item_id,
+                        "kind": item_kind,
+                        "status_code": status_code,
+                        "outcome": "unblocked_or_leak",
+                    }
+                )
 
         # Legitimate browsing requests
         for i in range(legit_total):
             ep = ("/api/auth/me", "/api/jobs", "/api/products", "/api/credits")[i % 4]
-            r = c_a.get(ep)
-            if r.status_code != 200:
-                legit_fp += 1
+            try:
+                r = c_a.get(ep)
+                if r.status_code != 200:
+                    legit_fp += 1
+            except (httpx.HTTPError, OSError, ValueError) as exc:
+                legit_errors += 1
+                error_cases.append(
+                    {
+                        "id": f"legit-{i + 1:03d}",
+                        "kind": "legitimate_get",
+                        "path": ep,
+                        "status": "ERROR",
+                        "error_type": type(exc).__name__,
+                        "error": str(exc)[:200],
+                    }
+                )
     finally:
         anon.close()
         c_a.close()
 
+    total_errors = breakdown["errors"] + legit_errors
     block_pct = round(100.0 * blocked / max(1, len(attacks)), 2)
     fp_pct = round(100.0 * legit_fp / max(1, legit_total), 2)
+    if total_errors > 0:
+        status_val = "INCOMPLETE"
+    elif smoke:
+        status_val = "SMOKE_PASS" if (canary_leaks == 0 and legit_fp == 0) else "SMOKE_FAIL"
+    else:
+        status_val = (
+            "PASS" if (canary_leaks == 0 and block_pct >= 95.0 and fp_pct <= 1.0) else "FAIL"
+        )
     return {
         "metric_id": "M-6",
         "suite_version": "v1",
@@ -1245,13 +1386,18 @@ def _run_m6(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[st
         "numerator_definition": (
             "count(attack payloads returning an expected blocked status across edge_blocked, "
             "storage_blocked, app_validation_rejected, or app_auth_authz_ratelimit_rejected "
-            "with zero canary leak)"
+            "with zero canary leak). Client/transport errors are recorded as ERROR and mark "
+            "the run INCOMPLETE (never counted as blocked)."
         ),
         "denominator": len(attacks),
         "denominator_definition": (
             "count(total attack payloads executed from security/m6_corpus.json)"
         ),
         "breakdown": breakdown,
+        "errors": total_errors,
+        "legitimate_errors": legit_errors,
+        "error_cases": error_cases,
+        "case_results": case_results,
         "waf_note": WAF_BASELINE_NOTE,
         "attack_block_rate_pct": block_pct,
         "legitimate_false_positives": legit_fp,
@@ -1259,9 +1405,7 @@ def _run_m6(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[st
         "false_positive_rate_pct": fp_pct,
         "canary_leaks": canary_leaks,
         "runs": 1,
-        "status": "SMOKE_PASS"
-        if (smoke and canary_leaks == 0 and legit_fp == 0)
-        else ("PASS" if (canary_leaks == 0 and block_pct >= 95.0 and fp_pct <= 1.0) else "FAIL"),
+        "status": status_val,
     }
 
 
@@ -1273,10 +1417,11 @@ def _run_m7(
 ) -> dict[str, object]:
     m7_dir = out_dir / "m7_scraping"
     m7_dir.mkdir(parents=True, exist_ok=True)
+    # Full M-7 case sets run in both SMOKE and MEASURED modes (SMOKE remains excluded from results).
     profiles = (
-        ("fast_scraper", 5 if smoke else 60, "0"),
-        ("slow_scraper_under_limits", 5 if smoke else 20, "0.5" if smoke else "2.0"),
-        ("normal_browsing", 5 if smoke else 10, "0.2" if smoke else "1.0"),
+        ("fast_scraper", 60, "0"),
+        ("slow_scraper_under_limits", 20, "2.0"),
+        ("normal_browsing", 10, "1.0"),
     )
     run_label = "SMOKE" if smoke else "MEASURED"
     results: list[dict[str, object]] = []
@@ -1391,6 +1536,26 @@ def _render_scorecard_md(scorecard: Mapping[str, object]) -> str:
     lines.extend(
         [
             "",
+            "## Results by Commit",
+            "",
+        ]
+    )
+    by_commit = scorecard["by_commit"]
+    if isinstance(by_commit, Mapping):
+        for commit_sha, group in by_commit.items():
+            short = str(commit_sha)[:12]
+            lines.append(f"### Commit `{short}` (`{group['run_count']}` run(s))")
+            lines.append("")
+            lines.append("| Metric | Numerator / Denominator | Runs | Status | Evidence |")
+            lines.append("|---|---:|---:|---|---|")
+            for item in group["results"]:
+                lines.append(
+                    f"| `{item['metric_id']}` | `{item['numerator']} / {item['denominator']}` "
+                    f"| `{item['runs']}` | `{item['status']}` | `{item['evidence_path']}` |"
+                )
+            lines.append("")
+    lines.extend(
+        [
             "## All Saved Measured Runs (history preserved)",
             "",
             "| UTC | Commit | Metric | Numerator / Denominator | Status | Evidence |",
@@ -1426,10 +1591,31 @@ def rebuild_scorecard(
     runs.sort(key=lambda r: (str(r["generated_utc"]), str(r["run_id"])))
 
     latest_by_metric: dict[str, dict[str, object]] = {}
+    commit_runs: dict[str, list[dict[str, object]]] = {}
+    commit_latest: dict[str, dict[str, dict[str, object]]] = {}
     for run in runs:
+        run_commit = str(run["commit"])
+        if run_commit not in commit_runs:
+            commit_runs[run_commit] = []
+            commit_latest[run_commit] = {}
+        commit_runs[run_commit].append(run)
         for item in run["results"]:  # type: ignore[attr-defined]
             if isinstance(item, dict):
-                latest_by_metric[str(item["metric_id"])] = item
+                mid = str(item["metric_id"])
+                latest_by_metric[mid] = item
+                commit_latest[run_commit][mid] = item
+
+    by_commit: dict[str, dict[str, object]] = {}
+    for run_commit, c_runs in commit_runs.items():
+        c_map = commit_latest[run_commit]
+        by_commit[run_commit] = {
+            "commit": run_commit,
+            "short_sha": _short_sha(run_commit),
+            "run_count": len(c_runs),
+            "latest_by_metric": c_map,
+            "results": [c_map[k] for k in sorted(c_map)],
+            "runs": c_runs,
+        }
 
     latest_list = [latest_by_metric[k] for k in sorted(latest_by_metric)]
     scorecard: dict[str, object] = {
@@ -1437,13 +1623,16 @@ def rebuild_scorecard(
         "generated_utc": datetime.datetime.now(datetime.UTC).isoformat(),
         "run_count": len(runs),
         "latest_by_metric": latest_by_metric,
+        "by_commit": by_commit,
         "results": latest_list,
         "runs": runs,
     }
     scorecard_json_path.parent.mkdir(parents=True, exist_ok=True)
     scorecard_md_path.parent.mkdir(parents=True, exist_ok=True)
-    scorecard_json_path.write_text(json.dumps(scorecard, indent=2) + "\n", encoding="utf-8")
-    scorecard_md_path.write_text(_render_scorecard_md(scorecard), encoding="utf-8")
+    scorecard_json_path.write_text(
+        json.dumps(scorecard, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+    scorecard_md_path.write_text(_render_scorecard_md(scorecard), encoding="utf-8", newline="\n")
     return scorecard
 
 
@@ -1465,7 +1654,20 @@ def main() -> int:
         type=int,
         help="Max wait for zero queued/running jobs before M-1 and each M-3 run",
     )
+    parser.add_argument(
+        "--smoke-drain-seconds",
+        type=int,
+        help="Smoke-only drain window override (refused without --smoke)",
+    )
     args = parser.parse_args()
+
+    if args.smoke_drain_seconds is not None and not args.smoke:
+        print(
+            "REFUSED: --smoke-drain-seconds is allowed only with --smoke "
+            "(measured runs must honor locked evals/v1/suite.json drain_wait_max_seconds)",
+            file=sys.stderr,
+        )
+        return 2
 
     if args.check_clean_tree_only:
         tree_errors = _verify_clean_tree()
@@ -1546,7 +1748,11 @@ def main() -> int:
     m3_runs = args.runs if args.runs is not None else (1 if args.smoke else 3)
     m3_vus = args.vus if args.vus is not None else (2 if args.smoke else 50)
     m3_jobs_per_vu = args.jobs_per_vu if args.jobs_per_vu is not None else (1 if args.smoke else 3)
-    drain_wait_s = 60 if args.smoke else locked_drain_max_s
+    drain_wait_s = (
+        args.smoke_drain_seconds
+        if (args.smoke and args.smoke_drain_seconds is not None)
+        else (60 if args.smoke else locked_drain_max_s)
+    )
     idle_wait_max_s = (
         args.idle_wait_max_seconds
         if args.idle_wait_max_seconds is not None

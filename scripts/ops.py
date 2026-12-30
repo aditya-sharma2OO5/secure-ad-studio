@@ -1151,29 +1151,29 @@ def _run_logged_step(
 def _classify_baseline_suite_outcome(
     exit_code: int, timed_out: bool, summary_path: pathlib.Path
 ) -> tuple[str, bool]:
-    """Return (status_label, should_continue). Stop on refusal (exit 2), timeout, or crash."""
+    """Return (status_label, should_continue). Stop ONLY on refusal (exit 2); continue on crash."""
     if timed_out:
-        return "TIMEOUT", False
+        return "TIMEOUT", True
     if exit_code == 2:
         return "REFUSED", False
     if exit_code not in (0, 1):
-        return f"CRASH_EXIT_{exit_code}", False
+        return f"CRASH_EXIT_{exit_code}", True
     if not summary_path.is_file():
-        return "CRASH_NO_SUMMARY", False
+        return "CRASH_NO_SUMMARY", True
     try:
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
         statuses = [str(r["status"]) for r in summary["results"]]
     except (OSError, json.JSONDecodeError, KeyError, TypeError):
-        return "CRASH_BAD_SUMMARY", False
+        return "CRASH_BAD_SUMMARY", True
     if not statuses:
-        return "CRASH_EMPTY_SUMMARY", False
+        return "CRASH_EMPTY_SUMMARY", True
     if any(s == "INCOMPLETE" for s in statuses):
         return "INCOMPLETE", True
     if any(s == "FAIL" or s.endswith("FAIL") for s in statuses):
         return "FAIL", True
     if exit_code == 0 and all(s in {"PASS", "SMOKE_PASS"} for s in statuses):
         return "PASS", True
-    return f"CRASH_STATUS_{statuses[0]}", False
+    return f"CRASH_STATUS_{statuses[0]}", True
 
 
 def cmd_baseline(args: argparse.Namespace) -> int:
@@ -1325,10 +1325,16 @@ def cmd_baseline(args: argparse.Namespace) -> int:
             halted_reason = f"{slug}: {status_label} (exit={exit_code})"
             break
 
+    crashed_steps = [
+        str(s["slug"])
+        for s in step_records
+        if str(s["status"]).startswith("CRASH_") or str(s["status"]) == "TIMEOUT"
+    ]
     summary_payload = {
         "tag": tag,
         "run_dir": str(run_dir.relative_to(REPO_ROOT)).replace("\\", "/"),
         "halted_reason": halted_reason,
+        "crashed_steps": crashed_steps,
         "steps": step_records,
     }
     (run_dir / "baseline_summary.json").write_text(
@@ -1338,7 +1344,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
     if halted_reason is not None:
         print(f"STOPPED: {halted_reason}", file=sys.stderr, flush=True)
         return 2
-    if any(str(s["status"]) in {"FAIL", "INCOMPLETE"} for s in step_records):
+    if crashed_steps or any(str(s["status"]) in {"FAIL", "INCOMPLETE"} for s in step_records):
         return 1
     return 0
 
