@@ -1,0 +1,59 @@
+{
+  "tag": "82e16a97e5e2",
+  "recorded_deployed_tag": "82e16a97e5e2",
+  "images": {
+    "sas-backend:82e16a97e5e2": "sha256:6266738c9e2eea433689f54fca0621b840d5778acfcf9bf1ad2180f7fe96ce41",
+    "sas-frontend:82e16a97e5e2": "sha256:2b20370665100d915f6d130aa5718fc67edbb4d88785e35cac7cb9fe5913100d",
+    "sas-edge:82e16a97e5e2": "sha256:9a5792e4fdac412a1166b8ecffa7c9755161bc1f69460992e2a1e1354f5d48d8"
+  },
+  "services": [
+    {
+      "service": "api",
+      "expected_ref": "sas-backend:82e16a97e5e2",
+      "expected_image_id": "sha256:6266738c9e2eea433689f54fca0621b840d5778acfcf9bf1ad2180f7fe96ce41",
+      "actual_ref": "sas-backend:82e16a97e5e2",
+      "actual_image_id": "sha256:6266738c9e2eea433689f54fca0621b840d5778acfcf9bf1ad2180f7fe96ce41",
+      "match": true
+    },
+    {
+      "service": "worker",
+      "expected_ref": "sas-backend:82e16a97e5e2",
+      "expected_image_id": "sha256:6266738c9e2eea433689f54fca0621b840d5778acfcf9bf1ad2180f7fe96ce41",
+      "actual_ref": "sas-backend:82e16a97e5e2",
+      "actual_image_id": "sha256:6266738c9e2eea433689f54fca0621b840d5778acfcf9bf1ad2180f7fe96ce41",
+      "match": true
+    },
+    {
+      "service": "dispatcher",
+      "expected_ref": "sas-backend:82e16a97e5e2",
+      "expected_image_id": "sha256:6266738c9e2eea433689f54fca0621b840d5778acfcf9bf1ad2180f7fe96ce41",
+      "actual_ref": "sas-backend:82e16a97e5e2",
+      "actual_image_id": "sha256:6266738c9e2eea433689f54fca0621b840d5778acfcf9bf1ad2180f7fe96ce41",
+      "match": true
+    },
+    {
+      "service": "reconciler",
+      "expected_ref": "sas-backend:82e16a97e5e2",
+      "expected_image_id": "sha256:6266738c9e2eea433689f54fca0621b840d5778acfcf9bf1ad2180f7fe96ce41",
+      "actual_ref": "sas-backend:82e16a97e5e2",
+      "actual_image_id": "sha256:6266738c9e2eea433689f54fca0621b840d5778acfcf9bf1ad2180f7fe96ce41",
+      "match": true
+    },
+    {
+      "service": "frontend",
+      "expected_ref": "sas-frontend:82e16a97e5e2",
+      "expected_image_id": "sha256:2b20370665100d915f6d130aa5718fc67edbb4d88785e35cac7cb9fe5913100d",
+      "actual_ref": "sas-frontend:82e16a97e5e2",
+      "actual_image_id": "sha256:071e39317b0fdc73359e905b83ba596708b6d78e4e1441d72edc8f4836e583fc",
+      "match": false
+    },
+    {
+      "service": "edge",
+      "expected_ref": "sas-edge:82e16a97e5e2",
+      "expected_image_id": "sha256:9a5792e4fdac412a1166b8ecffa7c9755161bc1f69460992e2a1e1354f5d48d8",
+      "actual_ref": "sas-edge:82e16a97e5e2",
+      "actual_image_id": "sha256:68d70724e021f2a02226882273badf0b746974f3f9dc2e3fee9ce74f543858b5",
+      "match": false
+    }
+  ]
+}

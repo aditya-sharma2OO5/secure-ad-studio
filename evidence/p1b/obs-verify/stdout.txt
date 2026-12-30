@@ -1,0 +1,28 @@
+{
+  "edge_metrics_status": 404,
+  "prometheus_targets": {
+    "api": "up",
+    "dispatcher": "up",
+    "prometheus": "up",
+    "reconciler": "up",
+    "worker": "up"
+  },
+  "prometheus_series_counts": {
+    "sas_http_requests_total": 36,
+    "sas_queue_length": 6,
+    "sas_oldest_queued_job_age_seconds": 6,
+    "sas_credit_ledger_drift_accounts": 6,
+    "sas_reconciler_last_run_timestamp_seconds": 6,
+    "sas_dispatcher_last_run_timestamp_seconds": 6,
+    "sas_queued_jobs_count": 6,
+    "sas_running_jobs_count": 6,
+    "sas_outstanding_reservations": 6,
+    "sas_job_completed_total": 1,
+    "up{job=\"worker\"}": 1
+  },
+  "grafana_unauth_status": 401,
+  "grafana_auth_status": 200,
+  "grafana_dashboard_panels": 11,
+  "grafana_datasource_health": "OK"
+}
+OK: O-1/O-2 Prometheus targets up, real series present, edge /metrics=404, Grafana auth+dashboard OK
