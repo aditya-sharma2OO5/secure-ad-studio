@@ -12,6 +12,7 @@ Implemented commands (P0 + P1a):
   deploy               Preflight -> migrate -> promote -> readiness -> smoke -> auto-rollback.
   rollback             Promote a previous image tag and verify readiness + smoke (timed).
   eval                 Run versioned eval suites from evals/v1/suite.json (E-1, E-2).
+  scorecard            Rebuild evidence/scorecard.json and docs/SCORECARD.md from saved runs.
   down                 Stop containers without removing volumes (HR-C3).
 """
 
@@ -1102,7 +1103,21 @@ def cmd_eval(args: argparse.Namespace) -> int:
         cmd.extend(["--vus", str(args.vus)])
     if args.jobs_per_vu is not None:
         cmd.extend(["--jobs-per-vu", str(args.jobs_per_vu)])
-    proc = subprocess.run(cmd, cwd=REPO_ROOT, timeout=3600, check=False)  # noqa: S603 - explicit
+    proc = subprocess.run(cmd, cwd=REPO_ROOT, timeout=args.timeout, check=False)  # noqa: S603
+    return proc.returncode
+
+
+def cmd_scorecard(_args: argparse.Namespace) -> int:
+    runner = REPO_ROOT / "scripts" / "eval_runner.py"
+    if not runner.is_file():
+        print(f"ERROR: missing eval runner {runner}", file=sys.stderr)
+        return 2
+    proc = subprocess.run(  # noqa: S603 - explicit argv eval_runner scorecard rebuild
+        [sys.executable, str(runner), "--rebuild-scorecard-only"],
+        cwd=REPO_ROOT,
+        timeout=60,
+        check=False,
+    )
     return proc.returncode
 
 
@@ -1198,7 +1213,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_ev_run.add_argument("--runs", type=int)
     p_ev_run.add_argument("--vus", type=int)
     p_ev_run.add_argument("--jobs-per-vu", type=int)
+    p_ev_run.add_argument(
+        "--timeout",
+        type=int,
+        default=14400,
+        help="Subprocess timeout in seconds (default 14400 = 4h for M-1 / M-3)",
+    )
     p_ev_run.set_defaults(func=cmd_eval)
+
+    p_sc = sub.add_parser(
+        "scorecard",
+        help="Rebuild evidence/scorecard.json and docs/SCORECARD.md from evidence/eval_runs/",
+    )
+    p_sc.set_defaults(func=cmd_scorecard)
 
     p_down = sub.add_parser("down", help="Stop containers without deleting volumes")
     p_down.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))

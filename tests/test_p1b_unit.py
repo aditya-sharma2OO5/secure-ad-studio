@@ -1,15 +1,26 @@
-"""Unit tests for P1b metrics, Grafana dashboard PromQL, M-6 corpus, and k6 scripts."""
+"""Unit tests for P1b/P1b-FIX metrics, dashboard scoping, eval runner guards, and k6 scripts."""
 
 from __future__ import annotations
 
 import json
 import pathlib
+import subprocess
 import sys
+
+import pytest
+from prometheus_client import generate_latest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "backend"))
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-from app.metrics import status_class_label  # noqa: E402
+import eval_runner  # noqa: E402
+from app.metrics import (  # noqa: E402
+    get_api_metrics,
+    get_dispatcher_metrics,
+    get_reconciler_metrics,
+    status_class_label,
+)
 
 
 def test_status_class_label() -> None:
@@ -18,7 +29,22 @@ def test_status_class_label() -> None:
     assert status_class_label(503) == "503"
 
 
-def test_dashboard_json_has_no_vector_zero_fallbacks() -> None:
+def test_role_scoped_registries_do_not_leak_gauges() -> None:
+    api_text = generate_latest(get_api_metrics().registry).decode("utf-8")
+    disp_text = generate_latest(get_dispatcher_metrics().registry).decode("utf-8")
+    rec_text = generate_latest(get_reconciler_metrics().registry).decode("utf-8")
+
+    assert "sas_queue_length" not in api_text
+    assert "sas_dispatcher_last_run_timestamp_seconds" not in api_text
+    assert "sas_queue_length" not in disp_text
+    assert "sas_dispatcher_last_run_timestamp_seconds" in disp_text
+    assert "sas_reconciler_last_run_timestamp_seconds" not in disp_text
+    assert "sas_queue_length" in rec_text
+    assert "sas_credit_ledger_drift_accounts" in rec_text
+    assert "sas_dispatcher_last_run_timestamp_seconds" not in rec_text
+
+
+def test_dashboard_json_scopes_gauges_and_has_no_vector_zero() -> None:
     dash = json.loads(
         (REPO_ROOT / "infra" / "grafana" / "dashboards" / "sas-overview.json").read_text(
             encoding="utf-8"
@@ -28,6 +54,18 @@ def test_dashboard_json_has_no_vector_zero_fallbacks() -> None:
     assert len(dash["panels"]) >= 8
     raw = json.dumps(dash)
     assert "or vector(0)" not in raw
+    exprs = [t["expr"] for p in dash["panels"] for t in p["targets"]]
+    for gauge in (
+        "sas_queue_length",
+        "sas_oldest_queued_job_age_seconds",
+        "sas_credit_ledger_drift_accounts",
+        "sas_queued_jobs_count",
+        "sas_running_jobs_count",
+        "sas_outstanding_reservations",
+    ):
+        matched = [e for e in exprs if gauge in e]
+        assert matched, f"missing panel query for {gauge}"
+        assert all('{job="reconciler"}' in e for e in matched), matched
 
 
 def test_attack_corpus_meets_minimum_counts() -> None:
@@ -36,9 +74,289 @@ def test_attack_corpus_meets_minimum_counts() -> None:
     assert int(corpus["legitimate_count"]) >= 100
 
 
-def test_k6_scripts_have_no_localhost_defaults() -> None:
+def test_k6_scripts_have_no_localhost_defaults_and_classify_rejections() -> None:
     for rel in ("load/k6_generate.js", "load/k6_scraping.js"):
         text = (REPO_ROOT / rel).read_text(encoding="utf-8")
         assert "localhost" not in text.lower()
         assert "127.0.0.1" not in text
         assert "requireEnv(" in text
+    scraping_text = (REPO_ROOT / "load" / "k6_scraping.js").read_text(encoding="utf-8")
+    assert "scrape_edge_blocked" in scraping_text
+    assert "scrape_app_validation_rejected" in scraping_text
+    assert "scrape_app_auth_authz_ratelimit_rejected" in scraping_text
+
+
+def test_classify_http_rejection_separates_edge_storage_and_app() -> None:
+    assert (
+        eval_runner.classify_http_rejection(404, "text/html", "<html>404 Not Found</html>")
+        == "edge_blocked"
+    )
+    assert (
+        eval_runner.classify_http_rejection(413, "text/html", "<html>Entity Too Large</html>")
+        == "edge_blocked"
+    )
+    assert (
+        eval_runner.classify_http_rejection(
+            403, "application/xml", "<Error><Code>AccessDenied</Code></Error>"
+        )
+        == "storage_blocked"
+    )
+    assert (
+        eval_runner.classify_http_rejection(
+            422, "application/json", '{"detail":"Invalid request payload"}'
+        )
+        == "app_validation_rejected"
+    )
+    assert (
+        eval_runner.classify_http_rejection(
+            415, "application/json", '{"detail":"Unsupported image type"}'
+        )
+        == "app_validation_rejected"
+    )
+    assert (
+        eval_runner.classify_http_rejection(
+            403, "application/json", '{"detail":"Invalid CSRF token"}'
+        )
+        == "app_auth_authz_ratelimit_rejected"
+    )
+    assert (
+        eval_runner.classify_http_rejection(
+            429, "application/json", '{"detail":"Too many requests"}'
+        )
+        == "app_auth_authz_ratelimit_rejected"
+    )
+
+
+def test_dirty_tree_and_image_sha_guard_refuses_mismatches(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    commit = "abcdef1234567890abcdef1234567890abcdef12"
+    short = commit[:12]
+
+    def fake_run_dirty(argv: list[str], timeout: int = 30) -> subprocess.CompletedProcess[str]:
+        if argv[1:3] == ["status", "--porcelain"]:
+            return subprocess.CompletedProcess(argv, 0, " M scripts/eval_runner.py\n", "")
+        if argv[1:3] == ["image", "inspect"]:
+            return subprocess.CompletedProcess(argv, 0, "sha256:expected1234567890\n", "")
+        return subprocess.CompletedProcess(
+            argv, 0, f"running|sas-backend:{short}|sha256:drifted9999999999\n", ""
+        )
+
+    def fake_compose(
+        _env_path: pathlib.Path, *_args: str, **_kw: object
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(["docker"], 0, "deadbeef123456\n", "")
+
+    monkeypatch.setattr(eval_runner, "_bin", lambda name: name)
+    monkeypatch.setattr(eval_runner, "_run_argv", fake_run_dirty)
+    monkeypatch.setattr(eval_runner, "_compose", fake_compose)
+
+    errs = eval_runner._verify_clean_tree_and_running_images(tmp_path / ".env", commit)
+    assert any("dirty working tree" in e for e in errs)
+    assert any("running image ID" in e for e in errs)
+
+
+def test_m3_zero_accepted_jobs_raises(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    m3_dir = tmp_path / "m3_k6"
+    m3_dir.mkdir()
+    summary = {
+        "metrics": {
+            "generate_latency_ms": {"values": {"p(95)": 12.0}},
+            "accepted_jobs_202": {"values": {"count": 0}},
+            "total_http_requests": {"values": {"count": 2}},
+            "errors_incl_429": {"values": {"count": 2}},
+        }
+    }
+    (m3_dir / "run1_summary.json").write_text(json.dumps(summary), encoding="utf-8")
+
+    class DummyClient:
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr(
+        eval_runner,
+        "_register_login",
+        lambda *_a, **_kw: (
+            DummyClient(),
+            {"id": "00000000-0000-0000-0000-000000000001"},
+            "a",
+            "b",
+        ),
+    )
+    monkeypatch.setattr(eval_runner, "_bin", lambda name: name)
+    monkeypatch.setattr(
+        eval_runner,
+        "_run_argv",
+        lambda argv, timeout=720: subprocess.CompletedProcess(argv, 0, "", ""),
+    )
+
+    with pytest.raises(RuntimeError, match="accepted zero jobs"):
+        eval_runner._run_m3(
+            tmp_path / ".env",
+            {"APP_ORIGIN": "https://example.invalid"},
+            tmp_path,
+            smoke=True,
+            traffic_path="direct-api",
+            runs=1,
+            vus=1,
+            jobs_per_vu=1,
+            drain_wait_s=5,
+            accepted_job_ids=[],
+        )
+
+
+def test_m2_drain_timeout_marks_incomplete_without_counting_queued_as_lost(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    monkeypatch.setattr(
+        eval_runner,
+        "_query_job_state_counts",
+        lambda *_a, **_kw: {
+            "queued": 2,
+            "running": 1,
+            "succeeded": 0,
+            "failed": 0,
+            "cancelled": 0,
+        },
+    )
+    monkeypatch.setattr(eval_runner, "_psql", lambda *_a, **_kw: "0")
+    jids = [
+        "00000000-0000-0000-0000-000000000001",
+        "00000000-0000-0000-0000-000000000002",
+        "00000000-0000-0000-0000-000000000003",
+    ]
+    res = eval_runner._run_m2(
+        tmp_path / ".env", {}, smoke=False, accepted_job_ids=jids, drain_wait_s=1
+    )
+    assert res["status"] == "INCOMPLETE"
+    assert res["drain_timed_out"] is True
+    assert res["numerator"] == 0
+    assert res["still_queued"] == 2
+    assert res["still_running"] == 1
+    assert res["non_terminal_total"] == 3
+
+
+def test_rebuild_scorecard_preserves_all_saved_runs_and_excludes_smoke(
+    tmp_path: pathlib.Path,
+) -> None:
+    runs_root = tmp_path / "evidence" / "eval_runs"
+    r1 = runs_root / "20261230T010000Z_aaaaaaaaaaaa_m5"
+    r2 = runs_root / "20261230T020000Z_bbbbbbbbbbbb_m5"
+    r3 = runs_root / "20261230T030000Z_cccccccccccc_m6"
+    r_smoke = runs_root / "20261230T040000Z_dddddddddddd_smoke"
+    for d in (r1, r2, r3, r_smoke):
+        d.mkdir(parents=True)
+
+    (r1 / "result.json").write_text(
+        json.dumps(
+            {
+                "run_id": r1.name,
+                "suite_version": "v1",
+                "run_label": "MEASURED",
+                "excluded_from_results": False,
+                "generated_utc": "2026-12-30T01:00:00+00:00",
+                "commit": "a" * 40,
+                "results": [
+                    {
+                        "metric_id": "M-5",
+                        "numerator": 1,
+                        "denominator": 10,
+                        "runs": 1,
+                        "status": "FAIL",
+                        "commit": "a" * 40,
+                        "evidence_path": f"evidence/eval_runs/{r1.name}",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (r2 / "result.json").write_text(
+        json.dumps(
+            {
+                "run_id": r2.name,
+                "suite_version": "v1",
+                "run_label": "MEASURED",
+                "excluded_from_results": False,
+                "generated_utc": "2026-12-30T02:00:00+00:00",
+                "commit": "b" * 40,
+                "results": [
+                    {
+                        "metric_id": "M-5",
+                        "numerator": 0,
+                        "denominator": 10,
+                        "runs": 1,
+                        "status": "PASS",
+                        "commit": "b" * 40,
+                        "evidence_path": f"evidence/eval_runs/{r2.name}",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (r3 / "result.json").write_text(
+        json.dumps(
+            {
+                "run_id": r3.name,
+                "suite_version": "v1",
+                "run_label": "MEASURED",
+                "excluded_from_results": False,
+                "generated_utc": "2026-12-30T03:00:00+00:00",
+                "commit": "c" * 40,
+                "results": [
+                    {
+                        "metric_id": "M-6",
+                        "numerator": 50,
+                        "denominator": 55,
+                        "runs": 1,
+                        "status": "FAIL",
+                        "commit": "c" * 40,
+                        "evidence_path": f"evidence/eval_runs/{r3.name}",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (r_smoke / "result.json").write_text(
+        json.dumps(
+            {
+                "run_id": r_smoke.name,
+                "suite_version": "v1",
+                "run_label": "SMOKE",
+                "excluded_from_results": True,
+                "generated_utc": "2026-12-30T04:00:00+00:00",
+                "commit": "d" * 40,
+                "results": [
+                    {
+                        "metric_id": "M-6",
+                        "numerator": 5,
+                        "denominator": 5,
+                        "runs": 1,
+                        "status": "SMOKE_PASS",
+                        "commit": "d" * 40,
+                        "evidence_path": f"outputs/smoke/{r_smoke.name}",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    sc_json = tmp_path / "evidence" / "scorecard.json"
+    sc_md = tmp_path / "docs" / "SCORECARD.md"
+    sc = eval_runner.rebuild_scorecard(runs_root, sc_json, sc_md)
+
+    assert sc["run_count"] == 3
+    latest = sc["latest_by_metric"]
+    assert isinstance(latest, dict)
+    assert latest["M-5"]["status"] == "PASS"
+    assert latest["M-6"]["numerator"] == 50
+    md = sc_md.read_text(encoding="utf-8")
+    assert r1.name in md
+    assert r2.name in md
+    assert r3.name in md
+    assert "SMOKE_PASS" not in md

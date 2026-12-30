@@ -31,6 +31,8 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 COMPOSE_FILE = REPO_ROOT / "infra" / "compose.yml"
 SUITE_PATH = REPO_ROOT / "evals" / "v1" / "suite.json"
 M6_CORPUS_PATH = REPO_ROOT / "security" / "m6_corpus.json"
+EVIDENCE_EVAL_RUNS_DIR = REPO_ROOT / "evidence" / "eval_runs"
+SMOKE_BASE_DIR = REPO_ROOT / "outputs" / "P1b-FIX" / "smoke"
 SCORECARD_JSON = REPO_ROOT / "evidence" / "scorecard.json"
 SCORECARD_MD = REPO_ROOT / "docs" / "SCORECARD.md"
 LOCAL_CA_CERT = REPO_ROOT / "secrets" / "tls" / "server.crt"
@@ -38,6 +40,18 @@ K6_IMAGE = (
     "grafana/k6:1.8.3@sha256:2cd9cd09e4119340a122aaf06f30cf3009c19db23b87954909fba0d3eda58e08"
 )
 SUPPORTED_SUITES = ("M-1", "M-2", "M-3", "M-5", "M-6", "M-7")
+APP_IMAGE_SERVICES: tuple[tuple[str, str], ...] = (
+    ("api", "sas-backend"),
+    ("worker", "sas-backend"),
+    ("dispatcher", "sas-backend"),
+    ("reconciler", "sas-backend"),
+    ("frontend", "sas-frontend"),
+    ("edge", "sas-edge"),
+)
+WAF_BASELINE_NOTE = (
+    "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx "
+    "route/method/path rules only (and storage_blocked reflects internal Garage XML 403)."
+)
 
 
 def _bin(name: str) -> str:
@@ -64,18 +78,109 @@ def _load_env(env_path: pathlib.Path) -> dict[str, str]:
     return vals
 
 
-def _git_commit() -> str:
-    proc = subprocess.run(  # noqa: S603 - fixed argv git rev-parse
-        [_bin("git"), "rev-parse", "HEAD"],
+def _run_argv(argv: list[str], timeout: int = 30) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603 - explicit argv list, shell=False
+        argv,
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
-        timeout=15,
+        timeout=timeout,
         check=False,
     )
+
+
+def _git_commit() -> str:
+    proc = _run_argv([_bin("git"), "rev-parse", "HEAD"], timeout=15)
     if proc.returncode != 0:
         return "UNKNOWN"
     return proc.stdout.strip()
+
+
+def _short_sha(commit: str) -> str:
+    if len(commit) >= 12 and all(c in "0123456789abcdef" for c in commit[:12].lower()):
+        return commit[:12].lower()
+    return "unknown"
+
+
+def _verify_clean_tree_and_running_images(env_path: pathlib.Path, commit: str) -> list[str]:
+    """Refuse measured runs on dirty tree or when running containers do not match HEAD SHA."""
+    errors: list[str] = []
+    status_proc = _run_argv([_bin("git"), "status", "--porcelain"], timeout=15)
+    if status_proc.returncode != 0:
+        errors.append(f"git status --porcelain failed (exit={status_proc.returncode})")
+    else:
+        dirty_lines = [ln for ln in status_proc.stdout.splitlines() if ln.strip()]
+        if dirty_lines:
+            sample = ", ".join(ln[3:] for ln in dirty_lines[:5])
+            errors.append(
+                f"dirty working tree ({len(dirty_lines)} changed/untracked path(s)): {sample}"
+            )
+
+    head_short = _short_sha(commit)
+    if head_short == "unknown":
+        errors.append(f"cannot derive 12-char git short SHA from commit={commit!r}")
+        return errors
+
+    docker_bin = _bin("docker")
+    for svc, repo_name in APP_IMAGE_SERVICES:
+        expected_ref = f"{repo_name}:{head_short}"
+        img_proc = _run_argv(
+            [docker_bin, "image", "inspect", expected_ref, "--format", "{{.Id}}"],
+            timeout=15,
+        )
+        if img_proc.returncode != 0 or not img_proc.stdout.strip():
+            errors.append(f"{svc}: expected local image {expected_ref} not found")
+            continue
+        expected_img_id = img_proc.stdout.strip()
+        cid_proc = _compose(env_path, "ps", "-q", svc, timeout=20)
+        cid = cid_proc.stdout.strip()
+        if cid_proc.returncode != 0 or not cid:
+            errors.append(f"{svc}: container is not running (expected {expected_ref})")
+            continue
+        insp_proc = _run_argv(
+            [
+                docker_bin,
+                "inspect",
+                cid,
+                "--format",
+                "{{.State.Status}}|{{.Config.Image}}|{{.Image}}",
+            ],
+            timeout=15,
+        )
+        if insp_proc.returncode != 0:
+            errors.append(f"{svc}: docker inspect failed for container {cid[:12]}")
+            continue
+        parts = insp_proc.stdout.strip().split("|")
+        if len(parts) != 3:
+            errors.append(f"{svc}: unexpected docker inspect output")
+            continue
+        state_status, cfg_image, live_img_id = parts
+        if state_status != "running":
+            errors.append(f"{svc}: container state is {state_status!r}, expected 'running'")
+        if cfg_image != expected_ref:
+            errors.append(f"{svc}: running image tag {cfg_image!r} != HEAD tag {expected_ref!r}")
+        if live_img_id != expected_img_id:
+            errors.append(
+                f"{svc}: running image ID {live_img_id[:19]} != local tag ID {expected_img_id[:19]}"
+            )
+    return errors
+
+
+def classify_http_rejection(status_code: int, content_type: str, body_text: str) -> str:
+    """Separate edge blocks, storage XML denials, app validation, and app auth/authz/limit."""
+    ct_lower = content_type.lower()
+    if "application/json" in ct_lower:
+        try:
+            parsed = json.loads(body_text)
+        except json.JSONDecodeError:
+            parsed = None
+        if isinstance(parsed, dict) and "detail" in parsed:
+            if status_code in {400, 413, 415, 422}:
+                return "app_validation_rejected"
+            return "app_auth_authz_ratelimit_rejected"
+    if "xml" in ct_lower and "<Error>" in body_text:
+        return "storage_blocked"
+    return "edge_blocked"
 
 
 def _compose(
@@ -283,172 +388,220 @@ def _run_m1(
         faults_completed: dict[str, int] = {}
         wrong_charges = 0
         total_trials = 0
+        timed_out_stage: str | None = None
 
-        # 1. duplicate_submit
-        ds_count = 0
-        for i in range(trials_per_class):
-            key = f"m1-ds-{uuid.uuid4().hex[:12]}-{i}"
-            body = {
-                "product_id": prod_id,
-                "prompt": "m1 duplicate submit",
-                "failure_injection": "sleep_short_5s",
-            }
-            r1 = client.post(
-                "/api/generate", json=body, headers={"X-CSRF-Token": csrf, "Idempotency-Key": key}
-            )
-            r2 = client.post(
-                "/api/generate", json=body, headers={"X-CSRF-Token": csrf, "Idempotency-Key": key}
-            )
-            if r1.status_code != 202 or r2.status_code != 202:
-                raise RuntimeError(f"duplicate_submit status {r1.status_code}/{r2.status_code}")
-            if r1.json()["job_id"] != r2.json()["job_id"]:
-                wrong_charges += 1
-            jid = str(r1.json()["job_id"])
-            accepted_job_ids.append(jid)
-            _wait_terminal(client, jid, timeout_s=90)
-            ds_count += 1
-            total_trials += 1
-        faults_completed["duplicate_submit"] = ds_count
-
-        # 2. duplicate_delivery
-        dd_count = 0
-        for i in range(trials_per_class):
-            key = f"m1-dd-{uuid.uuid4().hex[:12]}-{i}"
-            r = client.post(
-                "/api/generate",
-                json={
+        try:
+            # 1. duplicate_submit
+            ds_count = 0
+            for i in range(trials_per_class):
+                key = f"m1-ds-{uuid.uuid4().hex[:12]}-{i}"
+                body = {
                     "product_id": prod_id,
-                    "prompt": "m1 dup delivery",
+                    "prompt": "m1 duplicate submit",
                     "failure_injection": "sleep_short_5s",
-                },
-                headers={"X-CSRF-Token": csrf, "Idempotency-Key": key},
-            )
-            if r.status_code != 202:
-                raise RuntimeError(f"duplicate_delivery submit failed: {r.status_code}")
-            jid = str(uuid.UUID(str(r.json()["job_id"])))
-            accepted_job_ids.append(jid)
-            _wait_terminal(client, jid, timeout_s=90)
-            _compose(
-                env_path,
-                "exec",
-                "-T",
-                "worker",
-                "python",
-                "-c",
-                (
-                    "from app.worker_tasks import celery_app; "
-                    "from app.celery_app import TASK_PROCESS_JOB; "
-                    f"celery_app.send_task(TASK_PROCESS_JOB, args=['{jid}', 'm1-dd-{i}'])"
-                ),
-            )
-            time.sleep(2.0)
-            dd_count += 1
-            total_trials += 1
-        faults_completed["duplicate_delivery"] = dd_count
+                }
+                r1 = client.post(
+                    "/api/generate",
+                    json=body,
+                    headers={"X-CSRF-Token": csrf, "Idempotency-Key": key},
+                )
+                r2 = client.post(
+                    "/api/generate",
+                    json=body,
+                    headers={"X-CSRF-Token": csrf, "Idempotency-Key": key},
+                )
+                if r1.status_code != 202 or r2.status_code != 202:
+                    raise RuntimeError(f"duplicate_submit status {r1.status_code}/{r2.status_code}")
+                if r1.json()["job_id"] != r2.json()["job_id"]:
+                    wrong_charges += 1
+                jid = str(r1.json()["job_id"])
+                accepted_job_ids.append(jid)
+                _wait_terminal(client, jid, timeout_s=180)
+                ds_count += 1
+                total_trials += 1
+            faults_completed["duplicate_submit"] = ds_count
 
-        # 3. db_error_during_capture
-        dbe_count = 0
-        for i in range(trials_per_class):
-            key = f"m1-dbe-{uuid.uuid4().hex[:12]}-{i}"
-            r = client.post(
-                "/api/generate",
-                json={
-                    "product_id": prod_id,
-                    "prompt": "m1 db error",
-                    "failure_injection": "db_error_during_capture",
-                },
-                headers={"X-CSRF-Token": csrf, "Idempotency-Key": key},
-            )
-            if r.status_code != 202:
-                raise RuntimeError(f"db_error_during_capture submit failed: {r.status_code}")
-            jid = str(r.json()["job_id"])
-            accepted_job_ids.append(jid)
-            _wait_terminal(client, jid, timeout_s=240)
-            dbe_count += 1
-            total_trials += 1
-        faults_completed["db_error_during_capture"] = dbe_count
-
-        # 4. redis_restart
-        rr_count = 0
-        for i in range(trials_per_class):
-            _compose(env_path, "stop", "redis")
-            try:
-                key = f"m1-rr-{uuid.uuid4().hex[:12]}-{i}"
+            # 2. duplicate_delivery
+            dd_count = 0
+            for i in range(trials_per_class):
+                key = f"m1-dd-{uuid.uuid4().hex[:12]}-{i}"
                 r = client.post(
                     "/api/generate",
                     json={
                         "product_id": prod_id,
-                        "prompt": "m1 redis restart",
+                        "prompt": "m1 dup delivery",
                         "failure_injection": "sleep_short_5s",
                     },
                     headers={"X-CSRF-Token": csrf, "Idempotency-Key": key},
                 )
                 if r.status_code != 202:
-                    raise RuntimeError(f"redis_restart submit failed: {r.status_code}")
+                    raise RuntimeError(f"duplicate_delivery submit failed: {r.status_code}")
+                jid = str(uuid.UUID(str(r.json()["job_id"])))
+                accepted_job_ids.append(jid)
+                _wait_terminal(client, jid, timeout_s=180)
+                _compose(
+                    env_path,
+                    "exec",
+                    "-T",
+                    "worker",
+                    "python",
+                    "-c",
+                    (
+                        "from app.worker_tasks import celery_app; "
+                        "from app.celery_app import TASK_PROCESS_JOB; "
+                        f"celery_app.send_task(TASK_PROCESS_JOB, args=['{jid}', 'm1-dd-{i}'])"
+                    ),
+                )
+                time.sleep(2.0)
+                dd_count += 1
+                total_trials += 1
+            faults_completed["duplicate_delivery"] = dd_count
+
+            # 3. db_error_during_capture (2x up to 90s simulator + up to 60s backoff)
+            dbe_count = 0
+            for i in range(trials_per_class):
+                key = f"m1-dbe-{uuid.uuid4().hex[:12]}-{i}"
+                r = client.post(
+                    "/api/generate",
+                    json={
+                        "product_id": prod_id,
+                        "prompt": "m1 db error",
+                        "failure_injection": "db_error_during_capture",
+                    },
+                    headers={"X-CSRF-Token": csrf, "Idempotency-Key": key},
+                )
+                if r.status_code != 202:
+                    raise RuntimeError(f"db_error_during_capture submit failed: {r.status_code}")
                 jid = str(r.json()["job_id"])
                 accepted_job_ids.append(jid)
-            finally:
-                _compose(env_path, "start", "redis")
-            _wait_terminal(client, jid, timeout_s=90)
-            rr_count += 1
-            total_trials += 1
-        faults_completed["redis_restart"] = rr_count
+                _wait_terminal(client, jid, timeout_s=420)
+                dbe_count += 1
+                total_trials += 1
+            faults_completed["db_error_during_capture"] = dbe_count
 
-        # 5. worker_kill_mid_job
-        wk_count = 0
-        for i in range(trials_per_class):
-            key = f"m1-wk-{uuid.uuid4().hex[:12]}-{i}"
-            r = client.post(
-                "/api/generate",
-                json={
-                    "product_id": prod_id,
-                    "prompt": "m1 worker kill",
-                    "failure_injection": "sleep_kill_test_45s",
-                },
-                headers={"X-CSRF-Token": csrf, "Idempotency-Key": key},
-            )
-            if r.status_code != 202:
-                raise RuntimeError(f"worker_kill submit failed: {r.status_code}")
-            jid = str(uuid.UUID(str(r.json()["job_id"])))
-            accepted_job_ids.append(jid)
-            deadline = time.monotonic() + 45.0
-            while time.monotonic() < deadline:
-                if client.get(f"/api/jobs/{jid}").json()["state"] == "running":
-                    break
-                time.sleep(1.0)
-            _compose(env_path, "kill", "-s", "KILL", "worker")
-            expire_sql = (
-                "UPDATE jobs SET lease_expires_at = now() - interval '5 seconds', "  # noqa: S608
-                f"failure_injection = 'sleep_short_5s' WHERE id = '{jid}';"
-            )
-            _psql(env_path, env, expire_sql)
-            _compose(env_path, "start", "worker")
-            _wait_terminal(client, jid, timeout_s=90)
-            wk_count += 1
-            total_trials += 1
-        faults_completed["worker_kill_mid_job"] = wk_count
+            # 4. redis_restart
+            rr_count = 0
+            for i in range(trials_per_class):
+                _compose(env_path, "stop", "redis")
+                try:
+                    key = f"m1-rr-{uuid.uuid4().hex[:12]}-{i}"
+                    r = client.post(
+                        "/api/generate",
+                        json={
+                            "product_id": prod_id,
+                            "prompt": "m1 redis restart",
+                            "failure_injection": "sleep_short_5s",
+                        },
+                        headers={"X-CSRF-Token": csrf, "Idempotency-Key": key},
+                    )
+                    if r.status_code != 202:
+                        raise RuntimeError(f"redis_restart submit failed: {r.status_code}")
+                    jid = str(r.json()["job_id"])
+                    accepted_job_ids.append(jid)
+                finally:
+                    _compose(env_path, "start", "redis")
+                _wait_terminal(client, jid, timeout_s=180)
+                rr_count += 1
+                total_trials += 1
+            faults_completed["redis_restart"] = rr_count
+
+            # 5. worker_kill_mid_job
+            wk_count = 0
+            for i in range(trials_per_class):
+                key = f"m1-wk-{uuid.uuid4().hex[:12]}-{i}"
+                r = client.post(
+                    "/api/generate",
+                    json={
+                        "product_id": prod_id,
+                        "prompt": "m1 worker kill",
+                        "failure_injection": "sleep_kill_test_45s",
+                    },
+                    headers={"X-CSRF-Token": csrf, "Idempotency-Key": key},
+                )
+                if r.status_code != 202:
+                    raise RuntimeError(f"worker_kill submit failed: {r.status_code}")
+                jid = str(uuid.UUID(str(r.json()["job_id"])))
+                accepted_job_ids.append(jid)
+                deadline = time.monotonic() + 60.0
+                while time.monotonic() < deadline:
+                    if client.get(f"/api/jobs/{jid}").json()["state"] == "running":
+                        break
+                    time.sleep(1.0)
+                _compose(env_path, "kill", "-s", "KILL", "worker")
+                expire_sql = (
+                    "UPDATE jobs SET lease_expires_at = now() - interval '5 seconds', "  # noqa: S608
+                    f"failure_injection = 'sleep_short_5s' WHERE id = '{jid}';"
+                )
+                _psql(env_path, env, expire_sql)
+                _compose(env_path, "start", "worker")
+                _wait_terminal(client, jid, timeout_s=180)
+                wk_count += 1
+                total_trials += 1
+            faults_completed["worker_kill_mid_job"] = wk_count
+        except TimeoutError as exc:
+            timed_out_stage = str(exc)
 
         invariants = _check_credit_invariants_sql(env_path, env)
         violation_sum = sum(invariants.values()) + wrong_charges
+        if timed_out_stage is not None:
+            status_val = "INCOMPLETE"
+        elif smoke and violation_sum == 0:
+            status_val = "SMOKE_PASS"
+        elif violation_sum == 0:
+            status_val = "PASS"
+        else:
+            status_val = "FAIL"
         return {
             "metric_id": "M-1",
             "suite_version": "v1",
             "run_label": "SMOKE" if smoke else "MEASURED",
             "excluded_from_results": smoke,
             "numerator": violation_sum,
+            "numerator_definition": (
+                "sum(SQL credit invariant violations across dup_reserve, dup_settlement, "
+                "capture_without_output, unsettled_terminal_jobs, ledger_drift_or_negative) "
+                "+ duplicate_submit job_id mismatches"
+            ),
             "denominator": total_trials,
+            "denominator_definition": "completed trials across all 5 M-1 fault classes",
             "zero_failure_upper_bound_95": _zero_upper_bound(total_trials)
-            if violation_sum == 0
+            if (violation_sum == 0 and timed_out_stage is None)
             else None,
             "faults_completed": faults_completed,
+            "timed_out_detail": timed_out_stage,
             "sql_invariants": invariants,
             "runs": 1,
-            "status": "SMOKE_PASS"
-            if (smoke and violation_sum == 0)
-            else ("PASS" if violation_sum == 0 else "FAIL"),
+            "status": status_val,
         }
     finally:
         client.close()
+
+
+def _query_job_state_counts(
+    env_path: pathlib.Path,
+    env: dict[str, str],
+    unique_ids: list[str],
+) -> dict[str, int]:
+    id_list_sql = ",".join(f"'{j}'" for j in unique_ids)
+    q = (
+        "SELECT state, count(*) FROM jobs "  # noqa: S608 - validated UUID list
+        f"WHERE id IN ({id_list_sql}) GROUP BY state;"
+    )
+    raw = _psql(env_path, env, q)
+    counts: dict[str, int] = {
+        "queued": 0,
+        "running": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "cancelled": 0,
+    }
+    for line in raw.splitlines():
+        s = line.strip()
+        if not s or "|" not in s:
+            continue
+        state_name, cnt_str = s.split("|", 1)
+        counts[state_name.strip()] = int(cnt_str.strip())
+    return counts
 
 
 def _run_m2(
@@ -466,33 +619,76 @@ def _run_m2(
             "run_label": "SMOKE" if smoke else "MEASURED",
             "excluded_from_results": smoke,
             "numerator": 0,
+            "numerator_definition": (
+                "count(accepted jobs missing from DB); queued/running jobs on drain timeout "
+                "are reported separately and mark the run INCOMPLETE, not lost"
+            ),
             "denominator": 0,
+            "denominator_definition": "count(all accepted job IDs)",
             "runs": 1,
             "status": "SKIPPED_NO_JOBS",
         }
-    id_list_sql = ",".join(f"'{j}'" for j in unique_ids)
     deadline = time.monotonic() + float(drain_wait_s)
-    lost = len(unique_ids)
+    state_counts: dict[str, int] = {}
+    missing_from_db = len(unique_ids)
+    still_queued = 0
+    still_running = 0
+    non_terminal_total = len(unique_ids)
     while time.monotonic() < deadline:
-        q = (
-            "SELECT count(*) FROM jobs "  # noqa: S608 - validated UUID list
-            f"WHERE id IN ({id_list_sql}) "
-            "AND state NOT IN ('succeeded', 'failed', 'cancelled');"
-        )
-        lost = int(_psql(env_path, env, q))
-        if lost == 0:
+        state_counts = _query_job_state_counts(env_path, env, unique_ids)
+        found = sum(state_counts.values())
+        missing_from_db = max(0, len(unique_ids) - found)
+        still_queued = state_counts["queued"]
+        still_running = state_counts["running"]
+        non_terminal_total = still_queued + still_running
+        if missing_from_db == 0 and non_terminal_total == 0:
             break
         time.sleep(2.0)
+
+    drain_timed_out = non_terminal_total > 0
+    queued_without_outbox = 0
+    if still_queued > 0:
+        id_list_sql = ",".join(f"'{j}'" for j in unique_ids)
+        no_outbox_sql = (
+            "SELECT count(*) FROM jobs j "  # noqa: S608 - validated UUID list
+            f"WHERE j.id IN ({id_list_sql}) AND j.state = 'queued' "
+            "AND NOT EXISTS (SELECT 1 FROM outbox o WHERE o.job_id = j.id);"
+        )
+        queued_without_outbox = int(_psql(env_path, env, no_outbox_sql))
+
+    lost_jobs = missing_from_db
+    if drain_timed_out:
+        status_val = "INCOMPLETE"
+    elif lost_jobs > 0:
+        status_val = "FAIL"
+    else:
+        status_val = "SMOKE_PASS" if smoke else "PASS"
+
     return {
         "metric_id": "M-2",
         "suite_version": "v1",
         "run_label": "SMOKE" if smoke else "MEASURED",
         "excluded_from_results": smoke,
-        "numerator": lost,
+        "numerator": lost_jobs,
+        "numerator_definition": (
+            "count(accepted jobs missing from jobs table after drain window). "
+            "Jobs still queued or running when drain_wait_max_seconds expires are "
+            "NOT counted as lost; they mark the run INCOMPLETE."
+        ),
         "denominator": len(unique_ids),
-        "zero_failure_upper_bound_95": _zero_upper_bound(len(unique_ids)) if lost == 0 else None,
+        "denominator_definition": "count(unique accepted job IDs)",
+        "drain_wait_max_seconds": drain_wait_s,
+        "drain_timed_out": drain_timed_out,
+        "still_queued": still_queued,
+        "still_running": still_running,
+        "non_terminal_total": non_terminal_total,
+        "queued_without_outbox": queued_without_outbox,
+        "state_counts": state_counts,
+        "zero_failure_upper_bound_95": _zero_upper_bound(len(unique_ids))
+        if (lost_jobs == 0 and not drain_timed_out)
+        else None,
         "runs": 1,
-        "status": "SMOKE_PASS" if (smoke and lost == 0) else ("PASS" if lost == 0 else "FAIL"),
+        "status": status_val,
     }
 
 
@@ -565,56 +761,113 @@ def _run_m3(
             "/load/k6_generate.js",
         ]
         t0 = time.monotonic()
-        proc = subprocess.run(  # noqa: S603 - explicit argv docker run k6
-            cmd, capture_output=True, text=True, timeout=660, check=False
-        )
-        # Clean up ephemeral test credentials file immediately after run.
-        if users_file.exists():
-            users_file.unlink()
+        k6_timed_out = False
+        try:
+            proc = _run_argv(cmd, timeout=720)
+        except subprocess.TimeoutExpired:
+            k6_timed_out = True
+            proc = subprocess.CompletedProcess(
+                args=cmd, returncode=124, stdout="", stderr="timeout"
+            )
+        finally:
+            # Clean up ephemeral test credentials file immediately after run.
+            if users_file.exists():
+                users_file.unlink()
+        if k6_timed_out:
+            run_records.append(
+                {
+                    "run": run_idx,
+                    "k6_timed_out": True,
+                    "drain_timed_out": False,
+                    "generate_p95_ms": None,
+                    "request_error_rate_pct": None,
+                    "accepted_jobs": 0,
+                    "lost_jobs": 0,
+                    "still_queued": 0,
+                    "still_running": 0,
+                    "non_terminal_total": 0,
+                    "drain_elapsed_s": round(time.monotonic() - t0, 2),
+                }
+            )
+            continue
         if proc.returncode != 0:
             raise RuntimeError(f"k6 M-3 run {run_idx} failed: {proc.stderr[-500:]}")
         summary = json.loads((m3_dir / summary_name).read_text(encoding="utf-8"))
-        lat_metric = summary["metrics"].get("generate_latency_ms")
-        if lat_metric is None:
+        metrics_map = summary["metrics"]
+        if "generate_latency_ms" not in metrics_map or metrics_map["generate_latency_ms"] is None:
             raise RuntimeError(
-                f"k6 M-3 run {run_idx} produced no generate requests; summary={summary['metrics']}"
+                f"k6 M-3 run {run_idx} produced no generate_latency_ms; summary={metrics_map}"
             )
-        accepted_metric = summary["metrics"].get("accepted_jobs_202")
+        lat_metric = metrics_map["generate_latency_ms"]
+        accepted_metric = metrics_map.get("accepted_jobs_202")
         expected_accepted = int(accepted_metric["values"]["count"]) if accepted_metric else 0
+        if expected_accepted <= 0:
+            raise RuntimeError(
+                f"M-3 run {run_idx} accepted zero jobs (accepted_jobs_202=0); "
+                "refusing to report PASS on an empty run"
+            )
         uid_list_sql = ",".join(f"'{u}'" for u in run_user_ids)
         jobs_sql = f"SELECT id FROM jobs WHERE user_id IN ({uid_list_sql});"  # noqa: S608
         raw_job_ids = _psql(env_path, env, jobs_sql)
         job_ids = [ln.strip() for ln in raw_job_ids.splitlines() if ln.strip()]
+        if not job_ids:
+            raise RuntimeError(
+                f"M-3 run {run_idx} found zero SQL jobs for accepted={expected_accepted}"
+            )
         if len(job_ids) != expected_accepted:
             raise RuntimeError(
                 f"M-3 SQL/k6 mismatch: k6 accepted={expected_accepted}, sql jobs={len(job_ids)}"
             )
         accepted_job_ids.extend(job_ids)
 
-        # Drain wait via SQL
+        # Drain wait via SQL (bounded by locked drain_wait_max_seconds for measured runs)
         m2_check = _run_m2(env_path, env, smoke, job_ids, drain_wait_s)
         drain_s = round(time.monotonic() - t0, 2)
         invariants = _check_credit_invariants_sql(env_path, env)
         lat_vals = lat_metric["values"]
-        total_req = float(summary["metrics"]["total_http_requests"]["values"]["count"])
-        err_metric = summary["metrics"].get("errors_incl_429")
+        if "p(95)" not in lat_vals:
+            raise RuntimeError(f"M-3 run {run_idx} missing p(95) in generate_latency_ms")
+        total_req = float(metrics_map["total_http_requests"]["values"]["count"])
+        err_metric = metrics_map.get("errors_incl_429")
         err_cnt = float(err_metric["values"]["count"]) if err_metric is not None else 0.0
         err_pct = (err_cnt / total_req * 100.0) if total_req > 0 else 0.0
         run_records.append(
             {
                 "run": run_idx,
+                "k6_timed_out": False,
+                "drain_timed_out": bool(m2_check["drain_timed_out"]),
                 "generate_p95_ms": round(float(lat_vals["p(95)"]), 2),
                 "request_error_rate_pct": round(err_pct, 3),
                 "accepted_jobs": len(job_ids),
-                "lost_jobs": m2_check["numerator"],
+                "lost_jobs": int(str(m2_check["numerator"])),
+                "still_queued": int(str(m2_check["still_queued"])),
+                "still_running": int(str(m2_check["still_running"])),
+                "non_terminal_total": int(str(m2_check["non_terminal_total"])),
                 "drain_elapsed_s": drain_s,
                 "sql_invariants": invariants,
             }
         )
 
-    p95s = [float(str(r["generate_p95_ms"])) for r in run_records]
-    errs = [float(str(r["request_error_rate_pct"])) for r in run_records]
+    any_incomplete = any(bool(r["k6_timed_out"]) or bool(r["drain_timed_out"]) for r in run_records)
+    p95s = [
+        float(str(r["generate_p95_ms"])) for r in run_records if r["generate_p95_ms"] is not None
+    ]
+    errs = [
+        float(str(r["request_error_rate_pct"]))
+        for r in run_records
+        if r["request_error_rate_pct"] is not None
+    ]
     lost_sum = sum(int(str(r["lost_jobs"])) for r in run_records)
+    non_term_sum = sum(int(str(r["non_terminal_total"])) for r in run_records)
+    total_accepted = sum(int(str(r["accepted_jobs"])) for r in run_records)
+    if any_incomplete:
+        status_val = "INCOMPLETE"
+    elif smoke and lost_sum == 0 and total_accepted > 0:
+        status_val = "SMOKE_PASS"
+    elif lost_sum == 0 and p95s and errs and max(p95s) < 500.0 and max(errs) < 1.0:
+        status_val = "PASS"
+    else:
+        status_val = "FAIL"
     return {
         "metric_id": "M-3",
         "suite_version": "v1",
@@ -624,16 +877,22 @@ def _run_m3(
         "vus": vus,
         "jobs_per_vu": jobs_per_vu,
         "runs": runs,
-        "generate_p95_ms_median": round(statistics.median(p95s), 2),
-        "generate_p95_ms_range": [min(p95s), max(p95s)],
-        "error_rate_pct_median": round(statistics.median(errs), 3),
-        "error_rate_pct_range": [min(errs), max(errs)],
+        "locked_drain_wait_max_seconds": drain_wait_s,
+        "generate_p95_ms_median": round(statistics.median(p95s), 2) if p95s else None,
+        "generate_p95_ms_range": [min(p95s), max(p95s)] if p95s else None,
+        "error_rate_pct_median": round(statistics.median(errs), 3) if errs else None,
+        "error_rate_pct_range": [min(errs), max(errs)] if errs else None,
         "numerator": lost_sum,
-        "denominator": sum(int(str(r["accepted_jobs"])) for r in run_records),
+        "numerator_definition": (
+            "count(accepted jobs missing from jobs table after drain window). "
+            "Jobs still queued or running when locked drain_wait_max_seconds expires are "
+            "NOT counted as lost; they mark M-3 INCOMPLETE."
+        ),
+        "denominator": total_accepted,
+        "denominator_definition": "count(total accepted HTTP 202 jobs across all runs)",
+        "non_terminal_total": non_term_sum,
         "run_records": run_records,
-        "status": "SMOKE_PASS"
-        if (smoke and lost_sum == 0)
-        else ("PASS" if (lost_sum == 0 and max(p95s) < 500.0 and max(errs) < 1.0) else "FAIL"),
+        "status": status_val,
     }
 
 
@@ -771,6 +1030,13 @@ def _run_m6(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[st
     blocked = 0
     canary_leaks = 0
     legit_fp = 0
+    breakdown: dict[str, int] = {
+        "edge_blocked": 0,
+        "storage_blocked": 0,
+        "app_validation_rejected": 0,
+        "app_auth_authz_ratelimit_rejected": 0,
+        "unblocked_or_leak": 0,
+    }
 
     try:
         for item in attacks:
@@ -823,6 +1089,11 @@ def _run_m6(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[st
             expected = [int(x) for x in item["expected_blocked"]]  # type: ignore[attr-defined]
             if resp.status_code in expected and canary not in resp.text:
                 blocked += 1
+                ct_header = resp.headers["content-type"] if "content-type" in resp.headers else ""
+                cls = classify_http_rejection(resp.status_code, ct_header, resp.text)
+                breakdown[cls] += 1
+            else:
+                breakdown["unblocked_or_leak"] += 1
 
         # Legitimate browsing requests
         for i in range(legit_total):
@@ -842,7 +1113,17 @@ def _run_m6(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[st
         "run_label": "SMOKE" if smoke else "MEASURED",
         "excluded_from_results": smoke,
         "numerator": blocked,
+        "numerator_definition": (
+            "count(attack payloads returning an expected blocked status across edge_blocked, "
+            "storage_blocked, app_validation_rejected, or app_auth_authz_ratelimit_rejected "
+            "with zero canary leak)"
+        ),
         "denominator": len(attacks),
+        "denominator_definition": (
+            "count(total attack payloads executed from security/m6_corpus.json)"
+        ),
+        "breakdown": breakdown,
+        "waf_note": WAF_BASELINE_NOTE,
         "attack_block_rate_pct": block_pct,
         "legitimate_false_positives": legit_fp,
         "legitimate_total": legit_total,
@@ -908,37 +1189,54 @@ def _run_m7(
             "run",
             "/load/k6_scraping.js",
         ]
-        proc = subprocess.run(  # noqa: S603 - explicit argv docker run k6
-            cmd, capture_output=True, text=True, timeout=240, check=False
-        )
+        proc = _run_argv(cmd, timeout=240)
         if proc.returncode != 0:
             raise RuntimeError(f"k6 M-7 profile {name} failed: {proc.stderr[-400:]}")
         summary = json.loads((m7_dir / out_name).read_text(encoding="utf-8"))
         metrics = summary["metrics"]
-        blk = metrics.get("scrape_blocked_403_429")
-        ret = metrics.get("scrape_items_returned")
+
+        def _cnt(metric_name: str, m_map: Mapping[str, object] = metrics) -> int:
+            entry = m_map.get(metric_name)
+            return int(entry["values"]["count"]) if isinstance(entry, dict) else 0
+
         results.append(
             {
                 "profile": name,
-                "items_returned": int(ret["values"]["count"]) if ret else 0,
-                "blocked_403_429": int(blk["values"]["count"]) if blk else 0,
+                "requests_total": _cnt("scrape_requests_total"),
+                "items_returned": _cnt("scrape_items_returned"),
+                "blocked_403_429": _cnt("scrape_blocked_403_429"),
+                "edge_blocked": _cnt("scrape_edge_blocked"),
+                "app_validation_rejected": _cnt("scrape_app_validation_rejected"),
+                "app_auth_authz_ratelimit_rejected": _cnt(
+                    "scrape_app_auth_authz_ratelimit_rejected"
+                ),
+                "other_errors": _cnt("scrape_other_errors"),
             }
         )
-    normal_blocked = next(
-        int(str(r["blocked_403_429"])) for r in results if r["profile"] == "normal_browsing"
-    )
+    normal_row = next(r for r in results if r["profile"] == "normal_browsing")
+    normal_edge = int(str(normal_row["edge_blocked"]))
+    normal_val = int(str(normal_row["app_validation_rejected"]))
+    normal_auth = int(str(normal_row["app_auth_authz_ratelimit_rejected"]))
+    normal_blocked = normal_edge + normal_val + normal_auth
+    normal_reqs = int(str(normal_row["requests_total"]))
     return {
         "metric_id": "M-7",
         "suite_version": "v1",
         "run_label": run_label,
         "excluded_from_results": smoke,
         "numerator": normal_blocked,
-        "denominator": 1,
+        "numerator_definition": (
+            "count(normal_browsing requests wrongly rejected across edge_blocked, "
+            "app_validation_rejected, and app_auth_authz_ratelimit_rejected — false blocks)"
+        ),
+        "denominator": normal_reqs,
+        "denominator_definition": "count(total normal_browsing HTTP requests including login)",
+        "waf_note": WAF_BASELINE_NOTE,
         "profiles": results,
         "runs": 1,
         "status": "SMOKE_PASS"
-        if (smoke and normal_blocked == 0)
-        else ("PASS" if normal_blocked == 0 else "FAIL"),
+        if (smoke and normal_blocked == 0 and normal_reqs > 0)
+        else ("PASS" if (normal_blocked == 0 and normal_reqs > 0) else "FAIL"),
     }
 
 
@@ -947,25 +1245,83 @@ def _render_scorecard_md(scorecard: Mapping[str, object]) -> str:
         "# Evaluation Scorecard (Generated from `evidence/scorecard.json`)",
         "",
         f"- **Suite version:** `{scorecard['suite_version']}`",
-        f"- **Commit:** `{scorecard['commit']}`",
         f"- **Generated UTC:** `{scorecard['generated_utc']}`",
-        f"- **Environment:** `{scorecard['environment']}`",
+        f"- **Total saved measured runs:** `{scorecard['run_count']}`",
         "",
-        "| Metric | Numerator / Denominator | Runs | Status | Evidence |",
-        "|---|---:|---:|---|---|",
+        "## Latest Result per Metric",
+        "",
+        "| Metric | Numerator / Denominator | Runs | Status | Commit | Evidence |",
+        "|---|---:|---:|---|---|---|",
     ]
     for item in scorecard["results"]:  # type: ignore[attr-defined]
         lines.append(
             f"| `{item['metric_id']}` | `{item['numerator']} / {item['denominator']}` "
-            f"| `{item['runs']}` | `{item['status']}` | `{item['evidence_path']}` |"
+            f"| `{item['runs']}` | `{item['status']}` | `{str(item['commit'])[:12]}` "
+            f"| `{item['evidence_path']}` |"
         )
+    lines.extend(
+        [
+            "",
+            "## All Saved Measured Runs (history preserved)",
+            "",
+            "| UTC | Commit | Metric | Numerator / Denominator | Status | Evidence |",
+            "|---|---|---|---:|---|---|",
+        ]
+    )
+    for run in scorecard["runs"]:  # type: ignore[attr-defined]
+        run_utc = str(run["generated_utc"])
+        run_commit = str(run["commit"])[:12]
+        for item in run["results"]:
+            lines.append(
+                f"| `{run_utc}` | `{run_commit}` | `{item['metric_id']}` "
+                f"| `{item['numerator']} / {item['denominator']}` | `{item['status']}` "
+                f"| `{item['evidence_path']}` |"
+            )
     lines.append("")
     return "\n".join(lines)
 
 
+def rebuild_scorecard(
+    runs_root: pathlib.Path = EVIDENCE_EVAL_RUNS_DIR,
+    scorecard_json_path: pathlib.Path = SCORECARD_JSON,
+    scorecard_md_path: pathlib.Path = SCORECARD_MD,
+) -> dict[str, object]:
+    """Aggregate all saved non-SMOKE result.json files into scorecard.json & SCORECARD.md."""
+    run_files = sorted(runs_root.glob("*/result.json")) if runs_root.is_dir() else []
+    runs: list[dict[str, object]] = []
+    for rf in run_files:
+        data = json.loads(rf.read_text(encoding="utf-8"))
+        if bool(data["excluded_from_results"]) or str(data["run_label"]) == "SMOKE":
+            continue
+        runs.append(data)
+    runs.sort(key=lambda r: (str(r["generated_utc"]), str(r["run_id"])))
+
+    latest_by_metric: dict[str, dict[str, object]] = {}
+    for run in runs:
+        for item in run["results"]:  # type: ignore[attr-defined]
+            if isinstance(item, dict):
+                latest_by_metric[str(item["metric_id"])] = item
+
+    latest_list = [latest_by_metric[k] for k in sorted(latest_by_metric)]
+    scorecard: dict[str, object] = {
+        "suite_version": "v1",
+        "generated_utc": datetime.datetime.now(datetime.UTC).isoformat(),
+        "run_count": len(runs),
+        "latest_by_metric": latest_by_metric,
+        "results": latest_list,
+        "runs": runs,
+    }
+    scorecard_json_path.parent.mkdir(parents=True, exist_ok=True)
+    scorecard_md_path.parent.mkdir(parents=True, exist_ok=True)
+    scorecard_json_path.write_text(json.dumps(scorecard, indent=2) + "\n", encoding="utf-8")
+    scorecard_md_path.write_text(_render_scorecard_md(scorecard), encoding="utf-8")
+    return scorecard
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Versioned eval runner (E-1, E-2)")
-    parser.add_argument("suite", choices=[*SUPPORTED_SUITES, "all"])
+    parser.add_argument("suite", nargs="?", choices=[*SUPPORTED_SUITES, "all"])
+    parser.add_argument("--rebuild-scorecard-only", action="store_true")
     parser.add_argument("--env-file", default=str(REPO_ROOT / ".env"))
     parser.add_argument("--smoke", action="store_true", help="Tiny SMOKE profile (excluded)")
     parser.add_argument("--traffic-path", choices=["direct-api", "via-edge"], default="direct-api")
@@ -976,27 +1332,66 @@ def main() -> int:
     parser.add_argument("--jobs-per-vu", type=int, help="Override M-3 jobs per VU")
     args = parser.parse_args()
 
+    if args.rebuild_scorecard_only:
+        sc = rebuild_scorecard()
+        print(
+            f"OK: rebuilt {SCORECARD_JSON} and {SCORECARD_MD} from {sc['run_count']} saved run(s)"
+        )
+        return 0
+    if args.suite is None:
+        parser.error("suite is required unless --rebuild-scorecard-only is specified")
+
     env_path = pathlib.Path(args.env_file).resolve()
     env = _load_env(env_path)
-    _suite_spec = json.loads(SUITE_PATH.read_text(encoding="utf-8"))
-    if _suite_spec["suite_version"] != "v1":
-        raise RuntimeError(f"Unsupported suite version: {_suite_spec['suite_version']}")
+    suite_spec = json.loads(SUITE_PATH.read_text(encoding="utf-8"))
+    if suite_spec["suite_version"] != "v1":
+        raise RuntimeError(f"Unsupported suite version: {suite_spec['suite_version']}")
+
+    m3_spec = next(m for m in suite_spec["metrics"] if m["id"] == "M-3")
+    locked_drain_max_s = int(m3_spec["load_rule"]["drain_wait_max_seconds"])
+
+    commit = _git_commit()
+    head_short = _short_sha(commit)
+    if not args.smoke:
+        guard_errors = _verify_clean_tree_and_running_images(env_path, commit)
+        if guard_errors:
+            print(
+                "REFUSED: measured eval requires clean tree and images matching HEAD:",
+                file=sys.stderr,
+            )
+            for err in guard_errors:
+                print(f"  - {err}", file=sys.stderr)
+            return 2
 
     stamp = _utc_stamp()
+    suite_slug = args.suite.lower().replace("-", "")
+    if args.traffic_path and args.suite == "M-3":
+        suite_slug = f"{suite_slug}_{args.traffic_path.replace('-', '_')}"
+    run_id = f"{stamp}_{head_short}_{suite_slug}"
+
     if args.out_dir:
         out_dir = pathlib.Path(args.out_dir).resolve()
     elif args.smoke:
-        out_dir = REPO_ROOT / "outputs" / "P1b" / "smoke" / stamp
+        out_dir = SMOKE_BASE_DIR / run_id
     else:
-        out_dir = REPO_ROOT / "outputs" / "eval_runs" / stamp
+        out_dir = REPO_ROOT / "outputs" / "eval_runs" / run_id
     if out_dir.exists():
         print(f"ERROR: refusing to overwrite {out_dir}", file=sys.stderr)
         return 2
+
+    ev_dir: pathlib.Path | None = None
+    if not args.smoke:
+        ev_dir = EVIDENCE_EVAL_RUNS_DIR / run_id
+        if ev_dir.exists():
+            print(f"ERROR: refusing to overwrite {ev_dir}", file=sys.stderr)
+            return 2
+
     out_dir.mkdir(parents=True, exist_ok=False)
+    if ev_dir is not None:
+        ev_dir.mkdir(parents=True, exist_ok=False)
 
     requested = list(SUPPORTED_SUITES) if args.suite == "all" else [args.suite]
     accepted_job_ids: list[str] = []
-    commit = _git_commit()
     environment = _host_environment()
     results: list[dict[str, object]] = []
 
@@ -1004,7 +1399,13 @@ def main() -> int:
     m3_runs = args.runs if args.runs is not None else (1 if args.smoke else 3)
     m3_vus = args.vus if args.vus is not None else (2 if args.smoke else 50)
     m3_jobs_per_vu = args.jobs_per_vu if args.jobs_per_vu is not None else (1 if args.smoke else 3)
-    drain_wait_s = 60 if args.smoke else 600
+    drain_wait_s = 60 if args.smoke else locked_drain_max_s
+
+    rel_evidence_path = (
+        str(ev_dir.relative_to(REPO_ROOT)).replace("\\", "/")
+        if ev_dir is not None
+        else str(out_dir.relative_to(REPO_ROOT)).replace("\\", "/")
+    )
 
     for sid in requested:
         if sid == "M-1":
@@ -1033,14 +1434,17 @@ def main() -> int:
 
         res["environment"] = environment
         res["commit"] = commit
-        res["evidence_path"] = str(out_dir.relative_to(REPO_ROOT)).replace("\\", "/")
+        res["evidence_path"] = rel_evidence_path
         results.append(res)
         (out_dir / f"{sid}.json").write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
+        if ev_dir is not None:
+            (ev_dir / f"{sid}.json").write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
         print(
             f"{sid} [{res['run_label']}]: {res['status']} ({res['numerator']}/{res['denominator']})"
         )
 
-    summary = {
+    summary: dict[str, object] = {
+        "run_id": run_id,
         "suite_version": "v1",
         "run_label": "SMOKE" if args.smoke else "MEASURED",
         "excluded_from_results": bool(args.smoke),
@@ -1051,15 +1455,20 @@ def main() -> int:
     }
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
-    if not args.smoke:
-        SCORECARD_JSON.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-        SCORECARD_MD.write_text(_render_scorecard_md(summary), encoding="utf-8")
-        print(f"WROTE {SCORECARD_JSON} and {SCORECARD_MD}")
+    if ev_dir is not None:
+        (ev_dir / "result.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        sc = rebuild_scorecard()
+        print(
+            f"WROTE {ev_dir / 'result.json'}; rebuilt {SCORECARD_JSON} and {SCORECARD_MD} "
+            f"from {sc['run_count']} saved run(s)"
+        )
     else:
         print(f"SMOKE output saved to {out_dir} (excluded from scorecard.json / SCORECARD.md)")
 
-    failed = any(str(r["status"]).endswith("FAIL") for r in results)
-    return 1 if failed else 0
+    failed_or_incomplete = any(
+        str(r["status"]).endswith("FAIL") or str(r["status"]) == "INCOMPLETE" for r in results
+    )
+    return 1 if failed_or_incomplete else 0
 
 
 if __name__ == "__main__":
