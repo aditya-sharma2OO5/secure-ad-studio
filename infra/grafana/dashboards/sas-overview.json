@@ -4,7 +4,7 @@
   "tags": ["secure-ad-studio", "baseline"],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "10s",
   "time": { "from": "now-1h", "to": "now" },
   "panels": [
@@ -17,7 +17,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (method, path) (rate(sas_http_requests_total[1m]))",
+          "expr": "sum by (method, path) (rate(sas_http_requests_total{job=\"api\"}[1m]))",
           "legendFormat": "{{method}} {{path}}"
         }
       ]
@@ -31,7 +31,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(sas_http_requests_total{status=~\"[45]..\"}[1m])) / sum(rate(sas_http_requests_total[1m]))",
+          "expr": "sum(rate(sas_http_requests_total{job=\"api\",status=~\"[45]..\"}[1m])) / sum(rate(sas_http_requests_total{job=\"api\"}[1m]))",
           "legendFormat": "error_ratio"
         }
       ]
@@ -45,7 +45,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le, path) (rate(sas_http_request_duration_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, path) (rate(sas_http_request_duration_seconds_bucket{job=\"api\"}[5m])))",
           "legendFormat": "p95 {{path}}"
         }
       ]
@@ -57,7 +57,7 @@
       "gridPos": { "h": 5, "w": 6, "x": 0, "y": 7 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        { "refId": "A", "expr": "sas_queue_length", "legendFormat": "queue" }
+        { "refId": "A", "expr": "sas_queue_length{job=\"reconciler\"}", "legendFormat": "queue" }
       ]
     },
     {
@@ -67,7 +67,7 @@
       "gridPos": { "h": 5, "w": 6, "x": 6, "y": 7 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        { "refId": "A", "expr": "sas_oldest_queued_job_age_seconds", "legendFormat": "age_s" }
+        { "refId": "A", "expr": "sas_oldest_queued_job_age_seconds{job=\"reconciler\"}", "legendFormat": "age_s" }
       ]
     },
     {
@@ -87,7 +87,7 @@
       "gridPos": { "h": 5, "w": 6, "x": 18, "y": 7 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        { "refId": "A", "expr": "sas_credit_ledger_drift_accounts", "legendFormat": "drift" }
+        { "refId": "A", "expr": "sas_credit_ledger_drift_accounts{job=\"reconciler\"}", "legendFormat": "drift" }
       ]
     },
     {
@@ -97,9 +97,9 @@
       "gridPos": { "h": 7, "w": 12, "x": 0, "y": 12 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        { "refId": "A", "expr": "sas_queued_jobs_count", "legendFormat": "queued" },
-        { "refId": "B", "expr": "sas_running_jobs_count", "legendFormat": "running" },
-        { "refId": "C", "expr": "sas_outstanding_reservations", "legendFormat": "reserved_accounts" }
+        { "refId": "A", "expr": "sas_queued_jobs_count{job=\"reconciler\"}", "legendFormat": "queued" },
+        { "refId": "B", "expr": "sas_running_jobs_count{job=\"reconciler\"}", "legendFormat": "running" },
+        { "refId": "C", "expr": "sas_outstanding_reservations{job=\"reconciler\"}", "legendFormat": "reserved_accounts" }
       ]
     },
     {
@@ -111,12 +111,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (state) (rate(sas_job_completed_total[5m])) * 60",
+          "expr": "sum by (state) (rate(sas_job_completed_total{job=\"worker\"}[5m])) * 60",
           "legendFormat": "outcome={{state}}"
         },
         {
           "refId": "B",
-          "expr": "sum by (reason) (rate(sas_job_failures_total[5m])) * 60",
+          "expr": "sum by (reason) (rate(sas_job_failures_total{job=\"worker\"}[5m])) * 60",
           "legendFormat": "fail={{reason}}"
         }
       ]
@@ -130,12 +130,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (action) (rate(sas_reconciler_actions_total[5m])) * 60",
+          "expr": "sum by (action) (rate(sas_reconciler_actions_total{job=\"reconciler\"}[5m])) * 60",
           "legendFormat": "reconciler={{action}}"
         },
         {
           "refId": "B",
-          "expr": "rate(sas_outbox_dispatched_total[5m]) * 60",
+          "expr": "rate(sas_outbox_dispatched_total{job=\"dispatcher\"}[5m]) * 60",
           "legendFormat": "outbox_dispatched"
         }
       ]
@@ -149,22 +149,22 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (action, reason) (rate(sas_auth_failures_total[5m])) * 60",
+          "expr": "sum by (action, reason) (rate(sas_auth_failures_total{job=\"api\"}[5m])) * 60",
           "legendFormat": "auth_fail {{action}}/{{reason}}"
         },
         {
           "refId": "B",
-          "expr": "sum by (reason) (rate(sas_authz_denials_total[5m])) * 60",
+          "expr": "sum by (reason) (rate(sas_authz_denials_total{job=\"api\"}[5m])) * 60",
           "legendFormat": "authz_deny {{reason}}"
         },
         {
           "refId": "C",
-          "expr": "sum by (action) (rate(sas_admin_actions_total[5m])) * 60",
+          "expr": "sum by (action) (rate(sas_admin_actions_total{job=\"api\"}[5m])) * 60",
           "legendFormat": "admin {{action}}"
         },
         {
           "refId": "D",
-          "expr": "sum by (action) (rate(sas_rate_limit_hits_total[5m])) * 60",
+          "expr": "sum by (action) (rate(sas_rate_limit_hits_total{job=\"api\"}[5m])) * 60",
           "legendFormat": "rate_limit {{action}}"
         }
       ]

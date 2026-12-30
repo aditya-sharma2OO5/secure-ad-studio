@@ -28,13 +28,7 @@ from app.generator import (
     RetryableGeneratorError,
 )
 from app.logging_utils import configure_logging, job_id_var, request_id_var
-from app.metrics import (
-    JOB_COMPLETED_TOTAL,
-    JOB_DURATION_SECONDS,
-    JOB_FAILURES_TOTAL,
-    JOB_QUEUE_WAIT_SECONDS,
-    JOB_RETRIES_TOTAL,
-)
+from app.metrics import get_worker_metrics
 from app.storage import GarageStorage, deterministic_output_key
 
 
@@ -421,8 +415,9 @@ def _handle_retry_or_terminal(
     if attempt <= max_retries:
         requeued = _requeue_for_retry(job_id, request_id, fencing_token, attempt, error_code)
         if requeued:
-            JOB_RETRIES_TOTAL.inc()
-            JOB_FAILURES_TOTAL.labels(reason="retryable").inc()
+            w_metrics = get_worker_metrics()
+            w_metrics.job_retries_total.inc()
+            w_metrics.job_failures_total.labels(reason="retryable").inc()
         logger.warning(
             "job retry scheduled" if requeued else "retry skipped (stale fence)",
             extra={
@@ -436,8 +431,9 @@ def _handle_retry_or_terminal(
     else:
         failed = _fail_and_release(job_id, user_id, credit_cost, fencing_token, error_code)
         if failed:
-            JOB_FAILURES_TOTAL.labels(reason="retries_exhausted").inc()
-            JOB_COMPLETED_TOTAL.labels(state="failed").inc()
+            w_metrics = get_worker_metrics()
+            w_metrics.job_failures_total.labels(reason="retries_exhausted").inc()
+            w_metrics.job_completed_total.labels(state="failed").inc()
         logger.error(
             "job failed and reservation released" if failed else "failure skipped (stale fence)",
             extra={"extra_fields": {"attempt": attempt, "error_code": error_code}},
@@ -449,18 +445,19 @@ def process_job(self: Task, job_id_str: str, req_id: str) -> str:
     job_uuid = uuid.UUID(job_id_str)
     req_token = request_id_var.set(req_id)
     job_token = job_id_var.set(job_id_str)
+    w_metrics = get_worker_metrics()
     try:
         worker_id = _worker_identity()
         claimed = _claim_job(job_uuid, worker_id)
         if claimed is None:
-            JOB_COMPLETED_TOTAL.labels(state="skipped").inc()
+            w_metrics.job_completed_total.labels(state="skipped").inc()
             logger.info("job claim skipped (already terminal, leased, or not yet due)")
             return "SKIPPED"
 
         queue_wait_s = max(
             0.0, (datetime.datetime.now(datetime.UTC) - claimed.created_at).total_seconds()
         )
-        JOB_QUEUE_WAIT_SECONDS.observe(queue_wait_s)
+        w_metrics.job_queue_wait_seconds.observe(queue_wait_s)
 
         user_id = claimed.user_id
         product_id = claimed.product_id
@@ -524,14 +521,14 @@ def process_job(self: Task, job_id_str: str, req_id: str) -> str:
                 inject_db_error=inject_db_err,
             )
             if not committed:
-                JOB_COMPLETED_TOTAL.labels(state="stale_fence").inc()
+                w_metrics.job_completed_total.labels(state="stale_fence").inc()
                 logger.warning(
                     "capture skipped due to stale fencing token",
                     extra={"extra_fields": {"fencing_token": fencing_token}},
                 )
                 return "STALE_FENCE"
-            JOB_DURATION_SECONDS.observe(float(output.duration_seconds))
-            JOB_COMPLETED_TOTAL.labels(state="succeeded").inc()
+            w_metrics.job_duration_seconds.observe(float(output.duration_seconds))
+            w_metrics.job_completed_total.labels(state="succeeded").inc()
             logger.info(
                 "job succeeded and credits captured",
                 extra={
@@ -545,14 +542,14 @@ def process_job(self: Task, job_id_str: str, req_id: str) -> str:
             )
             return "SUCCEEDED"
         except LeaseLostError:
-            JOB_COMPLETED_TOTAL.labels(state="lease_lost").inc()
+            w_metrics.job_completed_total.labels(state="lease_lost").inc()
             logger.warning("worker aborted after losing lease")
             return "LEASE_LOST"
         except NonRetryableGeneratorError as exc:
             failed = _fail_and_release(job_uuid, user_id, credit_cost, fencing_token, str(exc))
             if failed:
-                JOB_FAILURES_TOTAL.labels(reason="non_retryable").inc()
-                JOB_COMPLETED_TOTAL.labels(state="failed").inc()
+                w_metrics.job_failures_total.labels(reason="non_retryable").inc()
+                w_metrics.job_completed_total.labels(state="failed").inc()
             logger.error(
                 "job terminal failure" if failed else "terminal failure skipped (stale fence)",
                 extra={"extra_fields": {"error_code": str(exc)}},

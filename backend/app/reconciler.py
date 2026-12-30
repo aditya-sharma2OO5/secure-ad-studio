@@ -16,16 +16,8 @@ from app.config import load_settings
 from app.db import create_db_engine, create_session_factory, transaction_scope
 from app.logging_utils import configure_logging, job_id_var
 from app.metrics import (
-    CREDIT_LEDGER_DRIFT_ACCOUNTS,
-    OLDEST_QUEUED_JOB_AGE_SECONDS,
-    OUTSTANDING_RESERVATIONS,
-    OUTSTANDING_RESERVED_CREDITS,
-    QUEUE_LENGTH,
-    QUEUED_JOBS_COUNT,
-    RECONCILER_ACTIONS_TOTAL,
-    RECONCILER_LAST_RUN_TS,
-    RUNNING_JOBS_COUNT,
-    start_metrics_server,
+    get_reconciler_metrics,
+    start_registry_metrics_server,
 )
 
 STUCK_OUTBOX_GRACE_SECONDS = 10
@@ -176,9 +168,10 @@ def run_reconcile_cycle(session_factory, logger: logging.Logger) -> dict[str, in
             )
         ).scalar_one()
         counts["drift_accounts"] = int(drift_count)
-        CREDIT_LEDGER_DRIFT_ACCOUNTS.set(counts["drift_accounts"])
+        r_metrics = get_reconciler_metrics()
+        r_metrics.credit_ledger_drift_accounts.set(counts["drift_accounts"])
         if counts["drift_accounts"] > 0:
-            RECONCILER_ACTIONS_TOTAL.labels(action="drift_detected").inc()
+            r_metrics.reconciler_actions_total.labels(action="drift_detected").inc()
             logger.critical(
                 "ledger drift detected",
                 extra={"extra_fields": {"drift_accounts": counts["drift_accounts"]}},
@@ -199,9 +192,9 @@ def run_reconcile_cycle(session_factory, logger: logging.Logger) -> dict[str, in
             .mappings()
             .one()
         )
-        QUEUED_JOBS_COUNT.set(int(q_row["q_cnt"]))
-        RUNNING_JOBS_COUNT.set(int(q_row["r_cnt"]))
-        OLDEST_QUEUED_JOB_AGE_SECONDS.set(float(q_row["oldest_s"]))
+        r_metrics.queued_jobs_count.set(int(q_row["q_cnt"]))
+        r_metrics.running_jobs_count.set(int(q_row["r_cnt"]))
+        r_metrics.oldest_queued_job_age_seconds.set(float(q_row["oldest_s"]))
 
         res_row = (
             db.execute(
@@ -215,8 +208,8 @@ def run_reconcile_cycle(session_factory, logger: logging.Logger) -> dict[str, in
             .mappings()
             .one()
         )
-        OUTSTANDING_RESERVATIONS.set(int(res_row["res_accts"]))
-        OUTSTANDING_RESERVED_CREDITS.set(int(res_row["res_credits"]))
+        r_metrics.outstanding_reservations.set(int(res_row["res_accts"]))
+        r_metrics.outstanding_reserved_credits.set(int(res_row["res_credits"]))
 
         for action_key in (
             "expired_requeued",
@@ -225,14 +218,14 @@ def run_reconcile_cycle(session_factory, logger: logging.Logger) -> dict[str, in
             "orphans_released",
         ):
             if counts[action_key] > 0:
-                RECONCILER_ACTIONS_TOTAL.labels(action=action_key).inc(counts[action_key])
+                r_metrics.reconciler_actions_total.labels(action=action_key).inc(counts[action_key])
     return counts
 
 
 def _update_redis_queue_length(redis_client: redis.Redis, logger: logging.Logger) -> None:
     try:
         q_len = redis_client.llen("celery")
-        QUEUE_LENGTH.set(int(q_len))
+        get_reconciler_metrics().queue_length.set(int(q_len))
     except redis.RedisError as exc:
         logger.warning(
             "failed to read redis queue length",
@@ -262,13 +255,14 @@ def main() -> int:
 
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
-    start_metrics_server(port=RECONCILER_METRICS_PORT)
+    r_metrics = get_reconciler_metrics()
+    start_registry_metrics_server(port=RECONCILER_METRICS_PORT, registry=r_metrics.registry)
     logger.info("reconciler started")
     while not stop_event.is_set():
         try:
             counts = run_reconcile_cycle(session_factory, logger)
             _update_redis_queue_length(redis_client, logger)
-            RECONCILER_LAST_RUN_TS.set(time.time())
+            r_metrics.reconciler_last_run_ts.set(time.time())
             if any(v > 0 for v in counts.values()):
                 logger.info("reconcile cycle actions", extra={"extra_fields": counts})
         except SQLAlchemyError as exc:

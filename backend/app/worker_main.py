@@ -28,10 +28,10 @@ def _prepare_multiproc_dir() -> pathlib.Path:
 
 def main() -> int:
     _prepare_multiproc_dir()
-    from app.metrics import start_metrics_server
+    from app.metrics import start_worker_metrics_server
     from app.worker_tasks import celery_app
 
-    start_metrics_server(port=WORKER_METRICS_PORT)
+    start_worker_metrics_server(port=WORKER_METRICS_PORT)
     argv = [
         "worker",
         "--loglevel=INFO",

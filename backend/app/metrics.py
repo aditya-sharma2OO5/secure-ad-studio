@@ -1,9 +1,10 @@
-"""Prometheus metrics definitions for API, worker, dispatcher, and reconciler (O-1)."""
+"""Role-scoped Prometheus metrics for API, worker, dispatcher, and reconciler (O-1)."""
 
 from __future__ import annotations
 
 import os
 import threading
+from dataclasses import dataclass
 
 from prometheus_client import (
     CONTENT_TYPE_LATEST,
@@ -16,142 +17,241 @@ from prometheus_client import (
     start_http_server,
 )
 
-# API HTTP metrics (route template paths only to avoid cardinality explosion).
-HTTP_REQUESTS_TOTAL = Counter(
-    "sas_http_requests_total",
-    "Total HTTP requests handled by the API.",
-    labelnames=("service", "method", "path", "status"),
-)
-HTTP_REQUEST_DURATION_SECONDS = Histogram(
-    "sas_http_request_duration_seconds",
-    "HTTP request duration in seconds.",
-    labelnames=("service", "method", "path"),
-    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
-)
 
-# Auth, RBAC, Admin, and rate-limit metrics (O-1, O-5).
-AUTH_FAILURES_TOTAL = Counter(
-    "sas_auth_failures_total",
-    "Authentication failures by action and reason.",
-    labelnames=("action", "reason"),
-)
-AUTH_SUCCESS_TOTAL = Counter(
-    "sas_auth_success_total",
-    "Successful auth lifecycle events.",
-    labelnames=("action",),
-)
-AUTHZ_DENIALS_TOTAL = Counter(
-    "sas_authz_denials_total",
-    "Authorization/CSRF/Origin denials by reason.",
-    labelnames=("reason",),
-)
-ADMIN_ACTIONS_TOTAL = Counter(
-    "sas_admin_actions_total",
-    "Admin endpoint actions executed.",
-    labelnames=("action",),
-)
-RATE_LIMIT_HITS_TOTAL = Counter(
-    "sas_rate_limit_hits_total",
-    "Rate-limit rejections by action.",
-    labelnames=("action",),
-)
-JOBS_CREATED_TOTAL = Counter(
-    "sas_jobs_created_total",
-    "Jobs accepted with HTTP 202.",
-)
-IDEMPOTENT_REPLAYS_TOTAL = Counter(
-    "sas_idempotent_replays_total",
-    "Duplicate generate requests replayed via Idempotency-Key.",
-)
+@dataclass(frozen=True)
+class ApiMetrics:
+    registry: CollectorRegistry
+    http_requests_total: Counter
+    http_request_duration_seconds: Histogram
+    auth_failures_total: Counter
+    auth_success_total: Counter
+    authz_denials_total: Counter
+    admin_actions_total: Counter
+    rate_limit_hits_total: Counter
+    jobs_created_total: Counter
+    idempotent_replays_total: Counter
 
-# Worker metrics (automatically multiprocess-aware when PROMETHEUS_MULTIPROC_DIR is set).
-JOB_COMPLETED_TOTAL = Counter(
-    "sas_job_completed_total",
-    "Worker job processing outcomes.",
-    labelnames=("state",),
-)
-JOB_FAILURES_TOTAL = Counter(
-    "sas_job_failures_total",
-    "Job failures grouped by failure reason class.",
-    labelnames=("reason",),
-)
-JOB_RETRIES_TOTAL = Counter(
-    "sas_job_retries_total",
-    "Job retries scheduled by worker.",
-)
-JOB_QUEUE_WAIT_SECONDS = Histogram(
-    "sas_job_queue_wait_seconds",
-    "Seconds elapsed between job creation and worker claim.",
-    buckets=(0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0, 120.0, 300.0, 600.0),
-)
-JOB_DURATION_SECONDS = Histogram(
-    "sas_job_duration_seconds",
-    "Seconds spent executing generator work.",
-    buckets=(1.0, 5.0, 10.0, 30.0, 45.0, 60.0, 75.0, 90.0, 120.0, 300.0),
-)
 
-# Dispatcher metrics.
-OUTBOX_DISPATCHED_TOTAL = Counter(
-    "sas_outbox_dispatched_total",
-    "Outbox rows successfully published to Celery.",
-)
-OUTBOX_DISPATCH_FAILURES_TOTAL = Counter(
-    "sas_outbox_dispatch_failures_total",
-    "Failed attempts to publish outbox rows.",
-    labelnames=("error_type",),
-)
-DISPATCHER_LAST_RUN_TS = Gauge(
-    "sas_dispatcher_last_run_timestamp_seconds",
-    "Unix timestamp of the last dispatcher loop iteration.",
-    multiprocess_mode="liveall",
-)
+@dataclass(frozen=True)
+class WorkerMetrics:
+    job_completed_total: Counter
+    job_failures_total: Counter
+    job_retries_total: Counter
+    job_queue_wait_seconds: Histogram
+    job_duration_seconds: Histogram
 
-# Reconciler & queue/credit invariant gauges.
-QUEUE_LENGTH = Gauge(
-    "sas_queue_length",
-    "Current Redis Celery queue length (LLEN celery).",
-    multiprocess_mode="liveall",
-)
-QUEUED_JOBS_COUNT = Gauge(
-    "sas_queued_jobs_count",
-    "Number of jobs currently in queued state in PostgreSQL.",
-    multiprocess_mode="liveall",
-)
-RUNNING_JOBS_COUNT = Gauge(
-    "sas_running_jobs_count",
-    "Number of jobs currently in running state in PostgreSQL.",
-    multiprocess_mode="liveall",
-)
-OLDEST_QUEUED_JOB_AGE_SECONDS = Gauge(
-    "sas_oldest_queued_job_age_seconds",
-    "Age in seconds of the oldest queued job (0 when queue is empty).",
-    multiprocess_mode="liveall",
-)
-OUTSTANDING_RESERVATIONS = Gauge(
-    "sas_outstanding_reservations",
-    "Count of credit accounts with reserved_balance > 0.",
-    multiprocess_mode="liveall",
-)
-OUTSTANDING_RESERVED_CREDITS = Gauge(
-    "sas_outstanding_reserved_credits",
-    "Total credits currently reserved across all accounts.",
-    multiprocess_mode="liveall",
-)
-CREDIT_LEDGER_DRIFT_ACCOUNTS = Gauge(
-    "sas_credit_ledger_drift_accounts",
-    "Accounts whose cached balance differs from SUM(credit_ledger) or is negative.",
-    multiprocess_mode="liveall",
-)
-RECONCILER_ACTIONS_TOTAL = Counter(
-    "sas_reconciler_actions_total",
-    "Reconciler corrective actions by type.",
-    labelnames=("action",),
-)
-RECONCILER_LAST_RUN_TS = Gauge(
-    "sas_reconciler_last_run_timestamp_seconds",
-    "Unix timestamp of the last completed reconciler cycle.",
-    multiprocess_mode="liveall",
-)
+
+@dataclass(frozen=True)
+class DispatcherMetrics:
+    registry: CollectorRegistry
+    outbox_dispatched_total: Counter
+    outbox_dispatch_failures_total: Counter
+    dispatcher_last_run_ts: Gauge
+
+
+@dataclass(frozen=True)
+class ReconcilerMetrics:
+    registry: CollectorRegistry
+    queue_length: Gauge
+    queued_jobs_count: Gauge
+    running_jobs_count: Gauge
+    oldest_queued_job_age_seconds: Gauge
+    outstanding_reservations: Gauge
+    outstanding_reserved_credits: Gauge
+    credit_ledger_drift_accounts: Gauge
+    reconciler_actions_total: Counter
+    reconciler_last_run_ts: Gauge
+
+
+_API_METRICS: ApiMetrics | None = None
+_WORKER_METRICS: WorkerMetrics | None = None
+_DISPATCHER_METRICS: DispatcherMetrics | None = None
+_RECONCILER_METRICS: ReconcilerMetrics | None = None
+
+
+def get_api_metrics() -> ApiMetrics:
+    """Return cached API-only metrics on a dedicated CollectorRegistry."""
+    global _API_METRICS
+    if _API_METRICS is not None:
+        return _API_METRICS
+    reg = CollectorRegistry()
+    _API_METRICS = ApiMetrics(
+        registry=reg,
+        http_requests_total=Counter(
+            "sas_http_requests_total",
+            "Total HTTP requests handled by the API.",
+            labelnames=("service", "method", "path", "status"),
+            registry=reg,
+        ),
+        http_request_duration_seconds=Histogram(
+            "sas_http_request_duration_seconds",
+            "HTTP request duration in seconds.",
+            labelnames=("service", "method", "path"),
+            buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
+            registry=reg,
+        ),
+        auth_failures_total=Counter(
+            "sas_auth_failures_total",
+            "Authentication failures by action and reason.",
+            labelnames=("action", "reason"),
+            registry=reg,
+        ),
+        auth_success_total=Counter(
+            "sas_auth_success_total",
+            "Successful auth lifecycle events.",
+            labelnames=("action",),
+            registry=reg,
+        ),
+        authz_denials_total=Counter(
+            "sas_authz_denials_total",
+            "Authorization/CSRF/Origin denials by reason.",
+            labelnames=("reason",),
+            registry=reg,
+        ),
+        admin_actions_total=Counter(
+            "sas_admin_actions_total",
+            "Admin endpoint actions executed.",
+            labelnames=("action",),
+            registry=reg,
+        ),
+        rate_limit_hits_total=Counter(
+            "sas_rate_limit_hits_total",
+            "Rate-limit rejections by action.",
+            labelnames=("action",),
+            registry=reg,
+        ),
+        jobs_created_total=Counter(
+            "sas_jobs_created_total",
+            "Jobs accepted with HTTP 202.",
+            registry=reg,
+        ),
+        idempotent_replays_total=Counter(
+            "sas_idempotent_replays_total",
+            "Duplicate generate requests replayed via Idempotency-Key.",
+            registry=reg,
+        ),
+    )
+    return _API_METRICS
+
+
+def get_worker_metrics() -> WorkerMetrics:
+    """Return cached worker-only metrics (multiprocess-aware when PROMETHEUS_MULTIPROC_DIR set)."""
+    global _WORKER_METRICS
+    if _WORKER_METRICS is not None:
+        return _WORKER_METRICS
+    _WORKER_METRICS = WorkerMetrics(
+        job_completed_total=Counter(
+            "sas_job_completed_total",
+            "Worker job processing outcomes.",
+            labelnames=("state",),
+        ),
+        job_failures_total=Counter(
+            "sas_job_failures_total",
+            "Job failures grouped by failure reason class.",
+            labelnames=("reason",),
+        ),
+        job_retries_total=Counter(
+            "sas_job_retries_total",
+            "Job retries scheduled by worker.",
+        ),
+        job_queue_wait_seconds=Histogram(
+            "sas_job_queue_wait_seconds",
+            "Seconds elapsed between job creation and worker claim.",
+            buckets=(0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0, 120.0, 300.0, 600.0),
+        ),
+        job_duration_seconds=Histogram(
+            "sas_job_duration_seconds",
+            "Seconds spent executing generator work.",
+            buckets=(1.0, 5.0, 10.0, 30.0, 45.0, 60.0, 75.0, 90.0, 120.0, 300.0),
+        ),
+    )
+    return _WORKER_METRICS
+
+
+def get_dispatcher_metrics() -> DispatcherMetrics:
+    """Return cached dispatcher-only metrics on a dedicated CollectorRegistry."""
+    global _DISPATCHER_METRICS
+    if _DISPATCHER_METRICS is not None:
+        return _DISPATCHER_METRICS
+    reg = CollectorRegistry()
+    _DISPATCHER_METRICS = DispatcherMetrics(
+        registry=reg,
+        outbox_dispatched_total=Counter(
+            "sas_outbox_dispatched_total",
+            "Outbox rows successfully published to Celery.",
+            registry=reg,
+        ),
+        outbox_dispatch_failures_total=Counter(
+            "sas_outbox_dispatch_failures_total",
+            "Failed attempts to publish outbox rows.",
+            labelnames=("error_type",),
+            registry=reg,
+        ),
+        dispatcher_last_run_ts=Gauge(
+            "sas_dispatcher_last_run_timestamp_seconds",
+            "Unix timestamp of the last dispatcher loop iteration.",
+            registry=reg,
+        ),
+    )
+    return _DISPATCHER_METRICS
+
+
+def get_reconciler_metrics() -> ReconcilerMetrics:
+    """Return cached reconciler-only metrics on a dedicated CollectorRegistry."""
+    global _RECONCILER_METRICS
+    if _RECONCILER_METRICS is not None:
+        return _RECONCILER_METRICS
+    reg = CollectorRegistry()
+    _RECONCILER_METRICS = ReconcilerMetrics(
+        registry=reg,
+        queue_length=Gauge(
+            "sas_queue_length",
+            "Current Redis Celery queue length (LLEN celery).",
+            registry=reg,
+        ),
+        queued_jobs_count=Gauge(
+            "sas_queued_jobs_count",
+            "Number of jobs currently in queued state in PostgreSQL.",
+            registry=reg,
+        ),
+        running_jobs_count=Gauge(
+            "sas_running_jobs_count",
+            "Number of jobs currently in running state in PostgreSQL.",
+            registry=reg,
+        ),
+        oldest_queued_job_age_seconds=Gauge(
+            "sas_oldest_queued_job_age_seconds",
+            "Age in seconds of the oldest queued job (0 when queue is empty).",
+            registry=reg,
+        ),
+        outstanding_reservations=Gauge(
+            "sas_outstanding_reservations",
+            "Count of credit accounts with reserved_balance > 0.",
+            registry=reg,
+        ),
+        outstanding_reserved_credits=Gauge(
+            "sas_outstanding_reserved_credits",
+            "Total credits currently reserved across all accounts.",
+            registry=reg,
+        ),
+        credit_ledger_drift_accounts=Gauge(
+            "sas_credit_ledger_drift_accounts",
+            "Accounts whose cached balance differs from SUM(credit_ledger) or is negative.",
+            registry=reg,
+        ),
+        reconciler_actions_total=Counter(
+            "sas_reconciler_actions_total",
+            "Reconciler corrective actions by type.",
+            labelnames=("action",),
+            registry=reg,
+        ),
+        reconciler_last_run_ts=Gauge(
+            "sas_reconciler_last_run_timestamp_seconds",
+            "Unix timestamp of the last completed reconciler cycle.",
+            registry=reg,
+        ),
+    )
+    return _RECONCILER_METRICS
 
 
 def status_class_label(status_code: int) -> str:
@@ -159,21 +259,26 @@ def status_class_label(status_code: int) -> str:
     return str(int(status_code))
 
 
-def render_metrics_bytes() -> tuple[bytes, str]:
-    """Serialize metrics (multiprocess-aware when PROMETHEUS_MULTIPROC_DIR is set)."""
-    if "PROMETHEUS_MULTIPROC_DIR" in os.environ:
-        registry = CollectorRegistry()
-        multiprocess.MultiProcessCollector(registry)
-        return generate_latest(registry), CONTENT_TYPE_LATEST
-    return generate_latest(), CONTENT_TYPE_LATEST
+def render_api_metrics_bytes() -> tuple[bytes, str]:
+    """Serialize API-only metrics registry."""
+    return generate_latest(get_api_metrics().registry), CONTENT_TYPE_LATEST
 
 
-def start_metrics_server(port: int, addr: str = "0.0.0.0") -> threading.Thread:  # noqa: S104
-    """Start internal Prometheus HTTP scrape endpoint on a daemon thread."""
-    if "PROMETHEUS_MULTIPROC_DIR" in os.environ:
-        registry = CollectorRegistry()
-        multiprocess.MultiProcessCollector(registry)
-        _server, thread = start_http_server(port=port, addr=addr, registry=registry)
-        return thread
-    _server, thread = start_http_server(port=port, addr=addr)
+def start_worker_metrics_server(port: int, addr: str = "0.0.0.0") -> threading.Thread:  # noqa: S104
+    """Start internal worker Prometheus HTTP scrape endpoint (multiprocess collector)."""
+    if "PROMETHEUS_MULTIPROC_DIR" not in os.environ:
+        raise RuntimeError("PROMETHEUS_MULTIPROC_DIR must be set for worker metrics server")
+    registry = CollectorRegistry()
+    multiprocess.MultiProcessCollector(registry)
+    _server, thread = start_http_server(port=port, addr=addr, registry=registry)
+    return thread
+
+
+def start_registry_metrics_server(
+    port: int,
+    registry: CollectorRegistry,
+    addr: str = "0.0.0.0",  # noqa: S104
+) -> threading.Thread:
+    """Start internal Prometheus HTTP scrape endpoint for a single-process role registry."""
+    _server, thread = start_http_server(port=port, addr=addr, registry=registry)
     return thread
