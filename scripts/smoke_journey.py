@@ -13,7 +13,9 @@ import httpx
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Smoke journey against live stack")
-    parser.add_argument("--base-url", required=True, help="Edge base URL, e.g. https://127.0.0.1:8443")
+    parser.add_argument(
+        "--base-url", required=True, help="Edge base URL, e.g. https://127.0.0.1:8443"
+    )
     parser.add_argument("--timeout", type=float, default=10.0, help="HTTP timeout in seconds")
     parser.add_argument("--insecure-tls", action="store_true", help="Allow self-signed local CA")
     args = parser.parse_args()
@@ -31,7 +33,7 @@ def main() -> int:
     ) as client:
         # 1. Edge-served SPA HTML must load and must not reference localhost/127.0.0.1
         home = client.get("/")
-        if home.status_code != 200 or "<div id=\"root\">" not in home.text:
+        if home.status_code != 200 or '<div id="root">' not in home.text:
             print(f"FAIL: SPA root check status={home.status_code}", file=sys.stderr)
             return 1
         if "localhost" in home.text.lower() or "127.0.0.1" in home.text:
@@ -41,7 +43,10 @@ def main() -> int:
         # 2. Readiness check
         ready = client.get("/api/health/ready")
         if ready.status_code != 200 or ready.json().get("status") != "ready":
-            print(f"FAIL: readiness check status={ready.status_code} body={ready.text}", file=sys.stderr)
+            print(
+                f"FAIL: readiness check status={ready.status_code} body={ready.text}",
+                file=sys.stderr,
+            )
             return 1
 
         # 3. Login as FICTIONAL synthetic user
