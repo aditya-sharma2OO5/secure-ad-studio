@@ -6,15 +6,30 @@ import logging
 import signal
 import sys
 import threading
+import time
 
+import redis
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import load_settings
 from app.db import create_db_engine, create_session_factory, transaction_scope
 from app.logging_utils import configure_logging, job_id_var
+from app.metrics import (
+    CREDIT_LEDGER_DRIFT_ACCOUNTS,
+    OLDEST_QUEUED_JOB_AGE_SECONDS,
+    OUTSTANDING_RESERVATIONS,
+    OUTSTANDING_RESERVED_CREDITS,
+    QUEUE_LENGTH,
+    QUEUED_JOBS_COUNT,
+    RECONCILER_ACTIONS_TOTAL,
+    RECONCILER_LAST_RUN_TS,
+    RUNNING_JOBS_COUNT,
+    start_metrics_server,
+)
 
 STUCK_OUTBOX_GRACE_SECONDS = 10
+RECONCILER_METRICS_PORT = 9103
 
 
 def run_reconcile_cycle(session_factory, logger: logging.Logger) -> dict[str, int]:
@@ -161,12 +176,68 @@ def run_reconcile_cycle(session_factory, logger: logging.Logger) -> dict[str, in
             )
         ).scalar_one()
         counts["drift_accounts"] = int(drift_count)
+        CREDIT_LEDGER_DRIFT_ACCOUNTS.set(counts["drift_accounts"])
         if counts["drift_accounts"] > 0:
+            RECONCILER_ACTIONS_TOTAL.labels(action="drift_detected").inc()
             logger.critical(
                 "ledger drift detected",
                 extra={"extra_fields": {"drift_accounts": counts["drift_accounts"]}},
             )
+
+        # 5. Live queue/job/reservation gauges for Prometheus (O-1).
+        q_row = (
+            db.execute(
+                text(
+                    "SELECT "
+                    "COUNT(*) FILTER (WHERE state = 'queued') AS q_cnt, "
+                    "COUNT(*) FILTER (WHERE state = 'running') AS r_cnt, "
+                    "COALESCE(EXTRACT(EPOCH FROM (now() - "
+                    "MIN(created_at) FILTER (WHERE state = 'queued'))), 0) AS oldest_s "
+                    "FROM jobs"
+                )
+            )
+            .mappings()
+            .one()
+        )
+        QUEUED_JOBS_COUNT.set(int(q_row["q_cnt"]))
+        RUNNING_JOBS_COUNT.set(int(q_row["r_cnt"]))
+        OLDEST_QUEUED_JOB_AGE_SECONDS.set(float(q_row["oldest_s"]))
+
+        res_row = (
+            db.execute(
+                text(
+                    "SELECT "
+                    "COUNT(*) FILTER (WHERE reserved_balance > 0) AS res_accts, "
+                    "COALESCE(SUM(reserved_balance), 0) AS res_credits "
+                    "FROM credit_accounts"
+                )
+            )
+            .mappings()
+            .one()
+        )
+        OUTSTANDING_RESERVATIONS.set(int(res_row["res_accts"]))
+        OUTSTANDING_RESERVED_CREDITS.set(int(res_row["res_credits"]))
+
+        for action_key in (
+            "expired_requeued",
+            "expired_failed",
+            "stuck_requeued",
+            "orphans_released",
+        ):
+            if counts[action_key] > 0:
+                RECONCILER_ACTIONS_TOTAL.labels(action=action_key).inc(counts[action_key])
     return counts
+
+
+def _update_redis_queue_length(redis_client: redis.Redis, logger: logging.Logger) -> None:
+    try:
+        q_len = redis_client.llen("celery")
+        QUEUE_LENGTH.set(int(q_len))
+    except redis.RedisError as exc:
+        logger.warning(
+            "failed to read redis queue length",
+            extra={"extra_fields": {"error_type": type(exc).__name__}},
+        )
 
 
 def main() -> int:
@@ -175,6 +246,14 @@ def main() -> int:
     logger = logging.getLogger(__name__)
     engine = create_db_engine(settings)
     session_factory = create_session_factory(engine)
+    redis_client = redis.Redis(
+        host=settings.REDIS_HOST,
+        port=settings.REDIS_PORT,
+        password=settings.REDIS_PASSWORD,
+        db=0,
+        socket_timeout=settings.HTTP_TIMEOUT_SECONDS,
+        socket_connect_timeout=settings.HTTP_TIMEOUT_SECONDS,
+    )
 
     stop_event = threading.Event()
 
@@ -183,10 +262,13 @@ def main() -> int:
 
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
+    start_metrics_server(port=RECONCILER_METRICS_PORT)
     logger.info("reconciler started")
     while not stop_event.is_set():
         try:
             counts = run_reconcile_cycle(session_factory, logger)
+            _update_redis_queue_length(redis_client, logger)
+            RECONCILER_LAST_RUN_TS.set(time.time())
             if any(v > 0 for v in counts.values()):
                 logger.info("reconcile cycle actions", extra={"extra_fields": counts})
         except SQLAlchemyError as exc:
@@ -196,6 +278,7 @@ def main() -> int:
             )
         stop_event.wait(timeout=settings.RECONCILE_INTERVAL_SECONDS)
     logger.info("reconciler stopped gracefully")
+    redis_client.close()
     engine.dispose()
     return 0
 

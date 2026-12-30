@@ -6,6 +6,7 @@ import logging
 import signal
 import sys
 import threading
+import time
 
 from kombu.exceptions import KombuError
 from redis.exceptions import RedisError
@@ -16,8 +17,15 @@ from app.celery_app import TASK_PROCESS_JOB, create_celery_app
 from app.config import load_settings
 from app.db import create_db_engine, create_session_factory, transaction_scope
 from app.logging_utils import configure_logging, job_id_var, request_id_var
+from app.metrics import (
+    DISPATCHER_LAST_RUN_TS,
+    OUTBOX_DISPATCH_FAILURES_TOTAL,
+    OUTBOX_DISPATCHED_TOTAL,
+    start_metrics_server,
+)
 
 BATCH_SIZE = 25
+DISPATCHER_METRICS_PORT = 9102
 
 
 def run_once(session_factory, celery_app, logger: logging.Logger) -> int:
@@ -63,9 +71,11 @@ def run_once(session_factory, celery_app, logger: logging.Logger) -> int:
                     {"id": row["id"]},
                 )
                 dispatched += 1
+                OUTBOX_DISPATCHED_TOTAL.inc()
                 logger.info("outbox message dispatched")
             except (KombuError, RedisError, OSError) as exc:
                 err_name = type(exc).__name__
+                OUTBOX_DISPATCH_FAILURES_TOTAL.labels(error_type=err_name).inc()
                 db.execute(
                     text(
                         """
@@ -103,8 +113,10 @@ def main() -> int:
 
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
+    start_metrics_server(port=DISPATCHER_METRICS_PORT)
     logger.info("dispatcher started")
     while not stop_event.is_set():
+        DISPATCHER_LAST_RUN_TS.set(time.time())
         try:
             count = run_once(session_factory, celery_app, logger)
             if count == 0:

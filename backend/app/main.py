@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import time
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -27,6 +28,7 @@ from fastapi import (
 )
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.responses import Response as FastAPIResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -43,6 +45,18 @@ from app.config import Settings, load_settings
 from app.db import create_db_engine, create_session_factory, set_rls_context, transaction_scope
 from app.images import InvalidImageError, validate_and_reencode_image
 from app.logging_utils import configure_logging, job_id_var, request_id_var
+from app.metrics import (
+    ADMIN_ACTIONS_TOTAL,
+    AUTH_FAILURES_TOTAL,
+    AUTH_SUCCESS_TOTAL,
+    HTTP_REQUEST_DURATION_SECONDS,
+    HTTP_REQUESTS_TOTAL,
+    IDEMPOTENT_REPLAYS_TOTAL,
+    JOBS_CREATED_TOTAL,
+    RATE_LIMIT_HITS_TOTAL,
+    render_metrics_bytes,
+    status_class_label,
+)
 from app.schemas import (
     AdminAuditItem,
     AdminCreditAdjustRequest,
@@ -126,6 +140,7 @@ def create_app() -> FastAPI:
         else:
             req_id = uuid.uuid4().hex
         tok = request_id_var.set(req_id)
+        t_start = time.monotonic()
         try:
             content_length = request.headers.get("content-length")
             max_body = settings.MAX_UPLOAD_BYTES + 262144
@@ -146,6 +161,24 @@ def create_app() -> FastAPI:
             response.headers["X-Frame-Options"] = "DENY"
             response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
             response.headers["Cache-Control"] = "no-store"
+            route_obj = request.scope.get("route")
+            if route_obj is not None and hasattr(route_obj, "path"):
+                route_path = str(route_obj.path)
+            else:
+                route_path = "unmatched"
+            if route_path != "/metrics":
+                elapsed = max(0.0, time.monotonic() - t_start)
+                HTTP_REQUESTS_TOTAL.labels(
+                    service=settings.SERVICE_NAME,
+                    method=request.method,
+                    path=route_path,
+                    status=status_class_label(response.status_code),
+                ).inc()
+                HTTP_REQUEST_DURATION_SECONDS.labels(
+                    service=settings.SERVICE_NAME,
+                    method=request.method,
+                    path=route_path,
+                ).observe(elapsed)
             logger.info(
                 "http request",
                 extra={
@@ -171,6 +204,11 @@ def create_app() -> FastAPI:
             extra={"extra_fields": {"error_type": type(exc).__name__}},
         )
         return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+
+    @app.get("/metrics")
+    def metrics_endpoint() -> FastAPIResponse:
+        body, content_type = render_metrics_bytes()
+        return FastAPIResponse(content=body, media_type=content_type)
 
     @app.get("/api/health/live")
     def health_live() -> dict[str, str]:
@@ -229,6 +267,7 @@ def create_app() -> FastAPI:
             logger.error("rate limiter unavailable", extra={"extra_fields": {"error": str(exc)}})
             raise HTTPException(status_code=503, detail="Service temporarily unavailable") from exc
         if not (ip_ok and email_ok):
+            RATE_LIMIT_HITS_TOTAL.labels(action=action).inc()
             raise HTTPException(status_code=429, detail="Too many requests")
 
     @app.post("/api/auth/register", status_code=201)
@@ -243,6 +282,7 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=400, detail="Invalid email format")
         _enforce_auth_rate_limit(request, normalized_email, "register")
         if not verify_turnstile(cfg, payload.turnstile_token, _client_ip(request)):
+            AUTH_FAILURES_TOTAL.labels(action="register", reason="bot_challenge").inc()
             raise HTTPException(status_code=403, detail="Bot challenge failed")
         pw_hash = hash_password(payload.password)
         new_user_id = uuid.uuid4()
@@ -265,6 +305,8 @@ def create_app() -> FastAPI:
         # Generic message to prevent user enumeration (S-2).
         if not created:
             logger.info("register duplicate suppressed")
+        else:
+            AUTH_SUCCESS_TOTAL.labels(action="register").inc()
         return {"message": "Account request processed. You may now sign in."}
 
     @app.post("/api/auth/login")
@@ -278,6 +320,7 @@ def create_app() -> FastAPI:
         normalized_email = payload.email.strip().lower()
         _enforce_auth_rate_limit(request, normalized_email, "login")
         if not verify_turnstile(cfg, payload.turnstile_token, _client_ip(request)):
+            AUTH_FAILURES_TOTAL.labels(action="login", reason="bot_challenge").inc()
             raise HTTPException(status_code=403, detail="Bot challenge failed")
 
         with transaction_scope(session_factory) as db:
@@ -295,9 +338,12 @@ def create_app() -> FastAPI:
 
         if row is None or not bool(row["is_active"]):
             verify_dummy_password(payload.password)
+            AUTH_FAILURES_TOTAL.labels(action="login", reason="invalid_credentials").inc()
             raise HTTPException(status_code=401, detail="Invalid email or password")
         if not verify_password(payload.password, str(row["password_hash"])):
+            AUTH_FAILURES_TOTAL.labels(action="login", reason="invalid_credentials").inc()
             raise HTTPException(status_code=401, detail="Invalid email or password")
+        AUTH_SUCCESS_TOTAL.labels(action="login").inc()
 
         raw_token = generate_opaque_token()
         token_hash = hash_session_token(raw_token, cfg.SESSION_SECRET_KEY)
@@ -569,6 +615,7 @@ def create_app() -> FastAPI:
                             status_code=409,
                             detail="Idempotency-Key reused with different request body",
                         )
+                    IDEMPOTENT_REPLAYS_TOTAL.inc()
                     return GenerateJobResponse(
                         job_id=existing["job_id"],
                         state=str(existing["state"]),
@@ -698,6 +745,7 @@ def create_app() -> FastAPI:
 
         j_tok = job_id_var.set(str(job_id))
         try:
+            JOBS_CREATED_TOTAL.inc()
             logger.info(
                 "job accepted and credits reserved", extra={"extra_fields": {"credit_cost": cost}}
             )
@@ -973,6 +1021,7 @@ def create_app() -> FastAPI:
                     "rid": request_id_var.get(),
                 },
             )
+        ADMIN_ACTIONS_TOTAL.labels(action="list_users").inc()
         return [AdminUserItem(**dict(r)) for r in rows]
 
     @app.get("/api/admin/jobs", response_model=list[AdminJobItem])
@@ -1017,6 +1066,7 @@ def create_app() -> FastAPI:
                     "rid": request_id_var.get(),
                 },
             )
+        ADMIN_ACTIONS_TOTAL.labels(action="list_jobs").inc()
         return [AdminJobItem(**dict(r)) for r in rows]
 
     @app.post("/api/admin/credits/adjust")
@@ -1104,6 +1154,7 @@ def create_app() -> FastAPI:
                     ),
                 },
             )
+        ADMIN_ACTIONS_TOTAL.labels(action="credits_adjust").inc()
         return {
             "user_id": str(payload.user_id),
             "ledger_id": str(ledger_id),

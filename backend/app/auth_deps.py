@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session as DbSession
 
 from app.config import Settings
+from app.metrics import AUTHZ_DENIALS_TOTAL
 from app.security import (
     CSRF_HEADER_NAME,
     SESSION_COOKIE_NAME,
@@ -36,6 +37,7 @@ def get_settings(request: Request) -> Settings:
 def _check_origin(request: Request, settings: Settings) -> None:
     origin = request.headers.get("origin")
     if origin is not None and origin.rstrip("/") != settings.APP_ORIGIN.rstrip("/"):
+        AUTHZ_DENIALS_TOTAL.labels(reason="origin").inc()
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Origin check failed",
@@ -55,6 +57,7 @@ def get_current_user(
 ) -> AuthenticatedUser:
     raw_token = request.cookies.get(SESSION_COOKIE_NAME)
     if raw_token is None or not raw_token:
+        AUTHZ_DENIALS_TOTAL.labels(reason="unauthenticated").inc()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required",
@@ -78,6 +81,7 @@ def get_current_user(
     finally:
         db.close()
     if row is None:
+        AUTHZ_DENIALS_TOTAL.labels(reason="unauthenticated").inc()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required",
@@ -100,6 +104,7 @@ def require_csrf(
     _check_origin(request, settings)
     provided = request.headers.get(CSRF_HEADER_NAME)
     if provided is None or not verify_csrf_token(provided, user.csrf_token):
+        AUTHZ_DENIALS_TOTAL.labels(reason="csrf").inc()
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid CSRF token",
@@ -111,6 +116,7 @@ def require_admin(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
 ) -> AuthenticatedUser:
     if user.role != "admin":
+        AUTHZ_DENIALS_TOTAL.labels(reason="rbac").inc()
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Forbidden",
@@ -122,6 +128,7 @@ def require_admin_csrf(
     user: Annotated[AuthenticatedUser, Depends(require_csrf)],
 ) -> AuthenticatedUser:
     if user.role != "admin":
+        AUTHZ_DENIALS_TOTAL.labels(reason="rbac").inc()
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Forbidden",
