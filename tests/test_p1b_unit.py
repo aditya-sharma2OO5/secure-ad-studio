@@ -15,6 +15,7 @@ sys.path.insert(0, str(REPO_ROOT / "backend"))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import eval_runner  # noqa: E402
+import ops  # noqa: E402
 from app.metrics import (  # noqa: E402
     get_api_metrics,
     get_dispatcher_metrics,
@@ -186,6 +187,11 @@ def test_m3_zero_accepted_jobs_raises(
         ),
     )
     monkeypatch.setattr(eval_runner, "_bin", lambda name: name)
+    monkeypatch.setattr(
+        eval_runner,
+        "_wait_for_queue_idle",
+        lambda *_a, **_kw: {"idle_achieved": True, "elapsed_s": 0.0},
+    )
     monkeypatch.setattr(
         eval_runner,
         "_run_argv",
@@ -360,3 +366,209 @@ def test_rebuild_scorecard_preserves_all_saved_runs_and_excludes_smoke(
     assert r2.name in md
     assert r3.name in md
     assert "SMOKE_PASS" not in md
+
+
+def test_dirty_tree_allows_only_measured_run_outputs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    allowed_cases = (
+        "",
+        "\n".join(
+            [
+                "?? evidence/eval_runs/20261230T010000Z_abc123456789_m5/result.json",
+                "?? evidence/eval_runs/20261230T010000Z_abc123456789_m5/M-5.json",
+                "?? evidence/scorecard.json",
+                "?? docs/SCORECARD.md",
+            ]
+        )
+        + "\n",
+        "\n".join(
+            [
+                "?? evidence/eval_runs/20261230T020000Z_abc123456789_m6/result.json",
+                " M evidence/scorecard.json",
+                " M docs/SCORECARD.md",
+            ]
+        )
+        + "\n",
+    )
+    monkeypatch.setattr(eval_runner, "_bin", lambda name: name)
+    for porcelain in allowed_cases:
+        monkeypatch.setattr(
+            eval_runner,
+            "_run_argv",
+            lambda argv, timeout=15, out=porcelain: subprocess.CompletedProcess(argv, 0, out, ""),
+        )
+        assert eval_runner._verify_clean_tree() == [], f"unexpectedly refused: {porcelain!r}"
+
+
+def test_dirty_tree_refuses_other_changes_and_evidence_mutations(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bad_lines = (
+        " M scripts/eval_runner.py",
+        " M evidence/eval_runs/20261230T010000Z_abc123456789_m5/result.json",
+        " D evidence/eval_runs/20261230T010000Z_abc123456789_m5/result.json",
+        " D evidence/scorecard.json",
+        " D docs/SCORECARD.md",
+        "?? evidence/other/stray.txt",
+        "?? evidence/p1b-fix/extra.txt",
+        "?? notes.txt",
+        "R  evidence/scorecard.json -> evidence/scorecard_old.json",
+        "?? evidence/eval_runs/../secrets.txt",
+    )
+    monkeypatch.setattr(eval_runner, "_bin", lambda name: name)
+    for bad in bad_lines:
+        combined = "?? evidence/scorecard.json\n" + bad + "\n"
+        monkeypatch.setattr(
+            eval_runner,
+            "_run_argv",
+            lambda argv, timeout=15, out=combined: subprocess.CompletedProcess(argv, 0, out, ""),
+        )
+        errs = eval_runner._verify_clean_tree()
+        assert errs, f"expected refusal for: {bad!r}"
+
+
+def test_wait_for_queue_idle_records_wait_and_aborts_on_backlog(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    states = iter([(3, 1), (1, 1), (0, 0)])
+    monkeypatch.setattr(
+        eval_runner,
+        "_query_global_active_jobs",
+        lambda *_a, **_kw: next(states),
+    )
+    info = eval_runner._wait_for_queue_idle(
+        tmp_path / ".env", {}, max_wait_s=5, label="test-ok", poll_interval_s=0.01
+    )
+    assert info["idle_achieved"] is True
+    assert info["initial_queued"] == 3
+    assert info["initial_running"] == 1
+    assert info["final_queued"] == 0
+    assert info["final_running"] == 0
+
+    monkeypatch.setattr(
+        eval_runner,
+        "_query_global_active_jobs",
+        lambda *_a, **_kw: (2, 1),
+    )
+    with pytest.raises(eval_runner.BacklogAbortError, match="aborting before start"):
+        eval_runner._wait_for_queue_idle(
+            tmp_path / ".env", {}, max_wait_s=0, label="test-abort", poll_interval_s=0.01
+        )
+
+
+def test_m3_runs_idle_wait_before_each_run_outside_drain(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    calls: list[str] = []
+
+    def fake_idle(_ep: pathlib.Path, _env: dict[str, str], _mw: int, label: str):
+        calls.append(label)
+        return {
+            "label": label,
+            "initial_queued": 0,
+            "initial_running": 0,
+            "final_queued": 0,
+            "final_running": 0,
+            "elapsed_s": 0.01,
+            "idle_achieved": True,
+        }
+
+    class DummyClient:
+        def close(self) -> None:
+            return None
+
+    m3_dir = tmp_path / "m3_k6"
+    m3_dir.mkdir()
+    summary = {
+        "metrics": {
+            "generate_latency_ms": {"values": {"p(95)": 15.0}},
+            "accepted_jobs_202": {"values": {"count": 1}},
+            "total_http_requests": {"values": {"count": 3}},
+            "errors_incl_429": {"values": {"count": 0}},
+        }
+    }
+    for idx in (1, 2):
+        (m3_dir / f"run{idx}_summary.json").write_text(json.dumps(summary), encoding="utf-8")
+
+    monkeypatch.setattr(eval_runner, "_wait_for_queue_idle", fake_idle)
+    monkeypatch.setattr(
+        eval_runner,
+        "_register_login",
+        lambda *_a, **_kw: (
+            DummyClient(),
+            {"id": "00000000-0000-0000-0000-000000000001"},
+            "a",
+            "b",
+        ),
+    )
+    monkeypatch.setattr(eval_runner, "_bin", lambda name: name)
+    monkeypatch.setattr(
+        eval_runner,
+        "_run_argv",
+        lambda argv, timeout=720: subprocess.CompletedProcess(argv, 0, "", ""),
+    )
+    monkeypatch.setattr(
+        eval_runner,
+        "_psql",
+        lambda *_a, **_kw: "00000000-0000-0000-0000-000000000099",
+    )
+    monkeypatch.setattr(
+        eval_runner,
+        "_run_m2",
+        lambda *_a, **_kw: {
+            "numerator": 0,
+            "drain_timed_out": False,
+            "still_queued": 0,
+            "still_running": 0,
+            "non_terminal_total": 0,
+        },
+    )
+    monkeypatch.setattr(
+        eval_runner,
+        "_check_credit_invariants_sql",
+        lambda *_a, **_kw: {"dup_reserve": 0},
+    )
+
+    res = eval_runner._run_m3(
+        tmp_path / ".env",
+        {"APP_ORIGIN": "https://example.invalid"},
+        tmp_path,
+        smoke=False,
+        traffic_path="direct-api",
+        runs=2,
+        vus=1,
+        jobs_per_vu=1,
+        drain_wait_s=600,
+        accepted_job_ids=[],
+        idle_wait_max_s=10,
+    )
+    assert calls == ["M-3 direct-api run 1/2", "M-3 direct-api run 2/2"]
+    assert res["status"] == "PASS"
+    run_records = res["run_records"]
+    assert isinstance(run_records, list)
+    assert all(r["pre_run_idle_wait"]["idle_achieved"] is True for r in run_records)
+
+
+def test_baseline_plan_order_and_outcome_classification(tmp_path: pathlib.Path) -> None:
+    slugs = tuple(item[0] for item in ops.BASELINE_PLAN)
+    assert slugs == ("m5", "m6", "m7", "m3_direct", "m1", "m3_edge")
+
+    s_inc = tmp_path / "inc.json"
+    s_inc.write_text(json.dumps({"results": [{"status": "INCOMPLETE"}]}), encoding="utf-8")
+    assert ops._classify_baseline_suite_outcome(1, False, s_inc) == ("INCOMPLETE", True)
+
+    s_fail = tmp_path / "fail.json"
+    s_fail.write_text(json.dumps({"results": [{"status": "FAIL"}]}), encoding="utf-8")
+    assert ops._classify_baseline_suite_outcome(1, False, s_fail) == ("FAIL", True)
+
+    s_pass = tmp_path / "pass.json"
+    s_pass.write_text(json.dumps({"results": [{"status": "PASS"}]}), encoding="utf-8")
+    assert ops._classify_baseline_suite_outcome(0, False, s_pass) == ("PASS", True)
+
+    assert ops._classify_baseline_suite_outcome(2, False, s_pass) == ("REFUSED", False)
+    assert ops._classify_baseline_suite_outcome(1, False, tmp_path / "missing.json") == (
+        "CRASH_NO_SUMMARY",
+        False,
+    )
+    assert ops._classify_baseline_suite_outcome(124, True, s_pass) == ("TIMEOUT", False)

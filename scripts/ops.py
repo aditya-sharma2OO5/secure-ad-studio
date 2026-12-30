@@ -12,6 +12,7 @@ Implemented commands (P0 + P1a):
   deploy               Preflight -> migrate -> promote -> readiness -> smoke -> auto-rollback.
   rollback             Promote a previous image tag and verify readiness + smoke (timed).
   eval                 Run versioned eval suites from evals/v1/suite.json (E-1, E-2).
+  baseline             Build/recreate HEAD images and run full baseline suite with logs.
   scorecard            Rebuild evidence/scorecard.json and docs/SCORECARD.md from saved runs.
   down                 Stop containers without removing volumes (HR-C3).
 """
@@ -1103,8 +1104,243 @@ def cmd_eval(args: argparse.Namespace) -> int:
         cmd.extend(["--vus", str(args.vus)])
     if args.jobs_per_vu is not None:
         cmd.extend(["--jobs-per-vu", str(args.jobs_per_vu)])
+    if args.idle_wait_max_seconds is not None:
+        cmd.extend(["--idle-wait-max-seconds", str(args.idle_wait_max_seconds)])
     proc = subprocess.run(cmd, cwd=REPO_ROOT, timeout=args.timeout, check=False)  # noqa: S603
     return proc.returncode
+
+
+BASELINE_PLAN: tuple[tuple[str, tuple[str, ...], int], ...] = (
+    ("m5", ("M-5",), 600),
+    ("m6", ("M-6",), 600),
+    ("m7", ("M-7",), 900),
+    ("m3_direct", ("M-3", "--traffic-path", "direct-api"), 21600),
+    ("m1", ("M-1",), 21600),
+    ("m3_edge", ("M-3", "--traffic-path", "via-edge"), 21600),
+)
+
+
+def _run_logged_step(
+    cmd: list[str],
+    log_path: pathlib.Path,
+    timeout: int,
+    env_overrides: dict[str, str] | None = None,
+) -> tuple[int, bool]:
+    proc_env = os.environ.copy()
+    proc_env["PYTHONUNBUFFERED"] = "1"
+    if env_overrides is not None:
+        proc_env.update(env_overrides)
+    try:
+        with log_path.open("w", encoding="utf-8") as log_f:
+            proc = subprocess.run(  # noqa: S603 - explicit argv list, shell=False
+                cmd,
+                cwd=REPO_ROOT,
+                env=proc_env,
+                stdout=log_f,
+                stderr=subprocess.STDOUT,
+                timeout=timeout,
+                check=False,
+            )
+        return proc.returncode, False
+    except subprocess.TimeoutExpired:
+        with log_path.open("a", encoding="utf-8") as log_f:
+            log_f.write(f"\nTIMEOUT after {timeout}s\n")
+        return 124, True
+
+
+def _classify_baseline_suite_outcome(
+    exit_code: int, timed_out: bool, summary_path: pathlib.Path
+) -> tuple[str, bool]:
+    """Return (status_label, should_continue). Stop on refusal (exit 2), timeout, or crash."""
+    if timed_out:
+        return "TIMEOUT", False
+    if exit_code == 2:
+        return "REFUSED", False
+    if exit_code not in (0, 1):
+        return f"CRASH_EXIT_{exit_code}", False
+    if not summary_path.is_file():
+        return "CRASH_NO_SUMMARY", False
+    try:
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        statuses = [str(r["status"]) for r in summary["results"]]
+    except (OSError, json.JSONDecodeError, KeyError, TypeError):
+        return "CRASH_BAD_SUMMARY", False
+    if not statuses:
+        return "CRASH_EMPTY_SUMMARY", False
+    if any(s == "INCOMPLETE" for s in statuses):
+        return "INCOMPLETE", True
+    if any(s == "FAIL" or s.endswith("FAIL") for s in statuses):
+        return "FAIL", True
+    if exit_code == 0 and all(s in {"PASS", "SMOKE_PASS"} for s in statuses):
+        return "PASS", True
+    return f"CRASH_STATUS_{statuses[0]}", False
+
+
+def cmd_baseline(args: argparse.Namespace) -> int:
+    env_path = pathlib.Path(args.env_file).resolve()
+    values = parse_env_file(env_path)
+    validate_env_values(values)
+    tag = get_git_short_sha()
+    stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
+    run_dir = REPO_ROOT / "outputs" / "baseline" / f"{stamp}_{tag}"
+    runner = REPO_ROOT / "scripts" / "eval_runner.py"
+    if not runner.is_file():
+        print(f"ERROR: missing eval runner {runner}", file=sys.stderr)
+        return 2
+
+    if args.dry_run:
+        print(f"DRY RUN baseline tag={tag} log_dir={run_dir}")
+        print("  0. check clean tree (excluding measured-run outputs)")
+        print(f"  1. build images sas-backend/sas-frontend/sas-edge:{tag}")
+        print(f"  2. force-recreate api worker dispatcher reconciler frontend edge for {tag}")
+        for idx, (slug, extra_args, timeout_s) in enumerate(BASELINE_PLAN, start=3):
+            print(
+                f"  {idx}. eval {' '.join(extra_args)} "
+                f"(timeout={timeout_s}s, idle_wait_max={args.idle_wait_max_seconds}s, "
+                f"slug={slug})"
+            )
+        return 0
+
+    if run_dir.exists():
+        print(f"ERROR: refusing to overwrite {run_dir}", file=sys.stderr)
+        return 2
+    run_dir.mkdir(parents=True, exist_ok=False)
+
+    step_records: list[dict[str, object]] = []
+    # Pre-check tree cleanliness before spending time building images.
+    rc_clean, to_clean = _run_logged_step(
+        [sys.executable, str(runner), "--check-clean-tree-only"],
+        run_dir / "00_check_clean_tree.log",
+        timeout=60,
+    )
+    if to_clean or rc_clean != 0:
+        print(
+            f"STOPPED: clean-tree preflight refused (exit={rc_clean}); "
+            f"see {run_dir / '00_check_clean_tree.log'}",
+            file=sys.stderr,
+        )
+        return 2
+
+    print(f"[baseline] building images for HEAD {tag} -> {run_dir / '01_build.log'}", flush=True)
+    rc_build, to_build = _run_logged_step(
+        [
+            sys.executable,
+            str(REPO_ROOT / "scripts" / "ops.py"),
+            "build",
+            "--env-file",
+            str(env_path),
+            "--tag",
+            tag,
+        ],
+        run_dir / "01_build.log",
+        timeout=BUILD_TIMEOUT_SECONDS,
+    )
+    if to_build or rc_build != 0:
+        print(
+            f"STOPPED: build failed (exit={rc_build}); see {run_dir / '01_build.log'}",
+            file=sys.stderr,
+        )
+        return 2
+
+    print(
+        f"[baseline] force-recreating app/edge containers for {tag} -> "
+        f"{run_dir / '02_recreate.log'}",
+        flush=True,
+    )
+    rc_up, to_up = _run_logged_step(
+        [
+            _require_bin("docker"),
+            "compose",
+            "-f",
+            str(COMPOSE_FILE),
+            "--env-file",
+            str(env_path),
+            "up",
+            "-d",
+            "--no-build",
+            "--force-recreate",
+            "api",
+            "worker",
+            "dispatcher",
+            "reconciler",
+            "frontend",
+            "edge",
+        ],
+        run_dir / "02_recreate.log",
+        timeout=STACK_TIMEOUT_SECONDS,
+        env_overrides={"IMAGE_TAG": tag},
+    )
+    if to_up or rc_up != 0:
+        print(
+            f"STOPPED: force-recreate failed (exit={rc_up}); see {run_dir / '02_recreate.log'}",
+            file=sys.stderr,
+        )
+        return 2
+    wait_for_readiness(values["APP_ORIGIN"], READINESS_TIMEOUT_SECONDS)
+
+    halted_reason: str | None = None
+    for idx, (slug, extra_args, timeout_s) in enumerate(BASELINE_PLAN, start=1):
+        suite_out = run_dir / f"raw_{idx:02d}_{slug}"
+        log_path = run_dir / f"{idx:02d}_{slug}.log"
+        cmd = [
+            sys.executable,
+            str(runner),
+            *extra_args,
+            "--env-file",
+            str(env_path),
+            "--out-dir",
+            str(suite_out),
+            "--idle-wait-max-seconds",
+            str(args.idle_wait_max_seconds),
+        ]
+        started_utc = utc_now_iso()
+        t0 = time.monotonic()
+        print(f"[baseline {idx}/{len(BASELINE_PLAN)}] running {slug} -> {log_path}", flush=True)
+        exit_code, timed_out = _run_logged_step(cmd, log_path, timeout=timeout_s)
+        elapsed_s = round(time.monotonic() - t0, 2)
+        finished_utc = utc_now_iso()
+        status_label, should_continue = _classify_baseline_suite_outcome(
+            exit_code, timed_out, suite_out / "summary.json"
+        )
+        step_records.append(
+            {
+                "step": idx,
+                "slug": slug,
+                "args": list(extra_args),
+                "started_utc": started_utc,
+                "finished_utc": finished_utc,
+                "elapsed_s": elapsed_s,
+                "exit_code": exit_code,
+                "timed_out": timed_out,
+                "status": status_label,
+                "log_path": str(log_path.relative_to(REPO_ROOT)).replace("\\", "/"),
+            }
+        )
+        print(
+            f"[baseline {idx}/{len(BASELINE_PLAN)}] {slug}: {status_label} "
+            f"(exit={exit_code}, elapsed={elapsed_s}s)",
+            flush=True,
+        )
+        if not should_continue:
+            halted_reason = f"{slug}: {status_label} (exit={exit_code})"
+            break
+
+    summary_payload = {
+        "tag": tag,
+        "run_dir": str(run_dir.relative_to(REPO_ROOT)).replace("\\", "/"),
+        "halted_reason": halted_reason,
+        "steps": step_records,
+    }
+    (run_dir / "baseline_summary.json").write_text(
+        json.dumps(summary_payload, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"[baseline] summary written to {run_dir / 'baseline_summary.json'}", flush=True)
+    if halted_reason is not None:
+        print(f"STOPPED: {halted_reason}", file=sys.stderr, flush=True)
+        return 2
+    if any(str(s["status"]) in {"FAIL", "INCOMPLETE"} for s in step_records):
+        return 1
+    return 0
 
 
 def cmd_scorecard(_args: argparse.Namespace) -> int:
@@ -1214,12 +1450,35 @@ def build_parser() -> argparse.ArgumentParser:
     p_ev_run.add_argument("--vus", type=int)
     p_ev_run.add_argument("--jobs-per-vu", type=int)
     p_ev_run.add_argument(
+        "--idle-wait-max-seconds",
+        type=int,
+        help="Max seconds to wait for zero queued/running jobs before M-1 / each M-3 run",
+    )
+    p_ev_run.add_argument(
         "--timeout",
         type=int,
         default=14400,
         help="Subprocess timeout in seconds (default 14400 = 4h for M-1 / M-3)",
     )
     p_ev_run.set_defaults(func=cmd_eval)
+
+    p_bl = sub.add_parser(
+        "baseline",
+        help="Build/recreate HEAD images and run M-5, M-6, M-7, M-3 direct, M-1, M-3 edge",
+    )
+    p_bl.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
+    p_bl.add_argument(
+        "--idle-wait-max-seconds",
+        type=int,
+        default=9000,
+        help="Max seconds to wait for zero queued/running jobs before M-1 / each M-3 run",
+    )
+    p_bl.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print planned baseline commands without building or running evals",
+    )
+    p_bl.set_defaults(func=cmd_baseline)
 
     p_sc = sub.add_parser(
         "scorecard",
