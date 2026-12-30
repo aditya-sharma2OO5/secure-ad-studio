@@ -4,13 +4,19 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session as DbSession
 
 from app.config import Settings
-from app.security import CSRF_HEADER_NAME, SESSION_COOKIE_NAME, hash_session_token, verify_csrf_token
+from app.security import (
+    CSRF_HEADER_NAME,
+    SESSION_COOKIE_NAME,
+    hash_session_token,
+    verify_csrf_token,
+)
 
 
 @dataclass(frozen=True)
@@ -36,13 +42,16 @@ def _check_origin(request: Request, settings: Settings) -> None:
         )
 
 
-def require_same_origin(request: Request, settings: Settings = Depends(get_settings)) -> None:
+def require_same_origin(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> None:
     _check_origin(request, settings)
 
 
 def get_current_user(
     request: Request,
-    settings: Settings = Depends(get_settings),
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> AuthenticatedUser:
     raw_token = request.cookies.get(SESSION_COOKIE_NAME)
     if raw_token is None or not raw_token:
@@ -54,13 +63,17 @@ def get_current_user(
     session_factory = request.app.state.session_factory
     db: DbSession = session_factory()
     try:
-        row = db.execute(
-            text(
-                "SELECT session_id, user_id, csrf_token, email, role, is_fictional "
-                "FROM auth_lookup_session(:token_hash)"
-            ),
-            {"token_hash": token_hash},
-        ).mappings().first()
+        row = (
+            db.execute(
+                text(
+                    "SELECT session_id, user_id, csrf_token, email, role, is_fictional "
+                    "FROM auth_lookup_session(:token_hash)"
+                ),
+                {"token_hash": token_hash},
+            )
+            .mappings()
+            .first()
+        )
         db.commit()
     finally:
         db.close()
@@ -81,8 +94,8 @@ def get_current_user(
 
 def require_csrf(
     request: Request,
-    user: AuthenticatedUser = Depends(get_current_user),
-    settings: Settings = Depends(get_settings),
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> AuthenticatedUser:
     _check_origin(request, settings)
     provided = request.headers.get(CSRF_HEADER_NAME)
@@ -94,7 +107,9 @@ def require_csrf(
     return user
 
 
-def require_admin(user: AuthenticatedUser = Depends(get_current_user)) -> AuthenticatedUser:
+def require_admin(
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+) -> AuthenticatedUser:
     if user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -104,7 +119,7 @@ def require_admin(user: AuthenticatedUser = Depends(get_current_user)) -> Authen
 
 
 def require_admin_csrf(
-    user: AuthenticatedUser = Depends(require_csrf),
+    user: Annotated[AuthenticatedUser, Depends(require_csrf)],
 ) -> AuthenticatedUser:
     if user.role != "admin":
         raise HTTPException(

@@ -3,3 +3,4 @@ ruff
 mypy
 pytest
 types-redis
+pip-audit

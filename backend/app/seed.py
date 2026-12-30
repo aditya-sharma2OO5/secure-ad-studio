@@ -70,7 +70,12 @@ def _upsert_fictional_user(
                     )
                     """
                 ),
-                {"id": uuid.uuid4(), "uid": uid, "credits": initial_credits, "meta": '{"fictional":true}'},
+                {
+                    "id": uuid.uuid4(),
+                    "uid": uid,
+                    "credits": initial_credits,
+                    "meta": '{"fictional":true}',
+                },
             )
         print(f"SEED_CREATED {norm} ({role}, credits={initial_credits})")
 

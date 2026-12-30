@@ -71,7 +71,7 @@ class JsonFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         payload: dict[str, Any] = {
-            "ts": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "ts": datetime.datetime.now(datetime.UTC).isoformat(),
             "level": record.levelname,
             "service": self._service_name,
             "logger": record.name,
@@ -82,8 +82,10 @@ class JsonFormatter(logging.Formatter):
         extra_fields = record.__dict__.get("extra_fields")
         if isinstance(extra_fields, dict):
             payload["fields"] = sanitize_value(None, extra_fields, self._canary_token)
-        if record.exc_info is not None:
-            payload["error_type"] = record.exc_info[0].__name__ if record.exc_info[0] else "Error"
+        if isinstance(record.exc_info, tuple) and record.exc_info[0] is not None:
+            payload["error_type"] = record.exc_info[0].__name__
+        elif record.exc_info:
+            payload["error_type"] = "Error"
         return json.dumps(payload, separators=(",", ":"))
 
 

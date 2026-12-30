@@ -9,6 +9,7 @@ import random
 import socket
 import threading
 import uuid
+from dataclasses import dataclass
 
 from celery import Task
 from sqlalchemy import text
@@ -54,13 +55,27 @@ def _compute_backoff_seconds(attempt: int) -> float:
     return float(min(settings.RETRY_MAX_DELAY_SECONDS, exp_delay + jitter))
 
 
-def _claim_job(job_id: uuid.UUID, worker_id: str) -> dict[str, object] | None:
+@dataclass(frozen=True)
+class _ClaimedJob:
+    user_id: uuid.UUID
+    product_id: uuid.UUID
+    user_prompt: str
+    credit_cost: int
+    fencing_token: int
+    attempt: int
+    max_retries: int
+    failure_injection: str | None
+    request_id: str
+
+
+def _claim_job(job_id: uuid.UUID, worker_id: str) -> _ClaimedJob | None:
     """Atomically transition queued (or expired running) job to running with new fencing token."""
     lease_seconds = settings.JOB_LEASE_SECONDS
     with transaction_scope(SessionFactory) as db:
-        row = db.execute(
-            text(
-                """
+        row = (
+            db.execute(
+                text(
+                    """
                 UPDATE jobs
                 SET state = 'running',
                     fencing_token = fencing_token + 1,
@@ -72,17 +87,35 @@ def _claim_job(job_id: uuid.UUID, worker_id: str) -> dict[str, object] | None:
                 WHERE id = :job_id
                   AND (
                         (state = 'queued' AND (next_attempt_at IS NULL OR next_attempt_at <= now()))
-                     OR (state = 'running' AND lease_expires_at IS NOT NULL AND lease_expires_at < now())
+                     OR (
+                        state = 'running'
+                        AND lease_expires_at IS NOT NULL
+                        AND lease_expires_at < now()
+                     )
                   )
                 RETURNING id, user_id, product_id, user_prompt, credit_cost,
                           fencing_token, attempt, max_retries, failure_injection, request_id
                 """
-            ),
-            {"job_id": job_id, "worker_id": worker_id, "lease_seconds": lease_seconds},
-        ).mappings().first()
+                ),
+                {"job_id": job_id, "worker_id": worker_id, "lease_seconds": lease_seconds},
+            )
+            .mappings()
+            .first()
+        )
         if row is None:
             return None
-        return dict(row)
+        raw_inj = row["failure_injection"]
+        return _ClaimedJob(
+            user_id=row["user_id"],
+            product_id=row["product_id"],
+            user_prompt=str(row["user_prompt"]),
+            credit_cost=int(row["credit_cost"]),
+            fencing_token=int(row["fencing_token"]),
+            attempt=int(row["attempt"]),
+            max_retries=int(row["max_retries"]),
+            failure_injection=str(raw_inj) if raw_inj is not None else None,
+            request_id=str(row["request_id"]),
+        )
 
 
 def _renew_lease_loop(
@@ -237,9 +270,7 @@ def _requeue_for_retry(
     error_code: str,
 ) -> bool:
     delay_seconds = _compute_backoff_seconds(attempt)
-    next_at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
-        seconds=delay_seconds
-    )
+    next_at = datetime.datetime.now(datetime.UTC) + datetime.timedelta(seconds=delay_seconds)
     with transaction_scope(SessionFactory) as db:
         updated = db.execute(
             text(
@@ -372,7 +403,13 @@ def _handle_retry_or_terminal(
         requeued = _requeue_for_retry(job_id, request_id, fencing_token, attempt, error_code)
         logger.warning(
             "job retry scheduled" if requeued else "retry skipped (stale fence)",
-            extra={"extra_fields": {"attempt": attempt, "max_retries": max_retries, "error_code": error_code}},
+            extra={
+                "extra_fields": {
+                    "attempt": attempt,
+                    "max_retries": max_retries,
+                    "error_code": error_code,
+                }
+            },
         )
     else:
         failed = _fail_and_release(job_id, user_id, credit_cost, fencing_token, error_code)
@@ -394,15 +431,14 @@ def process_job(self: Task, job_id_str: str, req_id: str) -> str:
             logger.info("job claim skipped (already terminal, leased, or not yet due)")
             return "SKIPPED"
 
-        user_id = claimed["user_id"]
-        product_id = claimed["product_id"]
-        credit_cost = int(claimed["credit_cost"])
-        fencing_token = int(claimed["fencing_token"])
-        attempt = int(claimed["attempt"])
-        max_retries = int(claimed["max_retries"])
-        raw_injection = claimed["failure_injection"]
-        failure_injection = str(raw_injection) if raw_injection is not None else None
-        effective_request_id = str(claimed["request_id"])
+        user_id = claimed.user_id
+        product_id = claimed.product_id
+        credit_cost = claimed.credit_cost
+        fencing_token = claimed.fencing_token
+        attempt = claimed.attempt
+        max_retries = claimed.max_retries
+        failure_injection = claimed.failure_injection
+        effective_request_id = claimed.request_id
         request_id_var.set(effective_request_id)
 
         logger.info(
@@ -429,7 +465,7 @@ def process_job(self: Task, job_id_str: str, req_id: str) -> str:
                 GeneratorInput(
                     job_id=job_uuid,
                     product_id=product_id,
-                    untrusted_user_prompt=str(claimed["user_prompt"]),
+                    untrusted_user_prompt=claimed.user_prompt,
                     attempt=attempt,
                     failure_injection=failure_injection,
                 ),

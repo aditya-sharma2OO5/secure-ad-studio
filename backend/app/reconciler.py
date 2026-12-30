@@ -27,9 +27,10 @@ def run_reconcile_cycle(session_factory, logger: logging.Logger) -> dict[str, in
     }
     with transaction_scope(session_factory) as db:
         # 1. Expired running leases: requeue if retries left, else terminal fail + release.
-        expired_rows = db.execute(
-            text(
-                """
+        expired_rows = (
+            db.execute(
+                text(
+                    """
                 SELECT id, fencing_token, attempt, max_retries
                 FROM jobs
                 WHERE state = 'running'
@@ -38,16 +39,17 @@ def run_reconcile_cycle(session_factory, logger: logging.Logger) -> dict[str, in
                 ORDER BY lease_expires_at ASC
                 LIMIT 50
                 """
+                )
             )
-        ).mappings().all()
+            .mappings()
+            .all()
+        )
         for row in expired_rows:
             j_tok = job_id_var.set(str(row["id"]))
             try:
                 if int(row["attempt"]) <= int(row["max_retries"]):
                     changed = db.execute(
-                        text(
-                            "SELECT reconciler_requeue_expired_job(:job_id, :fencing_token)"
-                        ),
+                        text("SELECT reconciler_requeue_expired_job(:job_id, :fencing_token)"),
                         {"job_id": row["id"], "fencing_token": row["fencing_token"]},
                     ).scalar_one()
                     if changed:
@@ -58,9 +60,7 @@ def run_reconcile_cycle(session_factory, logger: logging.Logger) -> dict[str, in
                         )
                 else:
                     changed = db.execute(
-                        text(
-                            "SELECT reconciler_fail_expired_job(:job_id, :fencing_token, :err)"
-                        ),
+                        text("SELECT reconciler_fail_expired_job(:job_id, :fencing_token, :err)"),
                         {
                             "job_id": row["id"],
                             "fencing_token": row["fencing_token"],

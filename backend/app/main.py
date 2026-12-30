@@ -6,12 +6,25 @@ import hashlib
 import json
 import logging
 import uuid
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
+from typing import Annotated
 
 import redis
 from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -120,9 +133,13 @@ def create_app() -> FastAPI:
                 try:
                     parsed_len = int(content_length)
                 except ValueError:
-                    return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length"})
+                    return JSONResponse(
+                        status_code=400, content={"detail": "Invalid Content-Length"}
+                    )
                 if parsed_len > max_body:
-                    return JSONResponse(status_code=413, content={"detail": "Request entity too large"})
+                    return JSONResponse(
+                        status_code=413, content={"detail": "Request entity too large"}
+                    )
             response: Response = await call_next(request)
             response.headers["X-Request-ID"] = req_id
             response.headers["X-Content-Type-Options"] = "nosniff"
@@ -218,8 +235,8 @@ def create_app() -> FastAPI:
     def register(
         payload: AuthCredentialsRequest,
         request: Request,
-        _: None = Depends(require_same_origin),
-        cfg: Settings = Depends(get_settings),
+        _: Annotated[None, Depends(require_same_origin)],
+        cfg: Annotated[Settings, Depends(get_settings)],
     ) -> dict[str, str]:
         normalized_email = payload.email.strip().lower()
         if "@" not in normalized_email or "." not in normalized_email.split("@")[-1]:
@@ -232,9 +249,7 @@ def create_app() -> FastAPI:
         try:
             with transaction_scope(session_factory) as db:
                 created = db.execute(
-                    text(
-                        "SELECT auth_register_user(:uid, :email, :pw_hash, :credits, true)"
-                    ),
+                    text("SELECT auth_register_user(:uid, :email, :pw_hash, :credits, true)"),
                     {
                         "uid": new_user_id,
                         "email": normalized_email,
@@ -243,7 +258,9 @@ def create_app() -> FastAPI:
                     },
                 ).scalar_one()
         except SQLAlchemyError as exc:
-            logger.error("register db error", extra={"extra_fields": {"error_type": type(exc).__name__}})
+            logger.error(
+                "register db error", extra={"extra_fields": {"error_type": type(exc).__name__}}
+            )
             raise HTTPException(status_code=503, detail="Service temporarily unavailable") from exc
         # Generic message to prevent user enumeration (S-2).
         if not created:
@@ -255,8 +272,8 @@ def create_app() -> FastAPI:
         payload: LoginRequest,
         request: Request,
         response: Response,
-        _: None = Depends(require_same_origin),
-        cfg: Settings = Depends(get_settings),
+        _: Annotated[None, Depends(require_same_origin)],
+        cfg: Annotated[Settings, Depends(get_settings)],
     ) -> dict[str, object]:
         normalized_email = payload.email.strip().lower()
         _enforce_auth_rate_limit(request, normalized_email, "login")
@@ -264,13 +281,17 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=403, detail="Bot challenge failed")
 
         with transaction_scope(session_factory) as db:
-            row = db.execute(
-                text(
-                    "SELECT id, email, password_hash, role, is_active, is_fictional "
-                    "FROM auth_get_user_by_email(:email)"
-                ),
-                {"email": normalized_email},
-            ).mappings().first()
+            row = (
+                db.execute(
+                    text(
+                        "SELECT id, email, password_hash, role, is_active, is_fictional "
+                        "FROM auth_get_user_by_email(:email)"
+                    ),
+                    {"email": normalized_email},
+                )
+                .mappings()
+                .first()
+            )
 
         if row is None or not bool(row["is_active"]):
             verify_dummy_password(payload.password)
@@ -300,7 +321,10 @@ def create_app() -> FastAPI:
             db.execute(
                 text(
                     """
-                    INSERT INTO audit_log (id, actor_user_id, actor_role, action, target_type, target_id, request_id, details)
+                    INSERT INTO audit_log (
+                        id, actor_user_id, actor_role, action,
+                        target_type, target_id, request_id, details
+                    )
                     VALUES (:id, :uid, :role, 'auth.login', 'session', :sid, :rid, '{}'::jsonb)
                     """
                 ),
@@ -334,7 +358,7 @@ def create_app() -> FastAPI:
     @app.post("/api/auth/logout")
     def logout(
         response: Response,
-        user: AuthenticatedUser = Depends(require_csrf),
+        user: Annotated[AuthenticatedUser, Depends(require_csrf)],
     ) -> dict[str, str]:
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
@@ -345,7 +369,10 @@ def create_app() -> FastAPI:
             db.execute(
                 text(
                     """
-                    INSERT INTO audit_log (id, actor_user_id, actor_role, action, target_type, target_id, request_id, details)
+                    INSERT INTO audit_log (
+                        id, actor_user_id, actor_role, action,
+                        target_type, target_id, request_id, details
+                    )
                     VALUES (:id, :uid, :role, 'auth.logout', 'session', :sid, :rid, '{}'::jsonb)
                     """
                 ),
@@ -362,13 +389,13 @@ def create_app() -> FastAPI:
 
     @app.get("/api/auth/me", response_model=UserMeResponse)
     def auth_me(
-        user: AuthenticatedUser = Depends(get_current_user),
-        cfg: Settings = Depends(get_settings),
+        user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+        cfg: Annotated[Settings, Depends(get_settings)],
     ) -> UserMeResponse:
         return UserMeResponse(
             id=user.user_id,
             email=user.email,
-            role=user.role,  # type: ignore[arg-type]
+            role=user.role,
             csrf_token=user.csrf_token,
             is_fictional=user.is_fictional,
             job_credit_cost=cfg.JOB_CREDIT_COST,
@@ -376,10 +403,10 @@ def create_app() -> FastAPI:
 
     @app.post("/api/products", response_model=ProductResponse, status_code=201)
     async def upload_product(
-        name: str = Form(...),
-        file: UploadFile = File(...),
-        user: AuthenticatedUser = Depends(require_csrf),
-        cfg: Settings = Depends(get_settings),
+        name: Annotated[str, Form()],
+        file: Annotated[UploadFile, File()],
+        user: Annotated[AuthenticatedUser, Depends(require_csrf)],
+        cfg: Annotated[Settings, Depends(get_settings)],
     ) -> ProductResponse:
         clean_name = name.strip()
         if not clean_name or len(clean_name) > 120:
@@ -394,35 +421,49 @@ def create_app() -> FastAPI:
         try:
             storage.put_bytes(key, sanitized.data, sanitized.content_type)
         except (BotoCoreError, ClientError) as exc:
-            logger.error("storage upload failed", extra={"extra_fields": {"error_type": type(exc).__name__}})
+            logger.error(
+                "storage upload failed", extra={"extra_fields": {"error_type": type(exc).__name__}}
+            )
             raise HTTPException(status_code=503, detail="Storage unavailable") from exc
 
         product_id = uuid.uuid4()
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
-            row = db.execute(
-                text(
-                    """
-                    INSERT INTO products (id, user_id, name, storage_key, content_type, size_bytes, sha256_hex)
+            row = (
+                db.execute(
+                    text(
+                        """
+                    INSERT INTO products (
+                        id, user_id, name, storage_key, content_type, size_bytes, sha256_hex
+                    )
                     VALUES (:id, :uid, :name, :key, :mime, :size, :sha)
                     RETURNING id, name, content_type, size_bytes, created_at
                     """
-                ),
-                {
-                    "id": product_id,
-                    "uid": user.user_id,
-                    "name": clean_name,
-                    "key": key,
-                    "mime": sanitized.content_type,
-                    "size": len(sanitized.data),
-                    "sha": sanitized.sha256_hex,
-                },
-            ).mappings().one()
+                    ),
+                    {
+                        "id": product_id,
+                        "uid": user.user_id,
+                        "name": clean_name,
+                        "key": key,
+                        "mime": sanitized.content_type,
+                        "size": len(sanitized.data),
+                        "sha": sanitized.sha256_hex,
+                    },
+                )
+                .mappings()
+                .one()
+            )
             db.execute(
                 text(
                     """
-                    INSERT INTO audit_log (id, actor_user_id, actor_role, action, target_type, target_id, request_id, details)
-                    VALUES (:id, :uid, :role, 'product.upload', 'product', :pid, :rid, CAST(:details AS jsonb))
+                    INSERT INTO audit_log (
+                        id, actor_user_id, actor_role, action,
+                        target_type, target_id, request_id, details
+                    )
+                    VALUES (
+                        :id, :uid, :role, 'product.upload', 'product',
+                        :pid, :rid, CAST(:details AS jsonb)
+                    )
                     """
                 ),
                 {
@@ -431,39 +472,45 @@ def create_app() -> FastAPI:
                     "role": user.role,
                     "pid": str(product_id),
                     "rid": request_id_var.get(),
-                    "details": json.dumps({"content_type": sanitized.content_type, "size_bytes": len(sanitized.data)}),
+                    "details": json.dumps(
+                        {"content_type": sanitized.content_type, "size_bytes": len(sanitized.data)}
+                    ),
                 },
             )
         return ProductResponse(**dict(row))
 
     @app.get("/api/products", response_model=list[ProductResponse])
     def list_products(
-        limit: int = Query(default=20, ge=1, le=100),
-        offset: int = Query(default=0, ge=0),
-        user: AuthenticatedUser = Depends(get_current_user),
+        user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        offset: Annotated[int, Query(ge=0)] = 0,
     ) -> list[ProductResponse]:
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
-            rows = db.execute(
-                text(
-                    """
+            rows = (
+                db.execute(
+                    text(
+                        """
                     SELECT id, name, content_type, size_bytes, created_at
                     FROM products
                     WHERE user_id = :uid
                     ORDER BY created_at DESC
                     LIMIT :limit OFFSET :offset
                     """
-                ),
-                {"uid": user.user_id, "limit": limit, "offset": offset},
-            ).mappings().all()
+                    ),
+                    {"uid": user.user_id, "limit": limit, "offset": offset},
+                )
+                .mappings()
+                .all()
+            )
         return [ProductResponse(**dict(r)) for r in rows]
 
     @app.post("/api/generate", response_model=GenerateJobResponse, status_code=202)
     def generate_job(
         payload: GenerateJobRequest,
-        idempotency_key: str | None = Header(default=None, alias=IDEMPOTENCY_HEADER),
-        user: AuthenticatedUser = Depends(require_csrf),
-        cfg: Settings = Depends(get_settings),
+        user: Annotated[AuthenticatedUser, Depends(require_csrf)],
+        cfg: Annotated[Settings, Depends(get_settings)],
+        idempotency_key: Annotated[str | None, Header(alias=IDEMPOTENCY_HEADER)] = None,
     ) -> GenerateJobResponse:
         if idempotency_key is None or not (8 <= len(idempotency_key.strip()) <= 128):
             raise HTTPException(
@@ -494,23 +541,28 @@ def create_app() -> FastAPI:
 
                 # Advisory lock serializes duplicate Idempotency-Key races for the same user+key.
                 lock_hash = int.from_bytes(
-                    hashlib.sha256(f"{user.user_id}:{idem_key}".encode("utf-8")).digest()[:8],
+                    hashlib.sha256(f"{user.user_id}:{idem_key}".encode()).digest()[:8],
                     byteorder="big",
                     signed=True,
                 )
                 db.execute(text("SELECT pg_advisory_xact_lock(:lk)"), {"lk": lock_hash})
 
-                existing = db.execute(
-                    text(
-                        """
-                        SELECT i.request_hash, j.id AS job_id, j.state, j.credit_cost, j.is_simulated
+                existing = (
+                    db.execute(
+                        text(
+                            """
+                        SELECT i.request_hash, j.id AS job_id, j.state,
+                               j.credit_cost, j.is_simulated
                         FROM idempotency_keys i
                         JOIN jobs j ON j.id = i.job_id
                         WHERE i.user_id = :uid AND i.key = :key
                         """
-                    ),
-                    {"uid": user.user_id, "key": idem_key},
-                ).mappings().first()
+                        ),
+                        {"uid": user.user_id, "key": idem_key},
+                    )
+                    .mappings()
+                    .first()
+                )
                 if existing is not None:
                     if str(existing["request_hash"]) != request_hash:
                         raise HTTPException(
@@ -618,8 +670,14 @@ def create_app() -> FastAPI:
                 db.execute(
                     text(
                         """
-                        INSERT INTO audit_log (id, actor_user_id, actor_role, action, target_type, target_id, request_id, details)
-                        VALUES (:id, :uid, :role, 'job.generate', 'job', :jid, :rid, CAST(:details AS jsonb))
+                        INSERT INTO audit_log (
+                            id, actor_user_id, actor_role, action,
+                            target_type, target_id, request_id, details
+                        )
+                        VALUES (
+                            :id, :uid, :role, 'job.generate', 'job',
+                            :jid, :rid, CAST(:details AS jsonb)
+                        )
                         """
                     ),
                     {
@@ -632,12 +690,17 @@ def create_app() -> FastAPI:
                     },
                 )
         except IntegrityError as exc:
-            logger.warning("generate integrity conflict", extra={"extra_fields": {"error_type": type(exc).__name__}})
+            logger.warning(
+                "generate integrity conflict",
+                extra={"extra_fields": {"error_type": type(exc).__name__}},
+            )
             raise HTTPException(status_code=409, detail="Request conflict") from exc
 
         j_tok = job_id_var.set(str(job_id))
         try:
-            logger.info("job accepted and credits reserved", extra={"extra_fields": {"credit_cost": cost}})
+            logger.info(
+                "job accepted and credits reserved", extra={"extra_fields": {"credit_cost": cost}}
+            )
         finally:
             job_id_var.reset(j_tok)
         return GenerateJobResponse(
@@ -650,15 +713,16 @@ def create_app() -> FastAPI:
 
     @app.get("/api/jobs", response_model=list[JobResponse])
     def list_jobs(
-        limit: int = Query(default=20, ge=1, le=100),
-        offset: int = Query(default=0, ge=0),
-        user: AuthenticatedUser = Depends(get_current_user),
+        user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        offset: Annotated[int, Query(ge=0)] = 0,
     ) -> list[JobResponse]:
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
-            rows = db.execute(
-                text(
-                    """
+            rows = (
+                db.execute(
+                    text(
+                        """
                     SELECT id, product_id, state, credit_cost, attempt, max_retries,
                            is_simulated, error_code, (output_key IS NOT NULL) AS has_output,
                            request_id, created_at, started_at, completed_at
@@ -667,30 +731,37 @@ def create_app() -> FastAPI:
                     ORDER BY created_at DESC
                     LIMIT :limit OFFSET :offset
                     """
-                ),
-                {"uid": user.user_id, "limit": limit, "offset": offset},
-            ).mappings().all()
+                    ),
+                    {"uid": user.user_id, "limit": limit, "offset": offset},
+                )
+                .mappings()
+                .all()
+            )
         return [JobResponse(**dict(r)) for r in rows]
 
     @app.get("/api/jobs/{job_id}", response_model=JobResponse)
     def get_job(
         job_id: uuid.UUID,
-        user: AuthenticatedUser = Depends(get_current_user),
+        user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     ) -> JobResponse:
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
-            row = db.execute(
-                text(
-                    """
+            row = (
+                db.execute(
+                    text(
+                        """
                     SELECT id, product_id, state, credit_cost, attempt, max_retries,
                            is_simulated, error_code, (output_key IS NOT NULL) AS has_output,
                            request_id, created_at, started_at, completed_at
                     FROM jobs
                     WHERE id = :jid AND user_id = :uid
                     """
-                ),
-                {"jid": job_id, "uid": user.user_id},
-            ).mappings().first()
+                    ),
+                    {"jid": job_id, "uid": user.user_id},
+                )
+                .mappings()
+                .first()
+            )
         if row is None:
             raise HTTPException(status_code=404, detail="Job not found")
         return JobResponse(**dict(row))
@@ -698,7 +769,7 @@ def create_app() -> FastAPI:
     @app.post("/api/jobs/{job_id}/cancel")
     def cancel_job(
         job_id: uuid.UUID,
-        user: AuthenticatedUser = Depends(require_csrf),
+        user: Annotated[AuthenticatedUser, Depends(require_csrf)],
     ) -> dict[str, str]:
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
@@ -726,7 +797,9 @@ def create_app() -> FastAPI:
                 ).first()
                 if exists is None:
                     raise HTTPException(status_code=404, detail="Job not found")
-                raise HTTPException(status_code=409, detail="Job cannot be cancelled in current state")
+                raise HTTPException(
+                    status_code=409, detail="Job cannot be cancelled in current state"
+                )
             cost = int(row[0])
             db.execute(
                 text(
@@ -741,7 +814,13 @@ def create_app() -> FastAPI:
                     )
                     """
                 ),
-                {"id": uuid.uuid4(), "uid": user.user_id, "jid": job_id, "avail": cost, "res": -cost},
+                {
+                    "id": uuid.uuid4(),
+                    "uid": user.user_id,
+                    "jid": job_id,
+                    "avail": cost,
+                    "res": -cost,
+                },
             )
             db.execute(
                 text(
@@ -758,7 +837,10 @@ def create_app() -> FastAPI:
             db.execute(
                 text(
                     """
-                    INSERT INTO audit_log (id, actor_user_id, actor_role, action, target_type, target_id, request_id, details)
+                    INSERT INTO audit_log (
+                        id, actor_user_id, actor_role, action,
+                        target_type, target_id, request_id, details
+                    )
                     VALUES (:id, :uid, :role, 'job.cancel', 'job', :jid, :rid, '{}'::jsonb)
                     """
                 ),
@@ -775,20 +857,24 @@ def create_app() -> FastAPI:
     @app.get("/api/jobs/{job_id}/output-url", response_model=OutputUrlResponse)
     def get_job_output_url(
         job_id: uuid.UUID,
-        user: AuthenticatedUser = Depends(get_current_user),
+        user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     ) -> OutputUrlResponse:
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
-            row = db.execute(
-                text(
-                    """
+            row = (
+                db.execute(
+                    text(
+                        """
                     SELECT state, output_key, is_simulated
                     FROM jobs
                     WHERE id = :jid AND user_id = :uid
                     """
-                ),
-                {"jid": job_id, "uid": user.user_id},
-            ).mappings().first()
+                    ),
+                    {"jid": job_id, "uid": user.user_id},
+                )
+                .mappings()
+                .first()
+            )
         if row is None:
             raise HTTPException(status_code=404, detail="Job not found")
         if str(row["state"]) != "succeeded" or row["output_key"] is None:
@@ -803,30 +889,40 @@ def create_app() -> FastAPI:
 
     @app.get("/api/credits", response_model=CreditsResponse)
     def get_credits(
-        limit: int = Query(default=25, ge=1, le=100),
-        offset: int = Query(default=0, ge=0),
-        user: AuthenticatedUser = Depends(get_current_user),
+        user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+        limit: Annotated[int, Query(ge=1, le=100)] = 25,
+        offset: Annotated[int, Query(ge=0)] = 0,
     ) -> CreditsResponse:
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
-            acct = db.execute(
-                text(
-                    "SELECT available_balance, reserved_balance FROM credit_accounts WHERE user_id = :uid"
-                ),
-                {"uid": user.user_id},
-            ).mappings().one()
-            rows = db.execute(
-                text(
-                    """
-                    SELECT id, job_id, entry_type, available_delta, reserved_delta, reason, created_at
+            acct = (
+                db.execute(
+                    text(
+                        "SELECT available_balance, reserved_balance "
+                        "FROM credit_accounts WHERE user_id = :uid"
+                    ),
+                    {"uid": user.user_id},
+                )
+                .mappings()
+                .one()
+            )
+            rows = (
+                db.execute(
+                    text(
+                        """
+                    SELECT id, job_id, entry_type, available_delta, reserved_delta,
+                           reason, created_at
                     FROM credit_ledger
                     WHERE user_id = :uid
                     ORDER BY created_at DESC
                     LIMIT :limit OFFSET :offset
                     """
-                ),
-                {"uid": user.user_id, "limit": limit, "offset": offset},
-            ).mappings().all()
+                    ),
+                    {"uid": user.user_id, "limit": limit, "offset": offset},
+                )
+                .mappings()
+                .all()
+            )
         return CreditsResponse(
             available_balance=int(acct["available_balance"]),
             reserved_balance=int(acct["reserved_balance"]),
@@ -837,15 +933,16 @@ def create_app() -> FastAPI:
 
     @app.get("/api/admin/users", response_model=list[AdminUserItem])
     def admin_users(
-        limit: int = Query(default=50, ge=1, le=200),
-        offset: int = Query(default=0, ge=0),
-        admin: AuthenticatedUser = Depends(require_admin),
+        admin: Annotated[AuthenticatedUser, Depends(require_admin)],
+        limit: Annotated[int, Query(ge=1, le=200)] = 50,
+        offset: Annotated[int, Query(ge=0)] = 0,
     ) -> list[AdminUserItem]:
         with transaction_scope(session_factory) as db:
             set_rls_context(db, admin.user_id, admin.role)
-            rows = db.execute(
-                text(
-                    """
+            rows = (
+                db.execute(
+                    text(
+                        """
                     SELECT u.id, u.email, u.role, u.is_fictional, u.is_active,
                            a.available_balance, a.reserved_balance, u.created_at
                     FROM users u
@@ -853,31 +950,43 @@ def create_app() -> FastAPI:
                     ORDER BY u.created_at DESC
                     LIMIT :limit OFFSET :offset
                     """
-                ),
-                {"limit": limit, "offset": offset},
-            ).mappings().all()
+                    ),
+                    {"limit": limit, "offset": offset},
+                )
+                .mappings()
+                .all()
+            )
             db.execute(
                 text(
                     """
-                    INSERT INTO audit_log (id, actor_user_id, actor_role, action, target_type, target_id, request_id, details)
+                    INSERT INTO audit_log (
+                        id, actor_user_id, actor_role, action,
+                        target_type, target_id, request_id, details
+                    )
                     VALUES (:id, :uid, :role, 'admin.list_users', 'users', '*', :rid, '{}'::jsonb)
                     """
                 ),
-                {"id": uuid.uuid4(), "uid": admin.user_id, "role": admin.role, "rid": request_id_var.get()},
+                {
+                    "id": uuid.uuid4(),
+                    "uid": admin.user_id,
+                    "role": admin.role,
+                    "rid": request_id_var.get(),
+                },
             )
         return [AdminUserItem(**dict(r)) for r in rows]
 
     @app.get("/api/admin/jobs", response_model=list[AdminJobItem])
     def admin_jobs(
-        limit: int = Query(default=50, ge=1, le=200),
-        offset: int = Query(default=0, ge=0),
-        admin: AuthenticatedUser = Depends(require_admin),
+        admin: Annotated[AuthenticatedUser, Depends(require_admin)],
+        limit: Annotated[int, Query(ge=1, le=200)] = 50,
+        offset: Annotated[int, Query(ge=0)] = 0,
     ) -> list[AdminJobItem]:
         with transaction_scope(session_factory) as db:
             set_rls_context(db, admin.user_id, admin.role)
-            rows = db.execute(
-                text(
-                    """
+            rows = (
+                db.execute(
+                    text(
+                        """
                     SELECT id, user_id, product_id, state, credit_cost, attempt,
                            fencing_token, lease_expires_at, error_code, is_simulated,
                            created_at, completed_at
@@ -885,24 +994,35 @@ def create_app() -> FastAPI:
                     ORDER BY created_at DESC
                     LIMIT :limit OFFSET :offset
                     """
-                ),
-                {"limit": limit, "offset": offset},
-            ).mappings().all()
+                    ),
+                    {"limit": limit, "offset": offset},
+                )
+                .mappings()
+                .all()
+            )
             db.execute(
                 text(
                     """
-                    INSERT INTO audit_log (id, actor_user_id, actor_role, action, target_type, target_id, request_id, details)
+                    INSERT INTO audit_log (
+                        id, actor_user_id, actor_role, action,
+                        target_type, target_id, request_id, details
+                    )
                     VALUES (:id, :uid, :role, 'admin.list_jobs', 'jobs', '*', :rid, '{}'::jsonb)
                     """
                 ),
-                {"id": uuid.uuid4(), "uid": admin.user_id, "role": admin.role, "rid": request_id_var.get()},
+                {
+                    "id": uuid.uuid4(),
+                    "uid": admin.user_id,
+                    "role": admin.role,
+                    "rid": request_id_var.get(),
+                },
             )
         return [AdminJobItem(**dict(r)) for r in rows]
 
     @app.post("/api/admin/credits/adjust")
     def admin_adjust_credits(
         payload: AdminCreditAdjustRequest,
-        admin: AuthenticatedUser = Depends(require_admin_csrf),
+        admin: Annotated[AuthenticatedUser, Depends(require_admin_csrf)],
     ) -> dict[str, object]:
         if payload.delta == 0:
             raise HTTPException(status_code=400, detail="Adjustment delta must be non-zero")
@@ -911,9 +1031,10 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=400, detail="Adjustment reason is required")
         with transaction_scope(session_factory) as db:
             set_rls_context(db, admin.user_id, admin.role)
-            updated = db.execute(
-                text(
-                    """
+            updated = (
+                db.execute(
+                    text(
+                        """
                     UPDATE credit_accounts
                     SET available_balance = available_balance + :delta,
                         updated_at = now()
@@ -921,9 +1042,12 @@ def create_app() -> FastAPI:
                       AND available_balance + :delta >= 0
                     RETURNING available_balance, reserved_balance
                     """
-                ),
-                {"target_uid": payload.user_id, "delta": payload.delta},
-            ).mappings().first()
+                    ),
+                    {"target_uid": payload.user_id, "delta": payload.delta},
+                )
+                .mappings()
+                .first()
+            )
             if updated is None:
                 exists = db.execute(
                     text("SELECT 1 FROM credit_accounts WHERE user_id = :uid"),
@@ -931,7 +1055,9 @@ def create_app() -> FastAPI:
                 ).first()
                 if exists is None:
                     raise HTTPException(status_code=404, detail="User account not found")
-                raise HTTPException(status_code=409, detail="Adjustment would make balance negative")
+                raise HTTPException(
+                    status_code=409, detail="Adjustment would make balance negative"
+                )
             ledger_id = uuid.uuid4()
             db.execute(
                 text(
@@ -957,8 +1083,14 @@ def create_app() -> FastAPI:
             db.execute(
                 text(
                     """
-                    INSERT INTO audit_log (id, actor_user_id, actor_role, action, target_type, target_id, request_id, details)
-                    VALUES (:id, :uid, :role, 'admin.credits.adjust', 'user', :target, :rid, CAST(:details AS jsonb))
+                    INSERT INTO audit_log (
+                        id, actor_user_id, actor_role, action,
+                        target_type, target_id, request_id, details
+                    )
+                    VALUES (
+                        :id, :uid, :role, 'admin.credits.adjust', 'user',
+                        :target, :rid, CAST(:details AS jsonb)
+                    )
                     """
                 ),
                 {
@@ -967,7 +1099,9 @@ def create_app() -> FastAPI:
                     "role": admin.role,
                     "target": str(payload.user_id),
                     "rid": request_id_var.get(),
-                    "details": json.dumps({"delta": payload.delta, "reason": reason, "ledger_id": str(ledger_id)}),
+                    "details": json.dumps(
+                        {"delta": payload.delta, "reason": reason, "ledger_id": str(ledger_id)}
+                    ),
                 },
             )
         return {
@@ -979,24 +1113,28 @@ def create_app() -> FastAPI:
 
     @app.get("/api/admin/audit", response_model=list[AdminAuditItem])
     def admin_audit(
-        limit: int = Query(default=50, ge=1, le=200),
-        offset: int = Query(default=0, ge=0),
-        admin: AuthenticatedUser = Depends(require_admin),
+        admin: Annotated[AuthenticatedUser, Depends(require_admin)],
+        limit: Annotated[int, Query(ge=1, le=200)] = 50,
+        offset: Annotated[int, Query(ge=0)] = 0,
     ) -> list[AdminAuditItem]:
         with transaction_scope(session_factory) as db:
             set_rls_context(db, admin.user_id, admin.role)
-            rows = db.execute(
-                text(
-                    """
+            rows = (
+                db.execute(
+                    text(
+                        """
                     SELECT id, actor_user_id, actor_role, action, target_type, target_id,
                            request_id, details, created_at
                     FROM audit_log
                     ORDER BY created_at DESC
                     LIMIT :limit OFFSET :offset
                     """
-                ),
-                {"limit": limit, "offset": offset},
-            ).mappings().all()
+                    ),
+                    {"limit": limit, "offset": offset},
+                )
+                .mappings()
+                .all()
+            )
         return [AdminAuditItem(**dict(r)) for r in rows]
 
     return app

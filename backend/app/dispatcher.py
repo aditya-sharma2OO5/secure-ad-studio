@@ -23,9 +23,10 @@ BATCH_SIZE = 25
 def run_once(session_factory, celery_app, logger: logging.Logger) -> int:
     dispatched = 0
     with transaction_scope(session_factory) as db:
-        rows = db.execute(
-            text(
-                """
+        rows = (
+            db.execute(
+                text(
+                    """
                 SELECT id, job_id, request_id, attempts
                 FROM outbox
                 WHERE published_at IS NULL
@@ -34,9 +35,12 @@ def run_once(session_factory, celery_app, logger: logging.Logger) -> int:
                 LIMIT :limit
                 FOR UPDATE SKIP LOCKED
                 """
-            ),
-            {"limit": BATCH_SIZE},
-        ).mappings().all()
+                ),
+                {"limit": BATCH_SIZE},
+            )
+            .mappings()
+            .all()
+        )
         for row in rows:
             req_tok = request_id_var.set(str(row["request_id"]))
             job_tok = job_id_var.set(str(row["job_id"]))

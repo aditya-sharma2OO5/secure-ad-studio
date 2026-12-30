@@ -52,7 +52,7 @@ def hash_session_token(raw_token: str, secret_key: str) -> str:
 
 def generate_csrf_token(session_id: uuid.UUID, secret_key: str) -> str:
     nonce = secrets.token_urlsafe(24)
-    msg = f"{session_id}:{nonce}".encode("utf-8")
+    msg = f"{session_id}:{nonce}".encode()
     sig = hmac.new(secret_key.encode("utf-8"), msg, hashlib.sha256).hexdigest()
     return f"{nonce}.{sig}"
 
@@ -106,10 +106,14 @@ def check_rate_limit(
         result = pipe.execute()
         count = int(result[0])
     except redis.RedisError as exc:
-        raise RateLimiterUnavailableError(f"Rate limiter backend error: {type(exc).__name__}") from exc
+        raise RateLimiterUnavailableError(
+            f"Rate limiter backend error: {type(exc).__name__}"
+        ) from exc
     return count <= limit
 
 
 def hash_identifier(value: str, secret_key: str) -> str:
-    mac = hmac.new(secret_key.encode("utf-8"), value.strip().lower().encode("utf-8"), hashlib.sha256)
+    mac = hmac.new(
+        secret_key.encode("utf-8"), value.strip().lower().encode("utf-8"), hashlib.sha256
+    )
     return mac.hexdigest()[:24]

@@ -45,7 +45,9 @@ def upgrade() -> None:
             user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             name text NOT NULL,
             storage_key text NOT NULL UNIQUE,
-            content_type text NOT NULL CHECK (content_type IN ('image/png', 'image/jpeg', 'image/webp')),
+            content_type text NOT NULL CHECK (
+                content_type IN ('image/png', 'image/jpeg', 'image/webp')
+            ),
             size_bytes integer NOT NULL CHECK (size_bytes > 0),
             sha256_hex text NOT NULL,
             created_at timestamptz NOT NULL DEFAULT now()
@@ -64,7 +66,9 @@ def upgrade() -> None:
             user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             product_id uuid NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
             user_prompt text NOT NULL,
-            state text NOT NULL CHECK (state IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')),
+            state text NOT NULL CHECK (
+                state IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')
+            ),
             credit_cost bigint NOT NULL CHECK (credit_cost > 0),
             fencing_token bigint NOT NULL CHECK (fencing_token >= 0),
             attempt integer NOT NULL CHECK (attempt >= 0),
@@ -107,7 +111,8 @@ def upgrade() -> None:
             created_at timestamptz NOT NULL DEFAULT now()
         );
         CREATE INDEX ix_outbox_job_id ON outbox(job_id);
-        CREATE INDEX ix_outbox_pending ON outbox(available_at, created_at) WHERE published_at IS NULL;
+        CREATE INDEX ix_outbox_pending
+            ON outbox(available_at, created_at) WHERE published_at IS NULL;
 
         CREATE TABLE credit_ledger (
             id uuid PRIMARY KEY,
@@ -127,7 +132,8 @@ def upgrade() -> None:
         CREATE UNIQUE INDEX uq_credit_ledger_reserve_per_job
             ON credit_ledger(job_id) WHERE entry_type = 'reserve' AND job_id IS NOT NULL;
         CREATE UNIQUE INDEX uq_credit_ledger_settlement_per_job
-            ON credit_ledger(job_id) WHERE entry_type IN ('capture', 'release') AND job_id IS NOT NULL;
+            ON credit_ledger(job_id)
+            WHERE entry_type IN ('capture', 'release') AND job_id IS NOT NULL;
         CREATE INDEX ix_credit_ledger_user_created ON credit_ledger(user_id, created_at DESC);
 
         CREATE TABLE audit_log (
@@ -193,17 +199,27 @@ def upgrade() -> None:
         ALTER TABLE reconciler_events ENABLE ROW LEVEL SECURITY;
         ALTER TABLE reconciler_events FORCE ROW LEVEL SECURITY;
 
-        -- Explicit table-owner (sas_migrator) policies so SECURITY DEFINER functions work under FORCE RLS
-        CREATE POLICY users_migrator_all ON users FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
-        CREATE POLICY sessions_migrator_all ON sessions FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
-        CREATE POLICY products_migrator_all ON products FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
-        CREATE POLICY credit_accounts_migrator_all ON credit_accounts FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
-        CREATE POLICY jobs_migrator_all ON jobs FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
-        CREATE POLICY idempotency_keys_migrator_all ON idempotency_keys FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
-        CREATE POLICY outbox_migrator_all ON outbox FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
-        CREATE POLICY credit_ledger_migrator_all ON credit_ledger FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
-        CREATE POLICY audit_log_migrator_all ON audit_log FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
-        CREATE POLICY reconciler_events_migrator_all ON reconciler_events FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
+        -- Explicit owner (sas_migrator) policies so SECURITY DEFINER works under FORCE RLS
+        CREATE POLICY users_migrator_all ON users
+            FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
+        CREATE POLICY sessions_migrator_all ON sessions
+            FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
+        CREATE POLICY products_migrator_all ON products
+            FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
+        CREATE POLICY credit_accounts_migrator_all ON credit_accounts
+            FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
+        CREATE POLICY jobs_migrator_all ON jobs
+            FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
+        CREATE POLICY idempotency_keys_migrator_all ON idempotency_keys
+            FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
+        CREATE POLICY outbox_migrator_all ON outbox
+            FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
+        CREATE POLICY credit_ledger_migrator_all ON credit_ledger
+            FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
+        CREATE POLICY audit_log_migrator_all ON audit_log
+            FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
+        CREATE POLICY reconciler_events_migrator_all ON reconciler_events
+            FOR ALL TO sas_migrator USING (true) WITH CHECK (true);
 
         -- Least-privilege grants & fail-closed RLS policies for sas_api
         GRANT SELECT ON users TO sas_api;
@@ -226,7 +242,8 @@ def upgrade() -> None:
         CREATE POLICY products_api_insert ON products FOR INSERT TO sas_api
             WITH CHECK (user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid);
 
-        GRANT SELECT, UPDATE (available_balance, reserved_balance, updated_at) ON credit_accounts TO sas_api;
+        GRANT SELECT, UPDATE (available_balance, reserved_balance, updated_at)
+            ON credit_accounts TO sas_api;
         CREATE POLICY credit_accounts_api_select ON credit_accounts FOR SELECT TO sas_api
             USING (
                 user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid
@@ -242,7 +259,9 @@ def upgrade() -> None:
                 OR current_setting('app.current_role', true) = 'admin'
             );
 
-        GRANT SELECT, INSERT, UPDATE (state, fencing_token, error_code, completed_at, updated_at) ON jobs TO sas_api;
+        GRANT SELECT, INSERT,
+            UPDATE (state, fencing_token, error_code, completed_at, updated_at)
+            ON jobs TO sas_api;
         CREATE POLICY jobs_api_select ON jobs FOR SELECT TO sas_api
             USING (
                 user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid
@@ -291,20 +310,25 @@ def upgrade() -> None:
         CREATE POLICY reconciler_events_api_select_admin ON reconciler_events FOR SELECT TO sas_api
             USING (current_setting('app.current_role', true) = 'admin');
 
-        -- Least-privilege grants & policies for sas_worker (no users/sessions access, no BYPASSRLS)
+        -- Least-privilege grants & policies for sas_worker (no users/sessions, no BYPASSRLS)
         GRANT SELECT, UPDATE (
             state, fencing_token, attempt, lease_owner, lease_expires_at,
             next_attempt_at, output_key, output_sha256, output_size_bytes,
             error_code, started_at, completed_at, updated_at
         ) ON jobs TO sas_worker;
-        CREATE POLICY jobs_worker_rw ON jobs FOR ALL TO sas_worker USING (true) WITH CHECK (true);
+        CREATE POLICY jobs_worker_rw ON jobs
+            FOR ALL TO sas_worker USING (true) WITH CHECK (true);
 
-        GRANT SELECT, UPDATE (available_balance, reserved_balance, updated_at) ON credit_accounts TO sas_worker;
-        CREATE POLICY credit_accounts_worker_rw ON credit_accounts FOR ALL TO sas_worker USING (true) WITH CHECK (true);
+        GRANT SELECT, UPDATE (available_balance, reserved_balance, updated_at)
+            ON credit_accounts TO sas_worker;
+        CREATE POLICY credit_accounts_worker_rw ON credit_accounts
+            FOR ALL TO sas_worker USING (true) WITH CHECK (true);
 
         GRANT SELECT, INSERT ON credit_ledger TO sas_worker;
-        CREATE POLICY credit_ledger_worker_select ON credit_ledger FOR SELECT TO sas_worker USING (true);
-        CREATE POLICY credit_ledger_worker_insert ON credit_ledger FOR INSERT TO sas_worker WITH CHECK (true);
+        CREATE POLICY credit_ledger_worker_select ON credit_ledger
+            FOR SELECT TO sas_worker USING (true);
+        CREATE POLICY credit_ledger_worker_insert ON credit_ledger
+            FOR INSERT TO sas_worker WITH CHECK (true);
 
         GRANT INSERT ON outbox TO sas_worker;
         CREATE POLICY outbox_worker_insert ON outbox FOR INSERT TO sas_worker WITH CHECK (true);
@@ -313,20 +337,29 @@ def upgrade() -> None:
         CREATE POLICY products_worker_select ON products FOR SELECT TO sas_worker USING (true);
 
         GRANT INSERT ON audit_log TO sas_worker;
-        CREATE POLICY audit_log_worker_insert ON audit_log FOR INSERT TO sas_worker WITH CHECK (true);
+        CREATE POLICY audit_log_worker_insert ON audit_log
+            FOR INSERT TO sas_worker WITH CHECK (true);
 
         -- Dedicated sas_dispatcher role (outbox ONLY, no BYPASSRLS, ADR-0004)
         GRANT SELECT, UPDATE (published_at, attempts, last_error) ON outbox TO sas_dispatcher;
-        CREATE POLICY outbox_dispatcher_rw ON outbox FOR ALL TO sas_dispatcher USING (true) WITH CHECK (true);
+        CREATE POLICY outbox_dispatcher_rw ON outbox
+            FOR ALL TO sas_dispatcher USING (true) WITH CHECK (true);
 
-        -- Dedicated sas_reconciler role (read-only cross-user policies, mutations via SECURITY DEFINER, no BYPASSRLS)
-        GRANT SELECT ON jobs, outbox, credit_accounts, credit_ledger, audit_log, reconciler_events TO sas_reconciler;
-        CREATE POLICY jobs_reconciler_select ON jobs FOR SELECT TO sas_reconciler USING (true);
-        CREATE POLICY outbox_reconciler_select ON outbox FOR SELECT TO sas_reconciler USING (true);
-        CREATE POLICY credit_accounts_reconciler_select ON credit_accounts FOR SELECT TO sas_reconciler USING (true);
-        CREATE POLICY credit_ledger_reconciler_select ON credit_ledger FOR SELECT TO sas_reconciler USING (true);
-        CREATE POLICY audit_log_reconciler_select ON audit_log FOR SELECT TO sas_reconciler USING (true);
-        CREATE POLICY reconciler_events_reconciler_select ON reconciler_events FOR SELECT TO sas_reconciler USING (true);
+        -- Dedicated sas_reconciler role (read-only RLS, SECURITY DEFINER writes, no BYPASSRLS)
+        GRANT SELECT ON jobs, outbox, credit_accounts, credit_ledger, audit_log, reconciler_events
+            TO sas_reconciler;
+        CREATE POLICY jobs_reconciler_select ON jobs
+            FOR SELECT TO sas_reconciler USING (true);
+        CREATE POLICY outbox_reconciler_select ON outbox
+            FOR SELECT TO sas_reconciler USING (true);
+        CREATE POLICY credit_accounts_reconciler_select ON credit_accounts
+            FOR SELECT TO sas_reconciler USING (true);
+        CREATE POLICY credit_ledger_reconciler_select ON credit_ledger
+            FOR SELECT TO sas_reconciler USING (true);
+        CREATE POLICY audit_log_reconciler_select ON audit_log
+            FOR SELECT TO sas_reconciler USING (true);
+        CREATE POLICY reconciler_events_reconciler_select ON reconciler_events
+            FOR SELECT TO sas_reconciler USING (true);
 
         -- Narrow SECURITY DEFINER functions for auth (granted strictly to sas_api)
         CREATE OR REPLACE FUNCTION auth_get_user_by_email(p_email text)
@@ -382,7 +415,8 @@ def upgrade() -> None:
                 VALUES (
                     md5(p_id::text || ':register_grant')::uuid,
                     p_id, NULL, 'grant', p_initial_credits, 0,
-                    'initial_registration_grant', p_id, jsonb_build_object('fictional', p_is_fictional)
+                    'initial_registration_grant', p_id,
+                    jsonb_build_object('fictional', p_is_fictional)
                 );
             END IF;
             RETURN true;
@@ -406,8 +440,10 @@ def upgrade() -> None:
             INSERT INTO public.sessions (id, user_id, token_hash, csrf_token, expires_at)
             VALUES (p_id, p_user_id, p_token_hash, p_csrf_token, p_expires_at);
         $$;
-        REVOKE ALL ON FUNCTION auth_create_session(uuid, uuid, text, text, timestamptz) FROM PUBLIC;
-        GRANT EXECUTE ON FUNCTION auth_create_session(uuid, uuid, text, text, timestamptz) TO sas_api;
+        REVOKE ALL ON FUNCTION auth_create_session(uuid, uuid, text, text, timestamptz)
+            FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION auth_create_session(uuid, uuid, text, text, timestamptz)
+            TO sas_api;
 
         CREATE OR REPLACE FUNCTION auth_lookup_session(p_token_hash text)
         RETURNS TABLE (
@@ -482,7 +518,10 @@ def upgrade() -> None:
 
             INSERT INTO public.outbox (id, job_id, request_id, available_at)
             VALUES (
-                md5(p_job_id::text || ':requeue:' || p_expected_fencing::text || ':' || clock_timestamp()::text)::uuid,
+                md5(
+                    p_job_id::text || ':requeue:' || p_expected_fencing::text
+                    || ':' || clock_timestamp()::text
+                )::uuid,
                 p_job_id,
                 v_req_id,
                 now()
