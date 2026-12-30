@@ -172,19 +172,16 @@ def test_m3_zero_accepted_jobs_raises(
     }
     (m3_dir / "run1_summary.json").write_text(json.dumps(summary), encoding="utf-8")
 
-    class DummyClient:
-        def close(self) -> None:
-            return None
-
     monkeypatch.setattr(
         eval_runner,
-        "_register_login",
-        lambda *_a, **_kw: (
-            DummyClient(),
-            {"id": "00000000-0000-0000-0000-000000000001"},
-            "a",
-            "b",
-        ),
+        "_seed_users_and_sessions_sql",
+        lambda *_a, **_kw: [
+            {
+                "user_id": "00000000-0000-0000-0000-000000000001",
+                "session_cookie": "opaque-test-token",
+                "csrf_token": "csrf-test-token",
+            }
+        ],
     )
     monkeypatch.setattr(eval_runner, "_bin", lambda name: name)
     monkeypatch.setattr(
@@ -474,10 +471,6 @@ def test_m3_runs_idle_wait_before_each_run_outside_drain(
             "idle_achieved": True,
         }
 
-    class DummyClient:
-        def close(self) -> None:
-            return None
-
     m3_dir = tmp_path / "m3_k6"
     m3_dir.mkdir()
     summary = {
@@ -494,13 +487,14 @@ def test_m3_runs_idle_wait_before_each_run_outside_drain(
     monkeypatch.setattr(eval_runner, "_wait_for_queue_idle", fake_idle)
     monkeypatch.setattr(
         eval_runner,
-        "_register_login",
-        lambda *_a, **_kw: (
-            DummyClient(),
-            {"id": "00000000-0000-0000-0000-000000000001"},
-            "a",
-            "b",
-        ),
+        "_seed_users_and_sessions_sql",
+        lambda *_a, **_kw: [
+            {
+                "user_id": "00000000-0000-0000-0000-000000000001",
+                "session_cookie": "opaque-test-token",
+                "csrf_token": "csrf-test-token",
+            }
+        ],
     )
     monkeypatch.setattr(eval_runner, "_bin", lambda name: name)
     monkeypatch.setattr(
@@ -823,7 +817,9 @@ def test_cmd_baseline_continues_after_crash_and_exits_nonzero(
     import argparse
 
     rc = ops.cmd_baseline(
-        argparse.Namespace(env_file=str(env_file), idle_wait_max_seconds=60, dry_run=False)
+        argparse.Namespace(
+            env_file=str(env_file), idle_wait_max_seconds=60, suites=None, dry_run=False
+        )
     )
     assert rc == 1
     assert len(calls) == 6
@@ -842,3 +838,54 @@ def test_smoke_drain_seconds_refused_without_smoke(
     captured = capsys.readouterr()
     assert rc == 2
     assert "REFUSED: --smoke-drain-seconds" in captured.err
+
+
+def test_seed_users_and_sessions_sql_uses_app_functions(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    captured_sql: list[str] = []
+
+    def _fake_stdin(_ep: pathlib.Path, _env: dict[str, str], sql: str) -> str:
+        captured_sql.append(sql)
+        return ""
+
+    monkeypatch.setattr(eval_runner, "_psql_stdin", _fake_stdin)
+    sessions = eval_runner._seed_users_and_sessions_sql(
+        tmp_path / ".env",
+        {
+            "SESSION_SECRET_KEY": "s" * 64,
+            "CSRF_SECRET_KEY": "c" * 64,
+            "SESSION_TTL_SECONDS": "3600",
+        },
+        count=3,
+        credits=100,
+    )
+    assert len(sessions) == 3
+    assert all({"user_id", "session_cookie", "csrf_token"} == set(s.keys()) for s in sessions)
+    assert len(captured_sql) == 1
+    sql = captured_sql[0]
+    assert sql.startswith("BEGIN;\n")
+    assert sql.rstrip().endswith("COMMIT;")
+    assert sql.count("SELECT auth_register_user(") == 3
+    assert sql.count("SELECT auth_create_session(") == 3
+    assert "100::bigint, true);" in sql
+    assert "@fictional.invalid" in sql
+
+
+def test_k6_generate_excludes_auth_endpoints() -> None:
+    text = (REPO_ROOT / "load" / "k6_generate.js").read_text(encoding="utf-8")
+    assert "SESSIONS_JSON" in text
+    assert "http.post(\n    `${BASE_URL}/api/auth/login`" not in text
+    assert "http.post(`${BASE_URL}/api/auth/login`" not in text
+    assert "http.post(`${BASE_URL}/api/auth/register`" not in text
+    assert "session.session_cookie" in text
+    assert "session.csrf_token" in text
+
+
+def test_resolve_baseline_plan_suites_order_and_validation() -> None:
+    plan = ops._resolve_baseline_plan("m3_edge, m1, m3_direct")
+    assert tuple(item[0] for item in plan) == ("m3_edge", "m1", "m3_direct")
+    assert ops._resolve_baseline_plan(None) == ops.BASELINE_PLAN
+    for bad in ("", "unknown", "m1,m1", "m5,invalid"):
+        with pytest.raises(ValueError):
+            ops._resolve_baseline_plan(bad)

@@ -54,6 +54,12 @@ WAF_BASELINE_NOTE = (
     "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx "
     "route/method/path rules only (and storage_blocked reflects internal Garage XML 403)."
 )
+AUTH_SEEDING_NOTE = (
+    "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. "
+    "FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, "
+    "auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load."
+)
+AUTH_ENDPOINTS_EXCLUDED: list[str] = ["/api/auth/register", "/api/auth/login"]
 MEASURED_RUN_ALLOWED_FILES: frozenset[str] = frozenset(
     {"evidence/scorecard.json", "docs/SCORECARD.md"}
 )
@@ -90,10 +96,13 @@ def _load_env(env_path: pathlib.Path) -> dict[str, str]:
     return vals
 
 
-def _run_argv(argv: list[str], timeout: int = 30) -> subprocess.CompletedProcess[str]:
+def _run_argv(
+    argv: list[str], timeout: int = 30, input_text: str | None = None
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603 - explicit argv list, shell=False
         argv,
         cwd=REPO_ROOT,
+        input=input_text,
         capture_output=True,
         text=True,
         timeout=timeout,
@@ -266,6 +275,117 @@ def _psql(env_path: pathlib.Path, env: dict[str, str], sql: str) -> str:
     if proc.returncode != 0:
         raise RuntimeError(f"psql query failed (exit={proc.returncode})")
     return proc.stdout.strip()
+
+
+def _psql_stdin(env_path: pathlib.Path, env: dict[str, str], sql: str) -> str:
+    """Execute SQL read from stdin to avoid Windows argv length limits on bulk seeding."""
+    argv = [
+        _bin("docker"),
+        "compose",
+        "-f",
+        str(COMPOSE_FILE),
+        "--env-file",
+        str(env_path),
+        "exec",
+        "-T",
+        "-e",
+        f"PGPASSWORD={env['POSTGRES_SUPERUSER_PASSWORD']}",
+        "postgres",
+        "psql",
+        "-h",
+        "127.0.0.1",
+        "-U",
+        env["POSTGRES_SUPERUSER_USER"],
+        "-d",
+        env["POSTGRES_DB"],
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-At",
+        "-f",
+        "-",
+    ]
+    proc = _run_argv(argv, timeout=60, input_text=sql)
+    if proc.returncode != 0:
+        raise RuntimeError(f"psql stdin script failed (exit={proc.returncode})")
+    return proc.stdout.strip()
+
+
+def _sql_literal(value: str) -> str:
+    if "'" in value or "\x00" in value:
+        raise ValueError("Unexpected quote or NUL byte in SQL literal")
+    return f"'{value}'"
+
+
+def _seed_users_and_sessions_sql(
+    env_path: pathlib.Path,
+    env: dict[str, str],
+    count: int,
+    credits: int,
+) -> list[dict[str, str]]:
+    """Create FICTIONAL users and active sessions via app SQL functions (no HTTP auth calls)."""
+    backend_dir = str(REPO_ROOT / "backend")
+    if backend_dir not in sys.path:
+        sys.path.insert(0, backend_dir)
+    from app.security import (
+        generate_csrf_token,
+        generate_opaque_token,
+        hash_password,
+        hash_session_token,
+    )
+
+    session_secret = env["SESSION_SECRET_KEY"]
+    csrf_secret = env["CSRF_SECRET_KEY"]
+    session_ttl = int(env["SESSION_TTL_SECONDS"])
+    initial_credits = int(credits)
+    if session_ttl <= 0 or initial_credits < 0:
+        raise ValueError("SESSION_TTL_SECONDS must be > 0 and credits must be >= 0")
+
+    sql_lines: list[str] = ["BEGIN;"]
+    sessions: list[dict[str, str]] = []
+    for _ in range(count):
+        user_id = uuid.uuid4()
+        session_id = uuid.uuid4()
+        email = f"eval-{uuid.uuid4().hex[:12]}@fictional.invalid"
+        pw_hash = hash_password(f"EvalPass-{uuid.uuid4().hex}!")
+        raw_token = generate_opaque_token()
+        token_hash = hash_session_token(raw_token, session_secret)
+        csrf_token = generate_csrf_token(session_id, csrf_secret)
+        sql_lines.append(
+            "SELECT auth_register_user("
+            f"{_sql_literal(str(user_id))}::uuid, "
+            f"{_sql_literal(email)}, "
+            f"{_sql_literal(pw_hash)}, "
+            f"{initial_credits}::bigint, true);"
+        )
+        sql_lines.append(
+            "SELECT auth_create_session("
+            f"{_sql_literal(str(session_id))}::uuid, "
+            f"{_sql_literal(str(user_id))}::uuid, "
+            f"{_sql_literal(token_hash)}, "
+            f"{_sql_literal(csrf_token)}, "
+            f"now() + make_interval(secs => {session_ttl}));"
+        )
+        sessions.append(
+            {
+                "user_id": str(user_id),
+                "session_cookie": raw_token,
+                "csrf_token": csrf_token,
+            }
+        )
+    sql_lines.append("COMMIT;")
+    _psql_stdin(env_path, env, "\n".join(sql_lines) + "\n")
+    return sessions
+
+
+def _client_with_session(
+    env: dict[str, str],
+    session_cookie: str,
+    timeout: float = 20.0,
+) -> httpx.Client:
+    base = env["APP_ORIGIN"]
+    client = _client(base, base, timeout=timeout)
+    client.cookies.set("sas_session", session_cookie, path="/")
+    return client
 
 
 def _png_bytes(color: tuple[int, int, int] = (40, 120, 200)) -> bytes:
@@ -497,9 +617,14 @@ def _run_m1(
     idle_wait_max_s: int = DEFAULT_IDLE_WAIT_MAX_SECONDS,
 ) -> dict[str, object]:
     idle_info = _wait_for_queue_idle(env_path, env, idle_wait_max_s, "M-1")
-    client, _me, _em, _pw = _register_login(env_path, env, credits=5000)
+    seeded = _seed_users_and_sessions_sql(env_path, env, count=1, credits=5000)
+    session = seeded[0]
+    client = _client_with_session(env, session["session_cookie"])
     try:
-        csrf = str(client.get("/api/auth/me").json()["csrf_token"])
+        csrf = session["csrf_token"]
+        me_check = client.get("/api/auth/me")
+        if me_check.status_code != 200:
+            raise RuntimeError(f"M-1 SQL-seeded session check failed: {me_check.status_code}")
         prod_id = _upload_product(client, csrf, "M1 Eval Item")
         faults_completed: dict[str, int] = {}
         wrong_charges = 0
@@ -686,6 +811,9 @@ def _run_m1(
             "faults_completed": faults_completed,
             "timed_out_detail": timed_out_stage,
             "pre_run_idle_wait": idle_info,
+            "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+            "auth_endpoints_excluded_from_load": AUTH_ENDPOINTS_EXCLUDED,
+            "auth_rate_limit_note": AUTH_SEEDING_NOTE,
             "sql_invariants": invariants,
             "runs": 1,
             "status": status_val,
@@ -844,15 +972,17 @@ def _run_m3(
                     encoding="utf-8",
                 )
             raise
-        users_payload: list[dict[str, str]] = []
-        run_user_ids: list[str] = []
-        for _ in range(vus):
-            c, me, em, pw = _register_login(env_path, env, credits=100)
-            c.close()
-            run_user_ids.append(str(uuid.UUID(str(me["id"]))))
-            users_payload.append({"email": em, "password": pw})
-        users_file = m3_dir / f"run{run_idx}_users.json"
-        users_file.write_text(json.dumps(users_payload), encoding="utf-8")
+        seeded_sessions = _seed_users_and_sessions_sql(env_path, env, count=vus, credits=100)
+        run_user_ids = [str(uuid.UUID(s["user_id"])) for s in seeded_sessions]
+        sessions_payload = [
+            {
+                "session_cookie": s["session_cookie"],
+                "csrf_token": s["csrf_token"],
+            }
+            for s in seeded_sessions
+        ]
+        sessions_file = m3_dir / f"run{run_idx}_sessions.json"
+        sessions_file.write_text(json.dumps(sessions_payload), encoding="utf-8")
         summary_name = f"run{run_idx}_summary.json"
 
         cmd = [
@@ -878,7 +1008,7 @@ def _run_m3(
             "-e",
             f"JOBS_PER_VU={jobs_per_vu}",
             "-e",
-            f"USERS_JSON=/out/{users_file.name}",
+            f"SESSIONS_JSON=/out/{sessions_file.name}",
             "-e",
             f"FAILURE_INJECTION={failure_inj}",
             "-e",
@@ -899,9 +1029,9 @@ def _run_m3(
                 args=cmd, returncode=124, stdout="", stderr="timeout"
             )
         finally:
-            # Clean up ephemeral test credentials file immediately after run.
-            if users_file.exists():
-                users_file.unlink()
+            # Clean up ephemeral session tokens file immediately after run (HR-C5).
+            if sessions_file.exists():
+                sessions_file.unlink()
         if k6_timed_out:
             run_records.append(
                 {
@@ -1022,6 +1152,9 @@ def _run_m3(
         "denominator": total_accepted,
         "denominator_definition": "count(total accepted HTTP 202 jobs across all runs)",
         "non_terminal_total": non_term_sum,
+        "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+        "auth_endpoints_excluded_from_load": AUTH_ENDPOINTS_EXCLUDED,
+        "auth_rate_limit_note": AUTH_SEEDING_NOTE,
         "run_records": run_records,
         "status": status_val,
     }

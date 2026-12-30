@@ -16,12 +16,15 @@ const APP_ORIGIN = requireEnv('APP_ORIGIN').replace(/\/$/, '');
 const TRAFFIC_PATH = requireEnv('TRAFFIC_PATH');
 const RUN_LABEL = requireEnv('RUN_LABEL');
 const JOBS_PER_VU = parseInt(requireEnv('JOBS_PER_VU'), 10);
-const USERS_JSON = requireEnv('USERS_JSON');
+const SESSIONS_JSON = requireEnv('SESSIONS_JSON');
 const FAILURE_INJECTION = requireEnv('FAILURE_INJECTION');
 const SUMMARY_OUT = requireEnv('SUMMARY_OUT');
 const VUS_COUNT = parseInt(requireEnv('VUS_COUNT'), 10);
 
-const USERS = JSON.parse(open(USERS_JSON));
+// Ephemeral FICTIONAL sessions pre-created via app SQL functions (auth_register_user,
+// auth_create_session). /api/auth/register and /api/auth/login are excluded from M-3 load
+// so per-IP auth rate limits stay unchanged and unconfounded by single-IP VU bursts.
+const SESSIONS = JSON.parse(open(SESSIONS_JSON));
 const PNG_BYTES = open('/load/fixture.png', 'b');
 
 const generateLatencyMs = new Trend('generate_latency_ms', true);
@@ -53,36 +56,12 @@ function recordStatus(status) {
 }
 
 export default function () {
-  const user = USERS[(__VU - 1) % USERS.length];
-  const loginRes = http.post(
-    `${BASE_URL}/api/auth/login`,
-    JSON.stringify({
-      email: user.email,
-      password: user.password,
-      turnstile_token: null,
-    }),
-    {
-      headers: {
-        'Content-Type': 'application/json',
-        Origin: APP_ORIGIN,
-      },
-      timeout: '20s',
-    }
-  );
-  recordStatus(loginRes.status);
-  const loginOk = check(loginRes, { 'login 200': (r) => r.status === 200 });
-  if (!loginOk) {
-    return;
+  const session = SESSIONS[(__VU - 1) % SESSIONS.length];
+  if (!session || !session.session_cookie || !session.csrf_token) {
+    throw new Error(`Missing session credentials for VU ${__VU}`);
   }
-  const csrf = loginRes.json('csrf_token');
-  const sessionCookie =
-    loginRes.cookies.sas_session && loginRes.cookies.sas_session.length > 0
-      ? loginRes.cookies.sas_session[0].value
-      : null;
-  if (sessionCookie === null) {
-    return;
-  }
-  const authCookie = `sas_session=${sessionCookie}`;
+  const csrf = session.csrf_token;
+  const authCookie = `sas_session=${session.session_cookie}`;
 
   const uploadRes = http.post(
     `${BASE_URL}/api/products`,

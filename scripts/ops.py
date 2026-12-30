@@ -1176,7 +1176,34 @@ def _classify_baseline_suite_outcome(
     return f"CRASH_STATUS_{statuses[0]}", True
 
 
+def _resolve_baseline_plan(
+    suites_arg: str | None,
+) -> tuple[tuple[str, tuple[str, ...], int], ...]:
+    """Return ordered baseline plan tuples; validate comma-separated --suites overrides."""
+    if suites_arg is None:
+        return BASELINE_PLAN
+    by_slug = {item[0]: item for item in BASELINE_PLAN}
+    raw_items = [part.strip() for part in suites_arg.split(",") if part.strip()]
+    if not raw_items:
+        raise ValueError(f"--suites cannot be empty; valid values: {', '.join(by_slug)}")
+    seen: set[str] = set()
+    selected: list[tuple[str, tuple[str, ...], int]] = []
+    for slug in raw_items:
+        if slug not in by_slug:
+            raise ValueError(f"Unknown suite {slug!r}; valid values: {', '.join(by_slug)}")
+        if slug in seen:
+            raise ValueError(f"Duplicate suite {slug!r} in --suites")
+        seen.add(slug)
+        selected.append(by_slug[slug])
+    return tuple(selected)
+
+
 def cmd_baseline(args: argparse.Namespace) -> int:
+    try:
+        selected_plan = _resolve_baseline_plan(args.suites)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
     env_path = pathlib.Path(args.env_file).resolve()
     values = parse_env_file(env_path)
     validate_env_values(values)
@@ -1193,7 +1220,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
         print("  0. check clean tree (excluding measured-run outputs)")
         print(f"  1. build images sas-backend/sas-frontend/sas-edge:{tag}")
         print(f"  2. force-recreate api worker dispatcher reconciler frontend edge for {tag}")
-        for idx, (slug, extra_args, timeout_s) in enumerate(BASELINE_PLAN, start=3):
+        for idx, (slug, extra_args, timeout_s) in enumerate(selected_plan, start=3):
             print(
                 f"  {idx}. eval {' '.join(extra_args)} "
                 f"(timeout={timeout_s}s, idle_wait_max={args.idle_wait_max_seconds}s, "
@@ -1279,7 +1306,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
     wait_for_readiness(values["APP_ORIGIN"], READINESS_TIMEOUT_SECONDS)
 
     halted_reason: str | None = None
-    for idx, (slug, extra_args, timeout_s) in enumerate(BASELINE_PLAN, start=1):
+    for idx, (slug, extra_args, timeout_s) in enumerate(selected_plan, start=1):
         suite_out = run_dir / f"raw_{idx:02d}_{slug}"
         log_path = run_dir / f"{idx:02d}_{slug}.log"
         cmd = [
@@ -1295,7 +1322,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
         ]
         started_utc = utc_now_iso()
         t0 = time.monotonic()
-        print(f"[baseline {idx}/{len(BASELINE_PLAN)}] running {slug} -> {log_path}", flush=True)
+        print(f"[baseline {idx}/{len(selected_plan)}] running {slug} -> {log_path}", flush=True)
         exit_code, timed_out = _run_logged_step(cmd, log_path, timeout=timeout_s)
         elapsed_s = round(time.monotonic() - t0, 2)
         finished_utc = utc_now_iso()
@@ -1317,7 +1344,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
             }
         )
         print(
-            f"[baseline {idx}/{len(BASELINE_PLAN)}] {slug}: {status_label} "
+            f"[baseline {idx}/{len(selected_plan)}] {slug}: {status_label} "
             f"(exit={exit_code}, elapsed={elapsed_s}s)",
             flush=True,
         )
@@ -1478,6 +1505,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=9000,
         help="Max seconds to wait for zero queued/running jobs before M-1 / each M-3 run",
+    )
+    p_bl.add_argument(
+        "--suites",
+        help="Optional comma-separated suite subset in order (e.g. m3_direct,m1,m3_edge)",
     )
     p_bl.add_argument(
         "--dry-run",
