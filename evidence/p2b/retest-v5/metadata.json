@@ -1,0 +1,18 @@
+{
+  "command": [
+    ".\\.venv\\Scripts\\python.exe",
+    "scripts/p2b_retest.py"
+  ],
+  "cwd": ".",
+  "git_commit": "a514a683ae83200f4c5626bfdf978530cca3e0e6",
+  "started_utc": "2026-12-31T21:22:00.405127+00:00",
+  "finished_utc": "2026-12-31T21:23:06.401068+00:00",
+  "timeout_seconds": 240,
+  "timed_out": false,
+  "exit_code": 0,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

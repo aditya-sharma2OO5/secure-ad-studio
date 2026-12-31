@@ -1,0 +1,172 @@
+{
+  "user_email_marker": true,
+  "password_len": 24,
+  "f001_crs_pl1": {
+    "sqli_query": {
+      "status": 403,
+      "content_type": "text/html",
+      "classification": "edge_blocked"
+    },
+    "xss_query": {
+      "status": 403,
+      "content_type": "text/html",
+      "classification": "edge_blocked"
+    }
+  },
+  "f002_rate_limits": {
+    "high_rate_spa_30": {
+      "http_200": 23,
+      "http_429": 7
+    },
+    "fast_api_60": {
+      "http_200": 26,
+      "edge_429": 34,
+      "app_429": 0
+    },
+    "per_user_write_23_spaced": {
+      "expected_404": 18,
+      "app_429": 5,
+      "retry_after_header": "60"
+    },
+    "slow_scraper_20_at_2s": {
+      "http_200": 20,
+      "http_429": 0
+    }
+  },
+  "f003_ro_storage_key": {
+    "download_status": 200,
+    "tampered_download_status": 403,
+    "uses_ro_download_key_id": true,
+    "discloses_rwo_app_key_id": false,
+    "discloses_any_secret": false,
+    "sigv4_key_id_note": "X-Amz-Credential embeds GARAGE_DOWNLOAD_ACCESS_KEY_ID (public SigV4 ID).",
+    "bucket_keys": [
+      "RWO sas-app",
+      "R sas-download-ro"
+    ],
+    "ro_negative_privileges": {
+      "key_alias": "sas-download-ro",
+      "put_status": 403,
+      "delete_status": 403
+    },
+    "dl_headers": {
+      "counts": {
+        "x-content-type-options": 1,
+        "x-frame-options": 1,
+        "referrer-policy": 1,
+        "permissions-policy": 1,
+        "cross-origin-opener-policy": 1,
+        "cross-origin-resource-policy": 1,
+        "content-security-policy": 1,
+        "strict-transport-security": 1
+      },
+      "all_exactly_one": true,
+      "server_header_present": false,
+      "csp_has_unsafe_inline": false,
+      "coop": "same-origin",
+      "corp": "same-origin"
+    }
+  },
+  "f004_path_hardening": {
+    "dotenv": {
+      "status": 404,
+      "content_type": "text/html",
+      "spa_html_fallback": false
+    },
+    "git_config": {
+      "status": 404,
+      "content_type": "text/html",
+      "spa_html_fallback": false
+    },
+    "sourcemap": {
+      "status": 404,
+      "content_type": "text/html",
+      "spa_html_fallback": false
+    },
+    "double_slash": {
+      "status": 400,
+      "content_type": "text/html",
+      "spa_html_fallback": false
+    },
+    "traversal_raw": {
+      "status": 400,
+      "content_type": "text/html",
+      "spa_html_fallback": false
+    },
+    "traversal_encoded": {
+      "status": 400,
+      "content_type": "text/html",
+      "spa_html_fallback": false
+    }
+  },
+  "f005_headers": {
+    "GET /": {
+      "counts": {
+        "x-content-type-options": 1,
+        "x-frame-options": 1,
+        "referrer-policy": 1,
+        "permissions-policy": 1,
+        "cross-origin-opener-policy": 1,
+        "cross-origin-resource-policy": 1,
+        "content-security-policy": 1,
+        "strict-transport-security": 1
+      },
+      "all_exactly_one": true,
+      "server_header_present": false,
+      "csp_has_unsafe_inline": false,
+      "coop": "same-origin",
+      "corp": "same-origin"
+    },
+    "GET /api/health/live": {
+      "counts": {
+        "x-content-type-options": 1,
+        "x-frame-options": 1,
+        "referrer-policy": 1,
+        "permissions-policy": 1,
+        "cross-origin-opener-policy": 1,
+        "cross-origin-resource-policy": 1,
+        "content-security-policy": 1,
+        "strict-transport-security": 1
+      },
+      "all_exactly_one": true,
+      "server_header_present": false,
+      "csp_has_unsafe_inline": false,
+      "coop": "same-origin",
+      "corp": "same-origin"
+    },
+    "GET /api/auth/me": {
+      "counts": {
+        "x-content-type-options": 1,
+        "x-frame-options": 1,
+        "referrer-policy": 1,
+        "permissions-policy": 1,
+        "cross-origin-opener-policy": 1,
+        "cross-origin-resource-policy": 1,
+        "content-security-policy": 1,
+        "strict-transport-security": 1
+      },
+      "all_exactly_one": true,
+      "server_header_present": false,
+      "csp_has_unsafe_inline": false,
+      "coop": "same-origin",
+      "corp": "same-origin"
+    }
+  },
+  "f009_artifact": {
+    "artifact_keys": [
+      "SIMULATED",
+      "attempt",
+      "duration_seconds",
+      "job_id",
+      "notice",
+      "product_id"
+    ],
+    "internal_template_digest_present": false,
+    "simulated_label_present": true,
+    "canary_in_artifact": false
+  },
+  "log_audit": {
+    "modsec_crs_log_hits": 1197,
+    "issues": []
+  }
+}
