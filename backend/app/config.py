@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     GARAGE_BUCKET_NAME: str = Field(...)
     GARAGE_S3_ACCESS_KEY_ID: str = Field(...)
     GARAGE_S3_SECRET_ACCESS_KEY: str = Field(...)
+    GARAGE_DOWNLOAD_ACCESS_KEY_ID: str = Field(...)
+    GARAGE_DOWNLOAD_SECRET_ACCESS_KEY: str = Field(...)
     SIGNED_URL_TTL_SECONDS: int = Field(..., ge=10, le=600)
 
     SESSION_SECRET_KEY: str = Field(..., min_length=32)
@@ -93,6 +95,10 @@ class Settings(BaseSettings):
     MAX_UPLOAD_BYTES: int = Field(..., ge=1024, le=20971520)
     LOGIN_RATE_LIMIT_PER_WINDOW: int = Field(..., ge=1, le=1000)
     LOGIN_RATE_WINDOW_SECONDS: int = Field(..., ge=10, le=3600)
+    USER_READ_RATE_LIMIT_PER_WINDOW: int = Field(..., ge=1, le=1000)
+    USER_WRITE_RATE_LIMIT_PER_WINDOW: int = Field(..., ge=1, le=1000)
+    ADMIN_RATE_LIMIT_PER_WINDOW: int = Field(..., ge=1, le=1000)
+    API_RATE_WINDOW_SECONDS: int = Field(..., ge=10, le=3600)
     REGISTER_INITIAL_CREDITS: int = Field(..., ge=0, le=10000)
 
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(...)
@@ -113,6 +119,8 @@ class Settings(BaseSettings):
             ("GARAGE_BUCKET_NAME", self.GARAGE_BUCKET_NAME),
             ("GARAGE_S3_ACCESS_KEY_ID", self.GARAGE_S3_ACCESS_KEY_ID),
             ("GARAGE_S3_SECRET_ACCESS_KEY", self.GARAGE_S3_SECRET_ACCESS_KEY),
+            ("GARAGE_DOWNLOAD_ACCESS_KEY_ID", self.GARAGE_DOWNLOAD_ACCESS_KEY_ID),
+            ("GARAGE_DOWNLOAD_SECRET_ACCESS_KEY", self.GARAGE_DOWNLOAD_SECRET_ACCESS_KEY),
             ("SESSION_SECRET_KEY", self.SESSION_SECRET_KEY),
             ("CSRF_SECRET_KEY", self.CSRF_SECRET_KEY),
             ("PROMPT_CANARY_TOKEN", self.PROMPT_CANARY_TOKEN),
@@ -138,6 +146,10 @@ class Settings(BaseSettings):
             raise ValueError("JOB_LEASE_RENEW_INTERVAL_SECONDS must be less than JOB_LEASE_SECONDS")
         if self.RETRY_MAX_DELAY_SECONDS < self.RETRY_BASE_DELAY_SECONDS:
             raise ValueError("RETRY_MAX_DELAY_SECONDS must be >= RETRY_BASE_DELAY_SECONDS")
+        if self.GARAGE_DOWNLOAD_ACCESS_KEY_ID == self.GARAGE_S3_ACCESS_KEY_ID:
+            raise ValueError(
+                "GARAGE_DOWNLOAD_ACCESS_KEY_ID must be distinct from GARAGE_S3_ACCESS_KEY_ID"
+            )
 
         if self.APP_ENV == "production":
             if self.ALLOW_FAILURE_INJECTION:

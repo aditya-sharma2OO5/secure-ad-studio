@@ -49,6 +49,8 @@ def _valid_env(**overrides: object) -> dict[str, object]:
         "GARAGE_BUCKET_NAME": "sas-media",
         "GARAGE_S3_ACCESS_KEY_ID": "GK0123456789abcdef01234567",
         "GARAGE_S3_SECRET_ACCESS_KEY": "a" * 64,
+        "GARAGE_DOWNLOAD_ACCESS_KEY_ID": "GKfedcba987654321076543210",
+        "GARAGE_DOWNLOAD_SECRET_ACCESS_KEY": "b" * 64,
         "SIGNED_URL_TTL_SECONDS": 60,
         "SESSION_SECRET_KEY": "s" * 64,
         "CSRF_SECRET_KEY": "c" * 64,
@@ -76,6 +78,10 @@ def _valid_env(**overrides: object) -> dict[str, object]:
         "MAX_UPLOAD_BYTES": 5242880,
         "LOGIN_RATE_LIMIT_PER_WINDOW": 20,
         "LOGIN_RATE_WINDOW_SECONDS": 60,
+        "USER_READ_RATE_LIMIT_PER_WINDOW": 90,
+        "USER_WRITE_RATE_LIMIT_PER_WINDOW": 20,
+        "ADMIN_RATE_LIMIT_PER_WINDOW": 60,
+        "API_RATE_WINDOW_SECONDS": 60,
         "REGISTER_INITIAL_CREDITS": 50,
         "LOG_LEVEL": "INFO",
         "SERVICE_NAME": "api",
@@ -103,6 +109,10 @@ def test_settings_rejects_placeholder_and_prod_hazards() -> None:
         Settings.model_validate(_valid_env(CELERY_VISIBILITY_TIMEOUT_SECONDS=300))
     with pytest.raises(ValidationError):
         Settings.model_validate(_valid_env(JOB_LEASE_RENEW_INTERVAL_SECONDS=60))
+    with pytest.raises(ValidationError):
+        Settings.model_validate(
+            _valid_env(GARAGE_DOWNLOAD_ACCESS_KEY_ID="GK0123456789abcdef01234567")
+        )
 
 
 def test_deterministic_simulator_range_canary_and_abort() -> None:
@@ -132,6 +142,7 @@ def test_deterministic_simulator_range_canary_and_abort() -> None:
     )
     decoded = json.loads(out.data.decode("utf-8"))
     assert decoded["SIMULATED"] is True
+    assert "internal_template_digest" not in decoded
     assert canary not in out.data.decode("utf-8")
 
     aborted = threading.Event()

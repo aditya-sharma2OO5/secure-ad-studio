@@ -29,6 +29,8 @@ from fastapi import (
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.responses import Response as FastAPIResponse
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -91,13 +93,15 @@ def create_app() -> FastAPI:
     logger = logging.getLogger(__name__)
     engine = create_db_engine(settings)
     session_factory = create_session_factory(engine)
+    rl_timeout = min(1.5, settings.HTTP_TIMEOUT_SECONDS)
     redis_client = redis.Redis(
         host=settings.REDIS_HOST,
         port=settings.REDIS_PORT,
         password=settings.REDIS_PASSWORD,
         db=1,
-        socket_timeout=settings.HTTP_TIMEOUT_SECONDS,
-        socket_connect_timeout=settings.HTTP_TIMEOUT_SECONDS,
+        socket_timeout=rl_timeout,
+        socket_connect_timeout=rl_timeout,
+        retry=Retry(NoBackoff(), 0),
         decode_responses=True,
     )
     api_metrics = get_api_metrics()
@@ -151,9 +155,8 @@ def create_app() -> FastAPI:
                     )
             response: Response = await call_next(request)
             response.headers["X-Request-ID"] = req_id
-            response.headers["X-Content-Type-Options"] = "nosniff"
-            response.headers["X-Frame-Options"] = "DENY"
-            response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+            # Security headers (nosniff, DENY, Referrer-Policy, COOP, CORP, CSP, HSTS) are emitted
+            # solely by edge nginx to avoid duplicate headers (F-005).
             response.headers["Cache-Control"] = "no-store"
             route_obj = request.scope.get("route")
             if route_obj is not None and hasattr(route_obj, "path"):
@@ -259,10 +262,54 @@ def create_app() -> FastAPI:
             )
         except RateLimiterUnavailableError as exc:
             logger.error("rate limiter unavailable", extra={"extra_fields": {"error": str(exc)}})
+            api_metrics.rate_limit_unavailable_total.labels(action=action, mode="fail_closed").inc()
             raise HTTPException(status_code=503, detail="Service temporarily unavailable") from exc
         if not (ip_ok and email_ok):
             api_metrics.rate_limit_hits_total.labels(action=action).inc()
-            raise HTTPException(status_code=429, detail="Too many requests")
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests",
+                headers={"Retry-After": str(settings.LOGIN_RATE_WINDOW_SECONDS)},
+            )
+
+    def _enforce_user_rate_limit(
+        user: AuthenticatedUser,
+        action: str,
+        limit: int,
+        *,
+        fail_open_for_outbox: bool = False,
+    ) -> None:
+        user_key = hash_identifier(str(user.user_id), settings.CSRF_SECRET_KEY)
+        window = settings.API_RATE_WINDOW_SECONDS
+        try:
+            allowed = check_rate_limit(
+                redis_client,
+                f"user:{action}:{user_key}",
+                limit,
+                window,
+            )
+        except RateLimiterUnavailableError as exc:
+            if fail_open_for_outbox:
+                # J-4 / INV-5 designed degraded state: edge limit_req stays active while
+                # authenticated job enqueue continues committing to the Postgres outbox.
+                api_metrics.rate_limit_unavailable_total.labels(
+                    action=action, mode="degraded_allow_outbox"
+                ).inc()
+                logger.error(
+                    "per-user rate limiter unavailable; edge limit_req remains active",
+                    extra={"extra_fields": {"action": action, "error": str(exc)}},
+                )
+                return
+            api_metrics.rate_limit_unavailable_total.labels(action=action, mode="fail_closed").inc()
+            logger.error("rate limiter unavailable", extra={"extra_fields": {"error": str(exc)}})
+            raise HTTPException(status_code=503, detail="Service temporarily unavailable") from exc
+        if not allowed:
+            api_metrics.rate_limit_hits_total.labels(action=action).inc()
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests",
+                headers={"Retry-After": str(window)},
+            )
 
     @app.post("/api/auth/register", status_code=201)
     def register(
@@ -436,6 +483,7 @@ def create_app() -> FastAPI:
         user: Annotated[AuthenticatedUser, Depends(get_current_user)],
         cfg: Annotated[Settings, Depends(get_settings)],
     ) -> UserMeResponse:
+        _enforce_user_rate_limit(user, "read", cfg.USER_READ_RATE_LIMIT_PER_WINDOW)
         return UserMeResponse(
             id=user.user_id,
             email=user.email,
@@ -452,6 +500,7 @@ def create_app() -> FastAPI:
         user: Annotated[AuthenticatedUser, Depends(require_csrf)],
         cfg: Annotated[Settings, Depends(get_settings)],
     ) -> ProductResponse:
+        _enforce_user_rate_limit(user, "write", cfg.USER_WRITE_RATE_LIMIT_PER_WINDOW)
         clean_name = name.strip()
         if not clean_name or len(clean_name) > 120:
             raise HTTPException(status_code=400, detail="Invalid product name")
@@ -529,6 +578,7 @@ def create_app() -> FastAPI:
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
         offset: Annotated[int, Query(ge=0)] = 0,
     ) -> list[ProductResponse]:
+        _enforce_user_rate_limit(user, "read", settings.USER_READ_RATE_LIMIT_PER_WINDOW)
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
             rows = (
@@ -556,6 +606,12 @@ def create_app() -> FastAPI:
         cfg: Annotated[Settings, Depends(get_settings)],
         idempotency_key: Annotated[str | None, Header(alias=IDEMPOTENCY_HEADER)] = None,
     ) -> GenerateJobResponse:
+        _enforce_user_rate_limit(
+            user,
+            "write",
+            cfg.USER_WRITE_RATE_LIMIT_PER_WINDOW,
+            fail_open_for_outbox=True,
+        )
         if idempotency_key is None or not (8 <= len(idempotency_key.strip()) <= 128):
             raise HTTPException(
                 status_code=400,
@@ -763,6 +819,7 @@ def create_app() -> FastAPI:
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
         offset: Annotated[int, Query(ge=0)] = 0,
     ) -> list[JobResponse]:
+        _enforce_user_rate_limit(user, "read", settings.USER_READ_RATE_LIMIT_PER_WINDOW)
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
             rows = (
@@ -790,6 +847,7 @@ def create_app() -> FastAPI:
         job_id: uuid.UUID,
         user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     ) -> JobResponse:
+        _enforce_user_rate_limit(user, "read", settings.USER_READ_RATE_LIMIT_PER_WINDOW)
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
             row = (
@@ -817,6 +875,7 @@ def create_app() -> FastAPI:
         job_id: uuid.UUID,
         user: Annotated[AuthenticatedUser, Depends(require_csrf)],
     ) -> dict[str, str]:
+        _enforce_user_rate_limit(user, "write", settings.USER_WRITE_RATE_LIMIT_PER_WINDOW)
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
             row = db.execute(
@@ -905,6 +964,7 @@ def create_app() -> FastAPI:
         job_id: uuid.UUID,
         user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     ) -> OutputUrlResponse:
+        _enforce_user_rate_limit(user, "read", settings.USER_READ_RATE_LIMIT_PER_WINDOW)
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
             row = (
@@ -939,6 +999,7 @@ def create_app() -> FastAPI:
         limit: Annotated[int, Query(ge=1, le=100)] = 25,
         offset: Annotated[int, Query(ge=0)] = 0,
     ) -> CreditsResponse:
+        _enforce_user_rate_limit(user, "read", settings.USER_READ_RATE_LIMIT_PER_WINDOW)
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
             acct = (
@@ -983,6 +1044,7 @@ def create_app() -> FastAPI:
         limit: Annotated[int, Query(ge=1, le=200)] = 50,
         offset: Annotated[int, Query(ge=0)] = 0,
     ) -> list[AdminUserItem]:
+        _enforce_user_rate_limit(admin, "admin", settings.ADMIN_RATE_LIMIT_PER_WINDOW)
         with transaction_scope(session_factory) as db:
             set_rls_context(db, admin.user_id, admin.role)
             rows = (
@@ -1028,6 +1090,7 @@ def create_app() -> FastAPI:
         limit: Annotated[int, Query(ge=1, le=200)] = 50,
         offset: Annotated[int, Query(ge=0)] = 0,
     ) -> list[AdminJobItem]:
+        _enforce_user_rate_limit(admin, "admin", settings.ADMIN_RATE_LIMIT_PER_WINDOW)
         with transaction_scope(session_factory) as db:
             set_rls_context(db, admin.user_id, admin.role)
             rows = (
@@ -1072,6 +1135,7 @@ def create_app() -> FastAPI:
         payload: AdminCreditAdjustRequest,
         admin: Annotated[AuthenticatedUser, Depends(require_admin_csrf)],
     ) -> dict[str, object]:
+        _enforce_user_rate_limit(admin, "admin", settings.ADMIN_RATE_LIMIT_PER_WINDOW)
         if payload.delta == 0:
             raise HTTPException(status_code=400, detail="Adjustment delta must be non-zero")
         reason = payload.reason.strip()
@@ -1166,6 +1230,7 @@ def create_app() -> FastAPI:
         limit: Annotated[int, Query(ge=1, le=200)] = 50,
         offset: Annotated[int, Query(ge=0)] = 0,
     ) -> list[AdminAuditItem]:
+        _enforce_user_rate_limit(admin, "admin", settings.ADMIN_RATE_LIMIT_PER_WINDOW)
         with transaction_scope(session_factory) as db:
             set_rls_context(db, admin.user_id, admin.role)
             rows = (

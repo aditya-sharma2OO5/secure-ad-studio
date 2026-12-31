@@ -28,6 +28,7 @@ class ApiMetrics:
     authz_denials_total: Counter
     admin_actions_total: Counter
     rate_limit_hits_total: Counter
+    rate_limit_unavailable_total: Counter
     jobs_created_total: Counter
     idempotent_replays_total: Counter
 
@@ -118,6 +119,12 @@ def get_api_metrics() -> ApiMetrics:
             "sas_rate_limit_hits_total",
             "Rate-limit rejections by action.",
             labelnames=("action",),
+            registry=reg,
+        ),
+        rate_limit_unavailable_total=Counter(
+            "sas_rate_limit_unavailable_total",
+            "Rate-limiter backend outages by action and mode.",
+            labelnames=("action", "mode"),
             registry=reg,
         ),
         jobs_created_total=Counter(

@@ -267,7 +267,7 @@ export function App() {
 
       <header className="header">
         <div>
-          <h1 style={{ margin: 0 }}>Ad-Video Studio</h1>
+          <h1 className="title-tight">Ad-Video Studio</h1>
           <div className="muted">Same-origin API · Transactional credit reservations</div>
         </div>
         {user !== null && (
@@ -287,8 +287,8 @@ export function App() {
       {notice !== null && <div className="notice">{notice}</div>}
 
       {user === null ? (
-        <section className="card" style={{ maxWidth: 420 }}>
-          <h2 style={{ marginTop: 0 }}>{authMode === "login" ? "Sign in" : "Create account"}</h2>
+        <section className="card auth-card">
+          <h2 className="card-title">{authMode === "login" ? "Sign in" : "Create account"}</h2>
           <form onSubmit={handleAuthSubmit}>
             <label htmlFor="auth-email">Email</label>
             <input
@@ -321,18 +321,18 @@ export function App() {
         <>
           <div className="grid">
             <section className="card">
-              <h2 style={{ marginTop: 0 }}>Credits</h2>
-              <p style={{ margin: "0.25rem 0" }}>
+              <h2 className="card-title">Credits</h2>
+              <p className="metric-line">
                 <strong>Available:</strong> {credits ? credits.available_balance : "—"} credits
               </p>
-              <p style={{ margin: "0.25rem 0" }}>
+              <p className="metric-line">
                 <strong>Reserved (in flight):</strong> {credits ? credits.reserved_balance : "—"} credits
               </p>
               <p className="muted">Cost per job: {user.job_credit_cost} credits.</p>
             </section>
 
             <section className="card">
-              <h2 style={{ marginTop: 0 }}>Upload Product Image</h2>
+              <h2 className="card-title">Upload Product Image</h2>
               <form onSubmit={handleUpload}>
                 <label htmlFor="prod-name">Product name</label>
                 <input
@@ -356,7 +356,7 @@ export function App() {
           </div>
 
           <section className="card">
-            <h2 style={{ marginTop: 0 }}>Generate Ad Video (SIMULATED)</h2>
+            <h2 className="card-title">Generate Ad Video (SIMULATED)</h2>
             <form onSubmit={handleGenerate}>
               <label htmlFor="gen-product">Product</label>
               <select
@@ -386,7 +386,7 @@ export function App() {
           </section>
 
           <section className="card">
-            <h2 style={{ marginTop: 0 }}>Jobs</h2>
+            <h2 className="card-title">Jobs</h2>
             {jobs.length === 0 ? (
               <p className="muted">No jobs submitted yet.</p>
             ) : (
@@ -430,7 +430,7 @@ export function App() {
           </section>
 
           <section className="card">
-            <h2 style={{ marginTop: 0 }}>Credit Ledger History</h2>
+            <h2 className="card-title">Credit Ledger History</h2>
             {credits && credits.ledger.length > 0 ? (
               <table>
                 <thead>
@@ -461,8 +461,8 @@ export function App() {
 
           {user.role === "admin" && (
             <section className="card">
-              <h2 style={{ marginTop: 0 }}>Admin Area (Audit-Logged)</h2>
-              <form onSubmit={handleAdminAdjust} style={{ maxWidth: 480, marginBottom: "1rem" }}>
+              <h2 className="card-title">Admin Area (Audit-Logged)</h2>
+              <form onSubmit={handleAdminAdjust} className="admin-adjust-form">
                 <label htmlFor="adj-uid">User UUID</label>
                 <input id="adj-uid" required value={adjustUserId} onChange={(e) => setAdjustUserId(e.target.value)} />
                 <label htmlFor="adj-delta">Credit delta (integer, non-zero)</label>

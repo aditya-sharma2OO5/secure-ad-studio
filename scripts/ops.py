@@ -221,6 +221,12 @@ def validate_env_values(values: dict[str, str]) -> None:
         "GARAGE_BUCKET_NAME",
         "GARAGE_S3_ACCESS_KEY_ID",
         "GARAGE_S3_SECRET_ACCESS_KEY",
+        "GARAGE_DOWNLOAD_ACCESS_KEY_ID",
+        "GARAGE_DOWNLOAD_SECRET_ACCESS_KEY",
+        "USER_READ_RATE_LIMIT_PER_WINDOW",
+        "USER_WRITE_RATE_LIMIT_PER_WINDOW",
+        "ADMIN_RATE_LIMIT_PER_WINDOW",
+        "API_RATE_WINDOW_SECONDS",
         "SESSION_SECRET_KEY",
         "CSRF_SECRET_KEY",
         "PROMPT_CANARY_TOKEN",
@@ -419,7 +425,22 @@ def init_garage_single_node(env_file: pathlib.Path, values: dict[str, str]) -> N
     allow = _garage("bucket", "allow", "--read", "--write", "--owner", bucket, "--key", "sas-app")
     if allow.returncode != 0:
         raise RuntimeError(f"garage bucket allow failed: {allow.stderr}\n{allow.stdout}")
-    print(f"OK: Garage initialized (bucket={bucket})")
+
+    ro_ak = values["GARAGE_DOWNLOAD_ACCESS_KEY_ID"]
+    ro_sk = values["GARAGE_DOWNLOAD_SECRET_ACCESS_KEY"]
+    if ro_ak == ak:
+        raise RuntimeError(
+            "GARAGE_DOWNLOAD_ACCESS_KEY_ID must be distinct from GARAGE_S3_ACCESS_KEY_ID"
+        )
+    k_list_ro = _garage("key", "list")
+    if ro_ak not in k_list_ro.stdout and "sas-download-ro" not in k_list_ro.stdout:
+        k_imp_ro = _garage("key", "import", "--yes", "-n", "sas-download-ro", ro_ak, ro_sk)
+        if k_imp_ro.returncode != 0:
+            raise RuntimeError(f"garage RO key import failed: {k_imp_ro.stderr}\n{k_imp_ro.stdout}")
+    allow_ro = _garage("bucket", "allow", "--read", bucket, "--key", "sas-download-ro")
+    if allow_ro.returncode != 0:
+        raise RuntimeError(f"garage RO bucket allow failed: {allow_ro.stderr}\n{allow_ro.stdout}")
+    print(f"OK: Garage initialized (bucket={bucket}, keys=sas-app[RWO],sas-download-ro[R])")
 
 
 def run_bundle_gate_for_image(image_ref: str, canary_token: str) -> None:
@@ -860,6 +881,8 @@ def _generate_local_env(env_path: pathlib.Path, tag: str) -> dict[str, str]:
         "GARAGE_BUCKET_NAME": "sas-private-media",
         "GARAGE_S3_ACCESS_KEY_ID": f"GK{secrets.token_hex(12)}",
         "GARAGE_S3_SECRET_ACCESS_KEY": secrets.token_hex(32),
+        "GARAGE_DOWNLOAD_ACCESS_KEY_ID": f"GK{secrets.token_hex(12)}",
+        "GARAGE_DOWNLOAD_SECRET_ACCESS_KEY": secrets.token_hex(32),
         "SIGNED_URL_TTL_SECONDS": "60",
         "SESSION_SECRET_KEY": secrets.token_hex(32),
         "CSRF_SECRET_KEY": secrets.token_hex(32),
@@ -887,6 +910,10 @@ def _generate_local_env(env_path: pathlib.Path, tag: str) -> dict[str, str]:
         "MAX_UPLOAD_BYTES": "5242880",
         "LOGIN_RATE_LIMIT_PER_WINDOW": "20",
         "LOGIN_RATE_WINDOW_SECONDS": "60",
+        "USER_READ_RATE_LIMIT_PER_WINDOW": "90",
+        "USER_WRITE_RATE_LIMIT_PER_WINDOW": "20",
+        "ADMIN_RATE_LIMIT_PER_WINDOW": "60",
+        "API_RATE_WINDOW_SECONDS": "60",
         "REGISTER_INITIAL_CREDITS": "50",
         "LOG_LEVEL": "INFO",
         "GRAFANA_ADMIN_USER": "admin",

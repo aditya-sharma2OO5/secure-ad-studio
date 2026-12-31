@@ -37,19 +37,31 @@ class GarageStorage:
     def __init__(self, settings: Settings) -> None:
         self._bucket = settings.GARAGE_BUCKET_NAME
         self._ttl_seconds = settings.SIGNED_URL_TTL_SECONDS
+        s3_cfg = Config(
+            signature_version="s3v4",
+            s3={"addressing_style": "path"},
+            connect_timeout=settings.HTTP_TIMEOUT_SECONDS,
+            read_timeout=settings.HTTP_TIMEOUT_SECONDS,
+            retries={"max_attempts": 2, "mode": "standard"},
+        )
+        # Privileged RWO client for internal put/head/health operations only.
         self._client = boto3.client(
             "s3",
             endpoint_url=settings.GARAGE_ENDPOINT_URL,
             region_name=settings.GARAGE_S3_REGION,
             aws_access_key_id=settings.GARAGE_S3_ACCESS_KEY_ID,
             aws_secret_access_key=settings.GARAGE_S3_SECRET_ACCESS_KEY,
-            config=Config(
-                signature_version="s3v4",
-                s3={"addressing_style": "path"},
-                connect_timeout=settings.HTTP_TIMEOUT_SECONDS,
-                read_timeout=settings.HTTP_TIMEOUT_SECONDS,
-                retries={"max_attempts": 2, "mode": "standard"},
-            ),
+            config=s3_cfg,
+        )
+        # Dedicated read-only client used solely to sign client download URLs (F-003).
+        # Note: AWS SigV4 embeds this access key ID as a public identifier in X-Amz-Credential=.
+        self._download_client = boto3.client(
+            "s3",
+            endpoint_url=settings.GARAGE_ENDPOINT_URL,
+            region_name=settings.GARAGE_S3_REGION,
+            aws_access_key_id=settings.GARAGE_DOWNLOAD_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.GARAGE_DOWNLOAD_SECRET_ACCESS_KEY,
+            config=s3_cfg,
         )
 
     def put_bytes(self, key: str, data: bytes, content_type: str) -> StoredObjectInfo:
@@ -82,8 +94,8 @@ class GarageStorage:
         )
 
     def presign_edge_get_url(self, key: str) -> tuple[str, int]:
-        """Generate internal SigV4 presigned GET URL and rewrite origin to /storage-signed/."""
-        internal_url: str = self._client.generate_presigned_url(
+        """Generate internal SigV4 GET URL using read-only key and rewrite to /storage-signed/."""
+        internal_url: str = self._download_client.generate_presigned_url(
             ClientMethod="get_object",
             Params={"Bucket": self._bucket, "Key": key},
             ExpiresIn=self._ttl_seconds,

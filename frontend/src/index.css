@@ -132,3 +132,8 @@ th, td {
 .badge-failed { background: #fde8e8; color: #8c1d1d; }
 .badge-cancelled { background: #eceff4; color: #3c4352; }
 .muted { color: #5b6373; font-size: 0.85rem; }
+.title-tight { margin: 0; }
+.card-title { margin-top: 0; }
+.metric-line { margin: 0.25rem 0; }
+.auth-card { max-width: 420px; }
+.admin-adjust-form { max-width: 480px; margin-bottom: 1rem; }

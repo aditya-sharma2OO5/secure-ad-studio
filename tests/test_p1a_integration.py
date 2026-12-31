@@ -606,6 +606,15 @@ def test_failures_db_error_capture_duplicate_delivery_and_redis_restart(
         finally:
             start_r = _compose(env_path, "start", "redis")
             assert start_r.returncode == 0, start_r.stderr
+            # Fail-closed rate limiters return 503 until restarted Redis finishes booting.
+            redis_deadline = time.monotonic() + 30.0
+            while time.monotonic() < redis_deadline:
+                rr = client.get("/api/health/ready")
+                if rr.status_code == 200 and rr.json().get("redis") is True:
+                    break
+                time.sleep(0.5)
+            else:
+                raise AssertionError("Redis did not report ready within 30s after restart")
         _wait_job_state(client, ro_id, {"succeeded"}, timeout_s=90)
 
         # O-3 trace propagation (same edge request_id across edge, api, dispatcher, worker)
