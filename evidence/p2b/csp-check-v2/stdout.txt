@@ -1,0 +1,8 @@
+{
+  "title": "Ad-Video Studio (SIMULATED)",
+  "dom_text_length": 268,
+  "csp_event_violations": [],
+  "csp_console_errors": [],
+  "non_401_console_errors": [],
+  "page_errors": []
+}

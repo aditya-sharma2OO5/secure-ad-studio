@@ -1,0 +1,2 @@
+M-7 [SMOKE]: SMOKE_PASS (0/11)
+SMOKE output saved to <REPO_ROOT>\outputs\P1b-FIX\smoke\20261231T113025Z_5f0f43d64cda_m7 (excluded from scorecard.json / SCORECARD.md)

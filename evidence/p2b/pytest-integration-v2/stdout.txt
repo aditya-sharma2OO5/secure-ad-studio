@@ -1,0 +1,214 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- <REPO_ROOT>\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <REPO_ROOT>
+plugins: anyio-4.16.0
+collecting ... collected 5 items
+
+tests/test_p1a_integration.py::test_auth_csrf_rbac_isolation_and_storage PASSED [ 20%]
+tests/test_p1a_integration.py::test_admin_area_and_insufficient_credit_and_concurrency PASSED [ 40%]
+tests/test_p1a_integration.py::test_failures_db_error_capture_duplicate_delivery_and_redis_restart FAILED [ 60%]
+tests/test_p1a_integration.py::test_worker_kill_mid_job_and_reconciler_recovery FAILED [ 80%]
+tests/test_p1a_integration.py::test_direct_sql_rls_and_role_least_privilege FAILED [100%]
+
+================================== FAILURES ===================================
+_____ test_failures_db_error_capture_duplicate_delivery_and_redis_restart _____
+
+stack = (WindowsPath('<REPO_ROOT>/.env'), {'APP_ENV': 'development', 'APP_ORIGIN': 'https://127.0.0.1:8443', 'EDGE_BIND_ADDRESS': '127.0.0.1', 'EDGE_HTTPS_PORT': '8443', ...}, 'https://127.0.0.1:8443')
+
+    def test_failures_db_error_capture_duplicate_delivery_and_redis_restart(
+        stack: tuple[pathlib.Path, dict[str, str], str],
+    ) -> None:
+        env_path, env, base_url = stack
+        req_id = f"trace-{uuid.uuid4().hex[:16]}"
+        client, _user = _register_and_login(base_url, env_path, env, credits=100, req_id=req_id)
+        try:
+            me = client.get("/api/auth/me").json()
+            csrf = str(me["csrf_token"])
+            prod_id = _upload_sample_product(client, csrf, "Fault Test Product")
+    
+            # Non-retryable releases credits (INV-2, INV-3)
+            nr = client.post(
+                "/api/generate",
+                json={
+                    "product_id": prod_id,
+                    "prompt": "non retryable",
+                    "failure_injection": "non_retryable",
+                },
+                headers={"X-CSRF-Token": csrf, "Idempotency-Key": f"nr-{uuid.uuid4().hex}"},
+            )
+            assert nr.status_code == 202
+            nr_job = _wait_job_state(client, str(nr.json()["job_id"]), {"failed"}, timeout_s=60)
+            assert nr_job["state"] == "failed"
+    
+            # DB error during capture on attempt 1 -> retries cleanly and charges ONCE (J-11)
+            dbe = client.post(
+                "/api/generate",
+                json={
+                    "product_id": prod_id,
+                    "prompt": "db err",
+                    "failure_injection": "db_error_during_capture",
+                },
+                headers={"X-CSRF-Token": csrf, "Idempotency-Key": f"dbe-{uuid.uuid4().hex}"},
+            )
+            assert dbe.status_code == 202
+            dbe_id = str(dbe.json()["job_id"])
+            trace_req_id = dbe.headers["x-request-id"]
+            dbe_done = _wait_job_state(client, dbe_id, {"succeeded"}, timeout_s=240)
+            assert int(str(dbe_done["attempt"])) >= 2
+    
+            # Duplicate Celery delivery test (J-11): enqueue already-succeeded job again
+            dup_push = _compose(
+                env_path,
+                "exec",
+                "-T",
+                "worker",
+                "python",
+                "-c",
+                (
+                    "from app.worker_tasks import celery_app; "
+                    "from app.celery_app import TASK_PROCESS_JOB; "
+                    f"celery_app.send_task(TASK_PROCESS_JOB, args=['{dbe_id}', '{trace_req_id}'])"
+                ),
+            )
+            assert dup_push.returncode == 0, dup_push.stderr
+            time.sleep(3)
+    
+            # Redis outage durability (J-4, J-11): stop Redis, submit, verify outbox, restart
+            stop_r = _compose(env_path, "stop", "redis")
+            assert stop_r.returncode == 0, stop_r.stderr
+            try:
+                # Auth rate limiter fails closed (503) if Redis down; session auth uses Postgres.
+                ro = client.post(
+                    "/api/generate",
+                    json={
+                        "product_id": prod_id,
+                        "prompt": "during redis outage",
+                        "failure_injection": "sleep_short_5s",
+                    },
+                    headers={"X-CSRF-Token": csrf, "Idempotency-Key": f"redis-{uuid.uuid4().hex}"},
+                )
+                assert ro.status_code == 202, ro.text
+                ro_id = str(ro.json()["job_id"])
+                ob = _psql(
+                    env_path,
+                    env["POSTGRES_SUPERUSER_USER"],
+                    env["POSTGRES_SUPERUSER_PASSWORD"],
+                    env["POSTGRES_DB"],
+                    f"SELECT count(*) FROM outbox WHERE job_id = '{ro_id}' AND published_at IS NULL;",  # noqa: S608 - test UUID
+                )
+                assert ob.returncode == 0 and ob.stdout.strip() == "1"
+            finally:
+                start_r = _compose(env_path, "start", "redis")
+                assert start_r.returncode == 0, start_r.stderr
+>           _wait_job_state(client, ro_id, {"succeeded"}, timeout_s=90)
+
+tests\test_p1a_integration.py:609: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <httpx.Client object at 0x000001D218FB9160>
+job_id = 'c46422f8-ac14-4aee-99f6-ea1a795c4da7', states = {'succeeded'}
+timeout_s = 90
+
+    def _wait_job_state(
+        client: httpx.Client, job_id: str, states: set[str], timeout_s: float = 120.0
+    ) -> dict[str, object]:
+        deadline = time.monotonic() + timeout_s
+        last: dict[str, object] = {}
+        while time.monotonic() < deadline:
+            r = client.get(f"/api/jobs/{job_id}")
+>           assert r.status_code == 200, r.text
+E           AssertionError: {"detail":"Service temporarily unavailable"}
+E           assert 503 == 200
+E            +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+tests\test_p1a_integration.py:190: AssertionError
+______________ test_worker_kill_mid_job_and_reconciler_recovery _______________
+
+stack = (WindowsPath('<REPO_ROOT>/.env'), {'APP_ENV': 'development', 'APP_ORIGIN': 'https://127.0.0.1:8443', 'EDGE_BIND_ADDRESS': '127.0.0.1', 'EDGE_HTTPS_PORT': '8443', ...}, 'https://127.0.0.1:8443')
+
+    def test_worker_kill_mid_job_and_reconciler_recovery(
+        stack: tuple[pathlib.Path, dict[str, str], str],
+    ) -> None:
+        env_path, env, base_url = stack
+>       client, _user = _register_and_login(base_url, env_path, env, credits=50)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_p1a_integration.py:631: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+base_url = 'https://127.0.0.1:8443'
+env_path = WindowsPath('<REPO_ROOT>/.env')
+env = {'APP_ENV': 'development', 'APP_ORIGIN': 'https://127.0.0.1:8443', 'EDGE_BIND_ADDRESS': '127.0.0.1', 'EDGE_HTTPS_PORT': '8443', ...}
+credits = 50, req_id = None
+
+    def _register_and_login(
+        base_url: str,
+        env_path: pathlib.Path,
+        env: dict[str, str],
+        credits: int | None = None,
+        req_id: str | None = None,
+    ) -> tuple[httpx.Client, dict[str, object]]:
+        email = f"it-{uuid.uuid4().hex[:12]}@fictional.invalid"
+        password = f"TestPass-{uuid.uuid4().hex[:16]}!"
+        client = _new_client(base_url, req_id=req_id)
+        reg = client.post(
+            "/api/auth/register",
+            json={"email": email, "password": password, "turnstile_token": None},
+        )
+>       assert reg.status_code == 201, reg.text
+E       AssertionError: {"detail":"Service temporarily unavailable"}
+E       assert 503 == 201
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+tests\test_p1a_integration.py:141: AssertionError
+________________ test_direct_sql_rls_and_role_least_privilege _________________
+
+stack = (WindowsPath('<REPO_ROOT>/.env'), {'APP_ENV': 'development', 'APP_ORIGIN': 'https://127.0.0.1:8443', 'EDGE_BIND_ADDRESS': '127.0.0.1', 'EDGE_HTTPS_PORT': '8443', ...}, 'https://127.0.0.1:8443')
+
+    def test_direct_sql_rls_and_role_least_privilege(
+        stack: tuple[pathlib.Path, dict[str, str], str],
+    ) -> None:
+        env_path, env, base_url = stack
+>       c_a, u_a = _register_and_login(base_url, env_path, env, credits=50)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_p1a_integration.py:702: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+base_url = 'https://127.0.0.1:8443'
+env_path = WindowsPath('<REPO_ROOT>/.env')
+env = {'APP_ENV': 'development', 'APP_ORIGIN': 'https://127.0.0.1:8443', 'EDGE_BIND_ADDRESS': '127.0.0.1', 'EDGE_HTTPS_PORT': '8443', ...}
+credits = 50, req_id = None
+
+    def _register_and_login(
+        base_url: str,
+        env_path: pathlib.Path,
+        env: dict[str, str],
+        credits: int | None = None,
+        req_id: str | None = None,
+    ) -> tuple[httpx.Client, dict[str, object]]:
+        email = f"it-{uuid.uuid4().hex[:12]}@fictional.invalid"
+        password = f"TestPass-{uuid.uuid4().hex[:16]}!"
+        client = _new_client(base_url, req_id=req_id)
+        reg = client.post(
+            "/api/auth/register",
+            json={"email": email, "password": password, "turnstile_token": None},
+        )
+>       assert reg.status_code == 201, reg.text
+E       AssertionError: {"detail":"Service temporarily unavailable"}
+E       assert 503 == 201
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+tests\test_p1a_integration.py:141: AssertionError
+============================== warnings summary ===============================
+tests/test_p1a_integration.py: 19 warnings
+  <REPO_ROOT>\.venv\Lib\site-packages\httpx\_config.py:51: DeprecationWarning: `verify=<str>` is deprecated. Use `verify=ssl.create_default_context(cafile=...)` or `verify=ssl.create_default_context(capath=...)` instead.
+    warnings.warn(message, DeprecationWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_p1a_integration.py::test_failures_db_error_capture_duplicate_delivery_and_redis_restart
+FAILED tests/test_p1a_integration.py::test_worker_kill_mid_job_and_reconciler_recovery
+FAILED tests/test_p1a_integration.py::test_direct_sql_rls_and_role_least_privilege
+============ 3 failed, 2 passed, 19 warnings in 151.69s (0:02:31) =============

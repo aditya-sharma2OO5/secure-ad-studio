@@ -1,0 +1,204 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- <REPO_ROOT>\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <REPO_ROOT>
+plugins: anyio-4.16.0
+collecting ... collected 5 items
+
+tests/test_p1a_integration.py::test_auth_csrf_rbac_isolation_and_storage PASSED [ 20%]
+tests/test_p1a_integration.py::test_admin_area_and_insufficient_credit_and_concurrency PASSED [ 40%]
+tests/test_p1a_integration.py::test_failures_db_error_capture_duplicate_delivery_and_redis_restart FAILED [ 60%]
+tests/test_p1a_integration.py::test_worker_kill_mid_job_and_reconciler_recovery PASSED [ 80%]
+tests/test_p1a_integration.py::test_direct_sql_rls_and_role_least_privilege PASSED [100%]
+
+================================== FAILURES ===================================
+_____ test_failures_db_error_capture_duplicate_delivery_and_redis_restart _____
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+>           yield
+
+.venv\Lib\site-packages\httpx\_transports\default.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\httpx\_transports\default.py:250: in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpcore\_sync\connection_pool.py:256: in handle_request
+    raise exc from None
+.venv\Lib\site-packages\httpcore\_sync\connection_pool.py:236: in handle_request
+    response = connection.handle_request(
+.venv\Lib\site-packages\httpcore\_sync\connection.py:103: in handle_request
+    return self._connection.handle_request(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpcore\_sync\http11.py:136: in handle_request
+    raise exc
+.venv\Lib\site-packages\httpcore\_sync\http11.py:106: in handle_request
+    ) = self._receive_response_headers(**kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpcore\_sync\http11.py:177: in _receive_response_headers
+    event = self._receive_event(timeout=timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpcore\_sync\http11.py:217: in _receive_event
+    data = self._network_stream.read(
+.venv\Lib\site-packages\httpcore\_backends\sync.py:126: in read
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Python\pythoncore-3.12-64\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+map = {<class 'TimeoutError'>: <class 'httpcore.ReadTimeout'>, <class 'OSError'>: <class 'httpcore.ReadError'>}
+
+    @contextlib.contextmanager
+    def map_exceptions(map: ExceptionMapping) -> typing.Iterator[None]:
+        try:
+            yield
+        except Exception as exc:  # noqa: PIE786
+            for from_exc, to_exc in map.items():
+                if isinstance(exc, from_exc):
+>                   raise to_exc(exc) from exc
+E                   httpcore.ReadTimeout: The read operation timed out
+
+.venv\Lib\site-packages\httpcore\_exceptions.py:14: ReadTimeout
+
+The above exception was the direct cause of the following exception:
+
+stack = (WindowsPath('<REPO_ROOT>/.env'), {'APP_ENV': 'development', 'APP_ORIGIN': 'https://127.0.0.1:8443', 'EDGE_BIND_ADDRESS': '127.0.0.1', 'EDGE_HTTPS_PORT': '8443', ...}, 'https://127.0.0.1:8443')
+
+    def test_failures_db_error_capture_duplicate_delivery_and_redis_restart(
+        stack: tuple[pathlib.Path, dict[str, str], str],
+    ) -> None:
+        env_path, env, base_url = stack
+        req_id = f"trace-{uuid.uuid4().hex[:16]}"
+        client, _user = _register_and_login(base_url, env_path, env, credits=100, req_id=req_id)
+        try:
+            me = client.get("/api/auth/me").json()
+            csrf = str(me["csrf_token"])
+            prod_id = _upload_sample_product(client, csrf, "Fault Test Product")
+    
+            # Non-retryable releases credits (INV-2, INV-3)
+            nr = client.post(
+                "/api/generate",
+                json={
+                    "product_id": prod_id,
+                    "prompt": "non retryable",
+                    "failure_injection": "non_retryable",
+                },
+                headers={"X-CSRF-Token": csrf, "Idempotency-Key": f"nr-{uuid.uuid4().hex}"},
+            )
+            assert nr.status_code == 202
+            nr_job = _wait_job_state(client, str(nr.json()["job_id"]), {"failed"}, timeout_s=60)
+            assert nr_job["state"] == "failed"
+    
+            # DB error during capture on attempt 1 -> retries cleanly and charges ONCE (J-11)
+            dbe = client.post(
+                "/api/generate",
+                json={
+                    "product_id": prod_id,
+                    "prompt": "db err",
+                    "failure_injection": "db_error_during_capture",
+                },
+                headers={"X-CSRF-Token": csrf, "Idempotency-Key": f"dbe-{uuid.uuid4().hex}"},
+            )
+            assert dbe.status_code == 202
+            dbe_id = str(dbe.json()["job_id"])
+            trace_req_id = dbe.headers["x-request-id"]
+            dbe_done = _wait_job_state(client, dbe_id, {"succeeded"}, timeout_s=240)
+            assert int(str(dbe_done["attempt"])) >= 2
+    
+            # Duplicate Celery delivery test (J-11): enqueue already-succeeded job again
+            dup_push = _compose(
+                env_path,
+                "exec",
+                "-T",
+                "worker",
+                "python",
+                "-c",
+                (
+                    "from app.worker_tasks import celery_app; "
+                    "from app.celery_app import TASK_PROCESS_JOB; "
+                    f"celery_app.send_task(TASK_PROCESS_JOB, args=['{dbe_id}', '{trace_req_id}'])"
+                ),
+            )
+            assert dup_push.returncode == 0, dup_push.stderr
+            time.sleep(3)
+    
+            # Redis outage durability (J-4, J-11): stop Redis, submit, verify outbox, restart
+            stop_r = _compose(env_path, "stop", "redis")
+            assert stop_r.returncode == 0, stop_r.stderr
+            try:
+                # Auth rate limiter fails closed (503) if Redis down; session auth uses Postgres.
+>               ro = client.post(
+                    "/api/generate",
+                    json={
+                        "product_id": prod_id,
+                        "prompt": "during redis outage",
+                        "failure_injection": "sleep_short_5s",
+                    },
+                    headers={"X-CSRF-Token": csrf, "Idempotency-Key": f"redis-{uuid.uuid4().hex}"},
+                )
+
+tests\test_p1a_integration.py:587: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\httpx\_client.py:1144: in post
+    return self.request(
+.venv\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:914: in send
+    response = self._send_handling_auth(
+.venv\Lib\site-packages\httpx\_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv\Lib\site-packages\httpx\_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_transports\default.py:249: in handle_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Python\pythoncore-3.12-64\Lib\contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+            yield
+        except Exception as exc:
+            mapped_exc = None
+    
+            for from_exc, to_exc in HTTPCORE_EXC_MAP.items():
+                if not isinstance(exc, from_exc):
+                    continue
+                # We want to map to the most specific exception we can find.
+                # Eg if `exc` is an `httpcore.ReadTimeout`, we want to map to
+                # `httpx.ReadTimeout`, not just `httpx.TimeoutException`.
+                if mapped_exc is None or issubclass(to_exc, mapped_exc):
+                    mapped_exc = to_exc
+    
+            if mapped_exc is None:  # pragma: no cover
+                raise
+    
+            message = str(exc)
+>           raise mapped_exc(message) from exc
+E           httpx.ReadTimeout: The read operation timed out
+
+.venv\Lib\site-packages\httpx\_transports\default.py:118: ReadTimeout
+============================== warnings summary ===============================
+tests/test_p1a_integration.py: 20 warnings
+  <REPO_ROOT>\.venv\Lib\site-packages\httpx\_config.py:51: DeprecationWarning: `verify=<str>` is deprecated. Use `verify=ssl.create_default_context(cafile=...)` or `verify=ssl.create_default_context(capath=...)` instead.
+    warnings.warn(message, DeprecationWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_p1a_integration.py::test_failures_db_error_capture_duplicate_delivery_and_redis_restart
+============ 1 failed, 4 passed, 20 warnings in 243.75s (0:04:03) =============
