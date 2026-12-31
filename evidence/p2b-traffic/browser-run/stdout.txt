@@ -1,0 +1,990 @@
+{
+  "measurement_label": "MEASURED_REAL_FRONTEND_BROWSER",
+  "window_since_utc": "2026-12-31T21:35:35Z",
+  "finished_utc": "2026-12-31T21:43:10.083252+00:00",
+  "running_edge_image": "sas-edge:f43b5108ac28",
+  "browser_image": "mcr.microsoft.com/playwright/python:v1.58.0-noble@sha256:678457c4c323b981d8b4befc57b95366bb1bb6aa30057b1269f6b171e8d9975a",
+  "edge_log_429_correlation": {
+    "window_total_429_edge": 0,
+    "window_total_429_application": 90,
+    "window_total_429_other": 0,
+    "matched_browser_429_count": 20,
+    "matched_browser_429_sources": {
+      "application": 20
+    },
+    "matched_browser_429_details": [
+      {
+        "path": "/api/products",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/jobs",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/credits",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/jobs",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/products",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/credits",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/credits",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/jobs",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/products",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/products",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/jobs",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/credits",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/credits",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/products",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/jobs",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/credits",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/products",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/jobs",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/products",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      },
+      {
+        "path": "/api/jobs",
+        "method": "GET",
+        "upstream_status": "429",
+        "source": "application"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "tab_count": 1,
+      "summaries": [
+        {
+          "scenario_id": "logged_out_page_load",
+          "duration_s": 5.65,
+          "total_requests": 4,
+          "api_requests": 1,
+          "api_read_requests": 1,
+          "requests_by_method_path": {
+            "GET /": 1,
+            "GET /api/auth/me": 1,
+            "GET /assets/index-BSgKme4X.js": 1,
+            "GET /assets/index-FbzdVLYe.css": 1
+          },
+          "status_counts": {
+            "200": 3,
+            "401": 1
+          },
+          "peak_1s_all": 4,
+          "peak_1s_api": 1,
+          "peak_1s_api_reads": 1,
+          "peak_60s_all": 4,
+          "peak_60s_api": 1,
+          "peak_60s_api_reads": 1,
+          "peak_1s_by_endpoint": {
+            "GET /": 1,
+            "GET /api/auth/me": 1,
+            "GET /assets/index-BSgKme4X.js": 1,
+            "GET /assets/index-FbzdVLYe.css": 1
+          },
+          "peak_60s_by_endpoint": {
+            "GET /": 1,
+            "GET /api/auth/me": 1,
+            "GET /assets/index-BSgKme4X.js": 1,
+            "GET /assets/index-FbzdVLYe.css": 1
+          },
+          "http_429_count": 0,
+          "http_429_by_source_http": {},
+          "http_429_events": []
+        },
+        {
+          "scenario_id": "login_and_initial_load",
+          "duration_s": 5.1,
+          "total_requests": 8,
+          "api_requests": 8,
+          "api_read_requests": 7,
+          "requests_by_method_path": {
+            "GET /api/auth/me": 1,
+            "GET /api/credits": 2,
+            "GET /api/jobs": 2,
+            "GET /api/products": 2,
+            "POST /api/auth/login": 1
+          },
+          "status_counts": {
+            "200": 8
+          },
+          "peak_1s_all": 8,
+          "peak_1s_api": 8,
+          "peak_1s_api_reads": 7,
+          "peak_60s_all": 8,
+          "peak_60s_api": 8,
+          "peak_60s_api_reads": 7,
+          "peak_1s_by_endpoint": {
+            "GET /api/auth/me": 1,
+            "GET /api/credits": 2,
+            "GET /api/jobs": 2,
+            "GET /api/products": 2,
+            "POST /api/auth/login": 1
+          },
+          "peak_60s_by_endpoint": {
+            "GET /api/auth/me": 1,
+            "GET /api/credits": 2,
+            "GET /api/jobs": 2,
+            "GET /api/products": 2,
+            "POST /api/auth/login": 1
+          },
+          "http_429_count": 0,
+          "http_429_by_source_http": {},
+          "http_429_events": []
+        },
+        {
+          "scenario_id": "authenticated_reload_1t",
+          "duration_s": 5.64,
+          "total_requests": 11,
+          "api_requests": 8,
+          "api_read_requests": 8,
+          "requests_by_method_path": {
+            "GET /": 1,
+            "GET /api/auth/me": 2,
+            "GET /api/credits": 2,
+            "GET /api/jobs": 2,
+            "GET /api/products": 2,
+            "GET /assets/index-BSgKme4X.js": 1,
+            "GET /assets/index-FbzdVLYe.css": 1
+          },
+          "status_counts": {
+            "200": 9,
+            "304": 2
+          },
+          "peak_1s_all": 11,
+          "peak_1s_api": 8,
+          "peak_1s_api_reads": 8,
+          "peak_60s_all": 11,
+          "peak_60s_api": 8,
+          "peak_60s_api_reads": 8,
+          "peak_1s_by_endpoint": {
+            "GET /": 1,
+            "GET /api/auth/me": 2,
+            "GET /api/credits": 2,
+            "GET /api/jobs": 2,
+            "GET /api/products": 2,
+            "GET /assets/index-BSgKme4X.js": 1,
+            "GET /assets/index-FbzdVLYe.css": 1
+          },
+          "peak_60s_by_endpoint": {
+            "GET /": 1,
+            "GET /api/auth/me": 2,
+            "GET /api/credits": 2,
+            "GET /api/jobs": 2,
+            "GET /api/products": 2,
+            "GET /assets/index-BSgKme4X.js": 1,
+            "GET /assets/index-FbzdVLYe.css": 1
+          },
+          "http_429_count": 0,
+          "http_429_by_source_http": {},
+          "http_429_events": []
+        },
+        {
+          "scenario_id": "idle_65s_1t",
+          "duration_s": 65.0,
+          "total_requests": 0,
+          "api_requests": 0,
+          "api_read_requests": 0,
+          "requests_by_method_path": {},
+          "status_counts": {},
+          "peak_1s_all": 0,
+          "peak_1s_api": 0,
+          "peak_1s_api_reads": 0,
+          "peak_60s_all": 0,
+          "peak_60s_api": 0,
+          "peak_60s_api_reads": 0,
+          "peak_1s_by_endpoint": {},
+          "peak_60s_by_endpoint": {},
+          "http_429_count": 0,
+          "http_429_by_source_http": {},
+          "http_429_events": [],
+          "tab_count": 1
+        },
+        {
+          "scenario_id": "job_submit_to_terminal_1t",
+          "duration_s": 57.55,
+          "total_requests": 55,
+          "api_requests": 55,
+          "api_read_requests": 54,
+          "requests_by_method_path": {
+            "GET /api/credits": 18,
+            "GET /api/jobs": 18,
+            "GET /api/products": 18,
+            "POST /api/generate": 1
+          },
+          "status_counts": {
+            "200": 54,
+            "202": 1
+          },
+          "peak_1s_all": 4,
+          "peak_1s_api": 4,
+          "peak_1s_api_reads": 3,
+          "peak_60s_all": 55,
+          "peak_60s_api": 55,
+          "peak_60s_api_reads": 54,
+          "peak_1s_by_endpoint": {
+            "GET /api/credits": 1,
+            "GET /api/jobs": 1,
+            "GET /api/products": 1,
+            "POST /api/generate": 1
+          },
+          "peak_60s_by_endpoint": {
+            "GET /api/credits": 18,
+            "GET /api/jobs": 18,
+            "GET /api/products": 18,
+            "POST /api/generate": 1
+          },
+          "http_429_count": 0,
+          "http_429_by_source_http": {},
+          "http_429_events": [],
+          "tab_count": 1,
+          "terminal_reached": true,
+          "terminal_state": "succeeded",
+          "api_requests_in_5s_after_terminal": 0,
+          "ui_alerts_observed_on_429": [],
+          "final_ui_banners_by_tab": [
+            {
+              "alert_text": null,
+              "notice_text": "Job 1c3e9da9-ddc5-4f7b-bde2-b6ade643b61a queued (10 credits reserved; SIMULATED generator).",
+              "job_badges": [
+                "succeeded"
+              ]
+            }
+          ]
+        }
+      ],
+      "ui_observations": {
+        "tab_count": 1,
+        "seen_429_ui_count": 0,
+        "console_errors_count": 0,
+        "console_errors_sample": [],
+        "page_errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "tab_count": 2,
+      "summaries": [
+        {
+          "scenario_id": "idle_65s_2t",
+          "duration_s": 65.0,
+          "total_requests": 0,
+          "api_requests": 0,
+          "api_read_requests": 0,
+          "requests_by_method_path": {},
+          "status_counts": {},
+          "peak_1s_all": 0,
+          "peak_1s_api": 0,
+          "peak_1s_api_reads": 0,
+          "peak_60s_all": 0,
+          "peak_60s_api": 0,
+          "peak_60s_api_reads": 0,
+          "peak_1s_by_endpoint": {},
+          "peak_60s_by_endpoint": {},
+          "http_429_count": 0,
+          "http_429_by_source_http": {},
+          "http_429_events": [],
+          "tab_count": 2
+        },
+        {
+          "scenario_id": "job_submit_to_terminal_2t",
+          "duration_s": 72.63,
+          "total_requests": 139,
+          "api_requests": 139,
+          "api_read_requests": 138,
+          "requests_by_method_path": {
+            "GET /api/credits": 46,
+            "GET /api/jobs": 46,
+            "GET /api/products": 46,
+            "POST /api/generate": 1
+          },
+          "status_counts": {
+            "200": 138,
+            "202": 1
+          },
+          "peak_1s_all": 7,
+          "peak_1s_api": 7,
+          "peak_1s_api_reads": 6,
+          "peak_60s_all": 121,
+          "peak_60s_api": 121,
+          "peak_60s_api_reads": 120,
+          "peak_1s_by_endpoint": {
+            "GET /api/credits": 2,
+            "GET /api/jobs": 2,
+            "GET /api/products": 2,
+            "POST /api/generate": 1
+          },
+          "peak_60s_by_endpoint": {
+            "GET /api/credits": 40,
+            "GET /api/jobs": 40,
+            "GET /api/products": 40,
+            "POST /api/generate": 1
+          },
+          "http_429_count": 0,
+          "http_429_by_source_http": {},
+          "http_429_events": [],
+          "tab_count": 2,
+          "terminal_reached": true,
+          "terminal_state": "succeeded",
+          "api_requests_in_5s_after_terminal": 0,
+          "ui_alerts_observed_on_429": [],
+          "final_ui_banners_by_tab": [
+            {
+              "alert_text": null,
+              "notice_text": "Job 2579c908-aae9-4e00-832f-5910e96f08c6 queued (10 credits reserved; SIMULATED generator).",
+              "job_badges": [
+                "succeeded"
+              ]
+            },
+            {
+              "alert_text": null,
+              "notice_text": null,
+              "job_badges": [
+                "succeeded"
+              ]
+            }
+          ]
+        }
+      ],
+      "ui_observations": {
+        "tab_count": 2,
+        "seen_429_ui_count": 0,
+        "console_errors_count": 0,
+        "console_errors_sample": [],
+        "page_errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "tab_count": 3,
+      "summaries": [
+        {
+          "scenario_id": "idle_65s_3t",
+          "duration_s": 65.0,
+          "total_requests": 0,
+          "api_requests": 0,
+          "api_read_requests": 0,
+          "requests_by_method_path": {},
+          "status_counts": {},
+          "peak_1s_all": 0,
+          "peak_1s_api": 0,
+          "peak_1s_api_reads": 0,
+          "peak_60s_all": 0,
+          "peak_60s_api": 0,
+          "peak_60s_api_reads": 0,
+          "peak_1s_by_endpoint": {},
+          "peak_60s_by_endpoint": {},
+          "http_429_count": 0,
+          "http_429_by_source_http": {},
+          "http_429_events": [],
+          "tab_count": 3
+        },
+        {
+          "scenario_id": "job_submit_to_terminal_3t",
+          "duration_s": 84.09,
+          "total_requests": 244,
+          "api_requests": 244,
+          "api_read_requests": 243,
+          "requests_by_method_path": {
+            "GET /api/credits": 81,
+            "GET /api/jobs": 81,
+            "GET /api/products": 81,
+            "POST /api/generate": 1
+          },
+          "status_counts": {
+            "200": 153,
+            "202": 1,
+            "429": 90
+          },
+          "peak_1s_all": 10,
+          "peak_1s_api": 10,
+          "peak_1s_api_reads": 9,
+          "peak_60s_all": 181,
+          "peak_60s_api": 181,
+          "peak_60s_api_reads": 180,
+          "peak_1s_by_endpoint": {
+            "GET /api/credits": 3,
+            "GET /api/jobs": 3,
+            "GET /api/products": 3,
+            "POST /api/generate": 1
+          },
+          "peak_60s_by_endpoint": {
+            "GET /api/credits": 60,
+            "GET /api/jobs": 60,
+            "GET /api/products": 60,
+            "POST /api/generate": 1
+          },
+          "http_429_count": 90,
+          "http_429_by_source_http": {
+            "application": 90
+          },
+          "http_429_events": [
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 1,
+              "ts_mono": 3975.1013,
+              "ts_req_mono": 3975.071,
+              "ts_wall": 1798753352.528,
+              "method": "GET",
+              "path": "/api/products",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "1e1b1d73e972355630642575a8a3a359",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 1,
+              "ts_mono": 3975.1055,
+              "ts_req_mono": 3975.0713,
+              "ts_wall": 1798753352.533,
+              "method": "GET",
+              "path": "/api/jobs",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "4caf49abf66111ff5e5e56ea5bc59d56",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 1,
+              "ts_mono": 3975.1076,
+              "ts_req_mono": 3975.0715,
+              "ts_wall": 1798753352.535,
+              "method": "GET",
+              "path": "/api/credits",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "4523e0e77b51251ef93f638524c4d8a2",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 2,
+              "ts_mono": 3975.1368,
+              "ts_req_mono": 3975.1133,
+              "ts_wall": 1798753352.564,
+              "method": "GET",
+              "path": "/api/jobs",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "c96d902f0d994fd8b4324fc251716bbe",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 2,
+              "ts_mono": 3975.1399,
+              "ts_req_mono": 3975.1131,
+              "ts_wall": 1798753352.567,
+              "method": "GET",
+              "path": "/api/products",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "52367b11d108993cf9cc6f5f7995f703",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 2,
+              "ts_mono": 3975.1428,
+              "ts_req_mono": 3975.1134,
+              "ts_wall": 1798753352.57,
+              "method": "GET",
+              "path": "/api/credits",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "192e0d0cfa1e327df5f9b56d75d0a9a4",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 3,
+              "ts_mono": 3975.1659,
+              "ts_req_mono": 3975.1398,
+              "ts_wall": 1798753352.593,
+              "method": "GET",
+              "path": "/api/credits",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "ba5b17f365df52b88af9494045d4e0df",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 3,
+              "ts_mono": 3975.1693,
+              "ts_req_mono": 3975.1397,
+              "ts_wall": 1798753352.596,
+              "method": "GET",
+              "path": "/api/jobs",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "78ce0835b00066666a3cebc62e609bb3",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 3,
+              "ts_mono": 3975.1723,
+              "ts_req_mono": 3975.1395,
+              "ts_wall": 1798753352.6,
+              "method": "GET",
+              "path": "/api/products",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "4e162694ebe56fa8397bc3e3319dbbff",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 1,
+              "ts_mono": 3978.0966,
+              "ts_req_mono": 3978.0714,
+              "ts_wall": 1798753355.524,
+              "method": "GET",
+              "path": "/api/products",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "fe73022e2e346fa6be863ab8b6d5907d",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 1,
+              "ts_mono": 3978.0991,
+              "ts_req_mono": 3978.0716,
+              "ts_wall": 1798753355.526,
+              "method": "GET",
+              "path": "/api/jobs",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "78cb4738c7a18d5a6d36d60824e45fd1",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 1,
+              "ts_mono": 3978.1019,
+              "ts_req_mono": 3978.0717,
+              "ts_wall": 1798753355.529,
+              "method": "GET",
+              "path": "/api/credits",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "90815c7729bf1632870fd51fd9672a80",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 2,
+              "ts_mono": 3978.1345,
+              "ts_req_mono": 3978.1134,
+              "ts_wall": 1798753355.562,
+              "method": "GET",
+              "path": "/api/credits",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "68f4d57094d91237a2771e823f89f9af",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 2,
+              "ts_mono": 3978.139,
+              "ts_req_mono": 3978.113,
+              "ts_wall": 1798753355.566,
+              "method": "GET",
+              "path": "/api/products",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "e8dc6e49a2835ad2f9419dd61111de74",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 2,
+              "ts_mono": 3978.1414,
+              "ts_req_mono": 3978.1132,
+              "ts_wall": 1798753355.569,
+              "method": "GET",
+              "path": "/api/jobs",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "599518b884db120d07497e981142981a",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 3,
+              "ts_mono": 3978.1608,
+              "ts_req_mono": 3978.1412,
+              "ts_wall": 1798753355.588,
+              "method": "GET",
+              "path": "/api/credits",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "0d3bf1da2fb457da74a923cabf619e34",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 3,
+              "ts_mono": 3978.1638,
+              "ts_req_mono": 3978.141,
+              "ts_wall": 1798753355.591,
+              "method": "GET",
+              "path": "/api/products",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "c13029f9bea5669a3c0489df45a6fbb1",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 3,
+              "ts_mono": 3978.1664,
+              "ts_req_mono": 3978.1411,
+              "ts_wall": 1798753355.594,
+              "method": "GET",
+              "path": "/api/jobs",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "ae346b89c582236d6efd7a75f401c437",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 1,
+              "ts_mono": 3981.0969,
+              "ts_req_mono": 3981.071,
+              "ts_wall": 1798753358.524,
+              "method": "GET",
+              "path": "/api/products",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "477da24b04483e6afa1e52c8c0f1fdbc",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            },
+            {
+              "scenario": "job_submit_to_terminal_3t",
+              "tab": 1,
+              "ts_mono": 3981.1,
+              "ts_req_mono": 3981.0711,
+              "ts_wall": 1798753358.527,
+              "method": "GET",
+              "path": "/api/jobs",
+              "status": 429,
+              "content_type": "application/json",
+              "retry_after": "60",
+              "request_id": "190c4357af9ee9b9094826aa91c81602",
+              "source_from_http": "application",
+              "body_excerpt": "{\"detail\":\"Too many requests\"}"
+            }
+          ],
+          "tab_count": 3,
+          "terminal_reached": true,
+          "terminal_state": "succeeded",
+          "api_requests_in_5s_after_terminal": 0,
+          "ui_alerts_observed_on_429": [
+            {
+              "tab": 1,
+              "elapsed_s": 49.56,
+              "alert_text": "Too many requests",
+              "notice_text": "Job 49f1d08c-3f48-4309-9ac3-6561eacb15d2 queued (10 credits reserved; SIMULATED generator).",
+              "job_badges": [
+                "running"
+              ]
+            },
+            {
+              "tab": 2,
+              "elapsed_s": 49.63,
+              "alert_text": "Too many requests",
+              "notice_text": null,
+              "job_badges": [
+                "running"
+              ]
+            },
+            {
+              "tab": 3,
+              "elapsed_s": 49.68,
+              "alert_text": "Too many requests",
+              "notice_text": null,
+              "job_badges": [
+                "running"
+              ]
+            },
+            {
+              "tab": 1,
+              "elapsed_s": 52.75,
+              "alert_text": "Too many requests",
+              "notice_text": "Job 49f1d08c-3f48-4309-9ac3-6561eacb15d2 queued (10 credits reserved; SIMULATED generator).",
+              "job_badges": [
+                "running"
+              ]
+            },
+            {
+              "tab": 2,
+              "elapsed_s": 52.75,
+              "alert_text": "Too many requests",
+              "notice_text": null,
+              "job_badges": [
+                "running"
+              ]
+            },
+            {
+              "tab": 3,
+              "elapsed_s": 52.75,
+              "alert_text": "Too many requests",
+              "notice_text": null,
+              "job_badges": [
+                "running"
+              ]
+            },
+            {
+              "tab": 1,
+              "elapsed_s": 55.78,
+              "alert_text": "Too many requests",
+              "notice_text": "Job 49f1d08c-3f48-4309-9ac3-6561eacb15d2 queued (10 credits reserved; SIMULATED generator).",
+              "job_badges": [
+                "running"
+              ]
+            },
+            {
+              "tab": 2,
+              "elapsed_s": 55.78,
+              "alert_text": "Too many requests",
+              "notice_text": null,
+              "job_badges": [
+                "running"
+              ]
+            },
+            {
+              "tab": 3,
+              "elapsed_s": 55.78,
+              "alert_text": "Too many requests",
+              "notice_text": null,
+              "job_badges": [
+                "running"
+              ]
+            },
+            {
+              "tab": 1,
+              "elapsed_s": 58.81,
+              "alert_text": "Too many requests",
+              "notice_text": "Job 49f1d08c-3f48-4309-9ac3-6561eacb15d2 queued (10 credits reserved; SIMULATED generator).",
+              "job_badges": [
+                "running"
+              ]
+            }
+          ],
+          "final_ui_banners_by_tab": [
+            {
+              "alert_text": "Too many requests",
+              "notice_text": "Job 49f1d08c-3f48-4309-9ac3-6561eacb15d2 queued (10 credits reserved; SIMULATED generator).",
+              "job_badges": [
+                "succeeded"
+              ]
+            },
+            {
+              "alert_text": "Too many requests",
+              "notice_text": null,
+              "job_badges": [
+                "succeeded"
+              ]
+            },
+            {
+              "alert_text": "Too many requests",
+              "notice_text": null,
+              "job_badges": [
+                "succeeded"
+              ]
+            }
+          ]
+        }
+      ],
+      "ui_observations": {
+        "tab_count": 3,
+        "seen_429_ui_count": 36,
+        "console_errors_count": 90,
+        "console_errors_sample": [
+          {
+            "scenario": "job_submit_to_terminal_3t",
+            "tab": "1",
+            "text": "Failed to load resource: the server responded with a status of 429 ()"
+          },
+          {
+            "scenario": "job_submit_to_terminal_3t",
+            "tab": "1",
+            "text": "Failed to load resource: the server responded with a status of 429 ()"
+          },
+          {
+            "scenario": "job_submit_to_terminal_3t",
+            "tab": "1",
+            "text": "Failed to load resource: the server responded with a status of 429 ()"
+          },
+          {
+            "scenario": "job_submit_to_terminal_3t",
+            "tab": "2",
+            "text": "Failed to load resource: the server responded with a status of 429 ()"
+          },
+          {
+            "scenario": "job_submit_to_terminal_3t",
+            "tab": "2",
+            "text": "Failed to load resource: the server responded with a status of 429 ()"
+          },
+          {
+            "scenario": "job_submit_to_terminal_3t",
+            "tab": "2",
+            "text": "Failed to load resource: the server responded with a status of 429 ()"
+          },
+          {
+            "scenario": "job_submit_to_terminal_3t",
+            "tab": "3",
+            "text": "Failed to load resource: the server responded with a status of 429 ()"
+          },
+          {
+            "scenario": "job_submit_to_terminal_3t",
+            "tab": "3",
+            "text": "Failed to load resource: the server responded with a status of 429 ()"
+          },
+          {
+            "scenario": "job_submit_to_terminal_3t",
+            "tab": "3",
+            "text": "Failed to load resource: the server responded with a status of 429 ()"
+          },
+          {
+            "scenario": "job_submit_to_terminal_3t",
+            "tab": "1",
+            "text": "Failed to load resource: the server responded with a status of 429 ()"
+          }
+        ],
+        "page_errors": [],
+        "warnings": []
+      }
+    }
+  ]
+}

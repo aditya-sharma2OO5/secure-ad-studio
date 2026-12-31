@@ -1,0 +1,177 @@
+{
+  "image": "sas-edge:f43b5108ac28 (nginx/1.30.8, ModSecurity-nginx v1.0.4, OWASP CRS v4.25.2 PL1)",
+  "crs_rule_phases_verified_in_container": {
+    "911100": "phase:1",
+    "920350": "phase:1",
+    "930130": "phase:1",
+    "941100": "phase:2",
+    "942100": "phase:2",
+    "949110": "phase:2 (Inbound Anomaly Score Exceeded blocking rule)"
+  },
+  "m6_edge_log_429_audit": {
+    "tx_count_total_in_raw_log": 605,
+    "tx_429_in_m6_window": 100,
+    "rules_429_in_m6_window": {
+      "920350": 100
+    },
+    "tx_429_with_non_920350_entire_log": 0,
+    "non_429_rules_in_m6_window": {
+      "200:920350": 13,
+      "201:920350": 1,
+      "400:200002": 1,
+      "400:920350": 4,
+      "401:920350": 8,
+      "403:911100": 2,
+      "403:920350": 15,
+      "403:941100": 2,
+      "403:941110": 1,
+      "403:941120": 1,
+      "403:941160": 2,
+      "403:941390": 2,
+      "403:942100": 2,
+      "403:942190": 1,
+      "403:949110": 7,
+      "404:920350": 5,
+      "404:930130": 2,
+      "415:920350": 6,
+      "422:920350": 5
+    }
+  },
+  "empirical_probe_api_auth_zone": {
+    "part_a_clean_16_status_counts": {
+      "401": 13,
+      "429": 3
+    },
+    "part_a_clean_edge_429": 3,
+    "part_a_clean_app_429": 0,
+    "part_b_xss_16_status_counts": {
+      "403": 16
+    },
+    "part_b_xss_elapsed_total_ms": 234.0,
+    "part_b_modsec_rule_counts_by_http_code": {
+      "401": {
+        "920350": 13
+      },
+      "429": {
+        "920350": 3
+      },
+      "403": {
+        "920350": 16,
+        "941100": 16,
+        "941110": 16,
+        "941160": 16,
+        "941390": 16,
+        "949110": 16
+      }
+    },
+    "part_c_exhausted_bucket_steps": [
+      {
+        "kind": "drain_clean",
+        "seq": 1,
+        "status": 401
+      },
+      {
+        "kind": "drain_clean",
+        "seq": 2,
+        "status": 401
+      },
+      {
+        "kind": "drain_clean",
+        "seq": 3,
+        "status": 401
+      },
+      {
+        "kind": "drain_clean",
+        "seq": 4,
+        "status": 401
+      },
+      {
+        "kind": "drain_clean",
+        "seq": 5,
+        "status": 401
+      },
+      {
+        "kind": "drain_clean",
+        "seq": 6,
+        "status": 401
+      },
+      {
+        "kind": "drain_clean",
+        "seq": 7,
+        "status": 401
+      },
+      {
+        "kind": "drain_clean",
+        "seq": 8,
+        "status": 429
+      },
+      {
+        "kind": "drain_clean",
+        "seq": 9,
+        "status": 429
+      },
+      {
+        "kind": "xss_json_body_while_exhausted",
+        "status": 403
+      },
+      {
+        "kind": "xss_query_string_while_exhausted",
+        "status": 403
+      },
+      {
+        "kind": "clean_confirm_still_exhausted",
+        "status": 429
+      }
+    ],
+    "part_c_non_401_modsec_audit": [
+      {
+        "http_code": 429,
+        "has_qs": false,
+        "rule_ids": [
+          "920350"
+        ]
+      },
+      {
+        "http_code": 429,
+        "has_qs": false,
+        "rule_ids": [
+          "920350"
+        ]
+      },
+      {
+        "http_code": 403,
+        "has_qs": false,
+        "rule_ids": [
+          "920350",
+          "941100",
+          "941110",
+          "941160",
+          "941390",
+          "949110"
+        ]
+      },
+      {
+        "http_code": 403,
+        "has_qs": true,
+        "rule_ids": [
+          "920350",
+          "941100",
+          "941110",
+          "941160",
+          "941390",
+          "949110"
+        ]
+      },
+      {
+        "http_code": 429,
+        "has_qs": false,
+        "rule_ids": [
+          "920350"
+        ]
+      }
+    ]
+  },
+  "conclusion": "On sas-edge:f43b5108ac28 (nginx/1.30.8 + ModSecurity-nginx v1.0.4), CRS phase-2 request-body/query rules (941100, 941110, 941160, 941390, 949110) DO execute BEFORE Nginx limit_req returns 429: on an already-exhausted api_auth_zone bucket (429 -> 429), both an XSS JSON body and an XSS query string returned 403 with phase-2 rules firing, and a subsequent clean POST immediately returned 429. Note: tested on api_auth_zone (POST /api/auth/login); both api_auth_zone and api_data_zone inherit global 'modsecurity on;' and Nginx module phase order is process-wide. Outbound response-phase CRS rules (phases 3-4) and upstream behavior were NOT evaluated on the 97 M-6 requests stopped at 429 because no upstream response was generated.",
+  "dos_note": "Because ModSecurity phase 2 executes before limit_req rejects with 429, flooding an edge-rate-limited endpoint with large JSON/XSS payloads still incurs ModSecurity phase-2 inspection CPU even when limit_req is already exhausted.",
+  "crs_rules_excerpt_lines_verified": 41
+}

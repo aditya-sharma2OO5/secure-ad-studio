@@ -1,0 +1,18 @@
+{
+  "command": [
+    ".\\.venv\\Scripts\\python.exe",
+    "scripts/p2b_traffic_measure.py"
+  ],
+  "cwd": ".",
+  "git_commit": "fdd44427b4d9bc685d184317a4e848ed089d5887",
+  "started_utc": "2026-12-31T21:35:28.531275+00:00",
+  "finished_utc": "2026-12-31T21:43:10.113261+00:00",
+  "timeout_seconds": 960,
+  "timed_out": false,
+  "exit_code": 0,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

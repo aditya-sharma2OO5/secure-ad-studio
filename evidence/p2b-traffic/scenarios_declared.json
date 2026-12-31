@@ -1,0 +1,72 @@
+{
+  "declared_before_execution": true,
+  "declared_utc": "2026-12-31T21:33:53.576967+00:00",
+  "note": "Exact declaration timestamp recorded at file creation; scenarios declared before running browser measurement or CRS phase probe.",
+  "environment": {
+    "target": "live local Docker Compose stack at sas-edge/sas-backend/sas-frontend:f43b5108ac28",
+    "browser": "mcr.microsoft.com/playwright/python:v1.58.0-noble@sha256:678457c4c323b981d8b4befc57b95366bb1bb6aa30057b1269f6b171e8d9975a (Chromium headless)",
+    "generator": "real simulator (J-10 deterministic 30-90s from job_id; NO failure_injection)",
+    "users": "3 distinct fresh FICTIONAL users (one per tab-count group: 1_tab, 2_tabs, 3_tabs), 50 credits each, 1 pre-uploaded PNG product each, 0 prior jobs",
+    "rate_limit_exemptions": "none"
+  },
+  "metrics_recorded_per_scenario": [
+    "total_requests",
+    "requests_by_method_path",
+    "peak_1s_sliding_window (all, api_all, api_reads)",
+    "peak_60s_sliding_window (all, api_all, api_reads)",
+    "status_code_counts",
+    "http_429_by_source (edge vs application, verified via response body/headers AND edge access log upstream_status)",
+    "ui_alert_text_and_behavior_on_429"
+  ],
+  "scenarios": [
+    {
+      "id": "logged_out_page_load",
+      "tab_count": 1,
+      "description": "Unauthenticated navigation to /; wait for networkidle plus 5s settle."
+    },
+    {
+      "id": "login_and_initial_load",
+      "tab_count": 1,
+      "description": "Sign in through the real frontend login form as FICTIONAL user; wait for networkidle plus 5s settle."
+    },
+    {
+      "id": "authenticated_reload_1t",
+      "tab_count": 1,
+      "description": "Reload / while already authenticated with 1 product and 0 active jobs; wait for networkidle plus 5s settle."
+    },
+    {
+      "id": "idle_65s_1t",
+      "tab_count": 1,
+      "description": "1 authenticated tab completely idle for 65s with 0 active jobs."
+    },
+    {
+      "id": "job_submit_to_terminal_1t",
+      "tab_count": 1,
+      "description": "Submit 1 job through the real frontend Generate form; observe until terminal state plus 5s settle (max 180s)."
+    },
+    {
+      "id": "idle_65s_2t",
+      "tab_count": 2,
+      "description": "2 authenticated tabs (separate FICTIONAL user) completely idle for 65s with 0 active jobs."
+    },
+    {
+      "id": "job_submit_to_terminal_2t",
+      "tab_count": 2,
+      "description": "Tab 1 submits 1 job via real Generate form; Tab 2 clicks Refresh once immediately so both tabs see the active job and poll concurrently; observe until terminal state plus 5s settle (max 180s)."
+    },
+    {
+      "id": "idle_65s_3t",
+      "tab_count": 3,
+      "description": "3 authenticated tabs (separate FICTIONAL user) completely idle for 65s with 0 active jobs."
+    },
+    {
+      "id": "job_submit_to_terminal_3t",
+      "tab_count": 3,
+      "description": "Tab 1 submits 1 job via real Generate form; Tabs 2 and 3 click Refresh once immediately so all 3 tabs see the active job and poll concurrently; observe until terminal state plus 5s settle (max 180s)."
+    }
+  ],
+  "crs_phase_probe": {
+    "id": "crs_phase2_vs_limit_req_429",
+    "description": "Send 1 control + 13 back-to-back POST /api/auth/login requests with a benign XSS payload in the JSON password field for a fictional nonexistent email against api_auth_zone (2r/s, burst=10). Compare status codes and ModSecurity audit rule IDs for non-429 vs 429 responses to verify whether phase-2 CRS rules evaluate requests rejected by limit_req."
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "generated_from": [
+    "infra/edge/nginx.conf",
+    "backend/app/main.py",
+    "backend/app/config.py",
+    ".env.example"
+  ],
+  "note": "Exact file and line references for every edge location and FastAPI route as of commit fdd4442 (edge/api/frontend images f43b5108ac28).",
+  "edge_global": {
+    "limit_req_status": "infra/edge/nginx.conf:25 (429)",
+    "limit_conn_status": "infra/edge/nginx.conf:26 (429)",
+    "conn_per_ip_zone": "infra/edge/nginx.conf:27 ($binary_remote_addr, 10m)",
+    "conn_per_ip_server_limit": "infra/edge/nginx.conf:67 (limit_conn conn_per_ip 30)"
+  },
+  "edge_zones": [
+    {
+      "zone": "spa_zone",
+      "definition": "infra/edge/nginx.conf:28 (10r/s)",
+      "applied_at": "infra/edge/nginx.conf:190-191 (location /, burst=20 nodelay)"
+    },
+    {
+      "zone": "api_health_zone",
+      "definition": "infra/edge/nginx.conf:29 (10r/s)",
+      "applied_at": "infra/edge/nginx.conf:101-102 (location ^~ /api/health/, burst=20 nodelay)"
+    },
+    {
+      "zone": "api_auth_zone",
+      "definition": "infra/edge/nginx.conf:30 (2r/s)",
+      "applied_at": "infra/edge/nginx.conf:118-119 (location ~ ^/api/auth/(?:login|register)$, burst=10 nodelay)"
+    },
+    {
+      "zone": "api_data_zone",
+      "definition": "infra/edge/nginx.conf:31 (10r/s)",
+      "applied_at": "infra/edge/nginx.conf:137-138 (location /api/, burst=20 nodelay)"
+    },
+    {
+      "zone": "storage_zone",
+      "definition": "infra/edge/nginx.conf:32 (5r/s)",
+      "applied_at": "infra/edge/nginx.conf:160-161 (location /storage-signed/, burst=10 nodelay)"
+    }
+  ],
+  "edge_non_limit_req_locations": [
+    "infra/edge/nginx.conf:80 (location = /edge-health, conn_per_ip only, 200)",
+    "infra/edge/nginx.conf:88 (location = /metrics, conn_per_ip only, 404)",
+    "infra/edge/nginx.conf:93 (dotfiles regex, conn_per_ip only, 404)",
+    "infra/edge/nginx.conf:96 (map/bak/old/swp/sql/ini/env regex, conn_per_ip only, 404)",
+    "infra/edge/nginx.conf:156 (location = /storage-signed/, conn_per_ip only, 403)",
+    "infra/edge/nginx.conf:169 (nested bucket-root regex inside /storage-signed/, 403)"
+  ],
+  "fastapi_routes": [
+    {"method": "GET", "path": "/metrics", "route_line": "backend/app/main.py:205", "edge_zone": "blocked (404 at nginx.conf:88)", "app_limiter": "none"},
+    {"method": "GET", "path": "/api/health/live", "route_line": "backend/app/main.py:210", "edge_zone": "api_health_zone (nginx.conf:101-102)", "app_limiter": "none"},
+    {"method": "GET", "path": "/api/health/ready", "route_line": "backend/app/main.py:214", "edge_zone": "api_health_zone (nginx.conf:101-102)", "app_limiter": "none"},
+    {"method": "POST", "path": "/api/auth/register", "route_line": "backend/app/main.py:314", "edge_zone": "api_auth_zone (nginx.conf:118-119)", "app_limiter": "_enforce_auth_rate_limit at backend/app/main.py:324 (def :247; LOGIN_RATE_LIMIT_PER_WINDOW=20/60s per IP and per email, fail-closed 503)"},
+    {"method": "POST", "path": "/api/auth/login", "route_line": "backend/app/main.py:353", "edge_zone": "api_auth_zone (nginx.conf:118-119)", "app_limiter": "_enforce_auth_rate_limit at backend/app/main.py:362 (def :247; LOGIN_RATE_LIMIT_PER_WINDOW=20/60s per IP and per email, fail-closed 503)"},
+    {"method": "POST", "path": "/api/auth/logout", "route_line": "backend/app/main.py:449", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "none (CSRF + session required; gap noted)"},
+    {"method": "GET", "path": "/api/auth/me", "route_line": "backend/app/main.py:481", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('read') at backend/app/main.py:486 (def :275; USER_READ_RATE_LIMIT_PER_WINDOW=90/60s, fail-closed 503)"},
+    {"method": "POST", "path": "/api/products", "route_line": "backend/app/main.py:496", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('write') at backend/app/main.py:503 (def :275; USER_WRITE_RATE_LIMIT_PER_WINDOW=20/60s, fail-closed 503)"},
+    {"method": "GET", "path": "/api/products", "route_line": "backend/app/main.py:575", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('read') at backend/app/main.py:581 (def :275; USER_READ_RATE_LIMIT_PER_WINDOW=90/60s, fail-closed 503)"},
+    {"method": "POST", "path": "/api/generate", "route_line": "backend/app/main.py:602", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('write', fail_open_for_outbox=True) at backend/app/main.py:609 (def :275; USER_WRITE_RATE_LIMIT_PER_WINDOW=20/60s, degraded allow on Redis outage)"},
+    {"method": "GET", "path": "/api/jobs", "route_line": "backend/app/main.py:816", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('read') at backend/app/main.py:822 (def :275; USER_READ_RATE_LIMIT_PER_WINDOW=90/60s, fail-closed 503)"},
+    {"method": "GET", "path": "/api/jobs/{job_id}", "route_line": "backend/app/main.py:845", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('read') at backend/app/main.py:850 (def :275; USER_READ_RATE_LIMIT_PER_WINDOW=90/60s, fail-closed 503)"},
+    {"method": "POST", "path": "/api/jobs/{job_id}/cancel", "route_line": "backend/app/main.py:873", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('write') at backend/app/main.py:878 (def :275; USER_WRITE_RATE_LIMIT_PER_WINDOW=20/60s, fail-closed 503)"},
+    {"method": "GET", "path": "/api/jobs/{job_id}/output-url", "route_line": "backend/app/main.py:962", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('read') at backend/app/main.py:967 (def :275; USER_READ_RATE_LIMIT_PER_WINDOW=90/60s, fail-closed 503)"},
+    {"method": "GET", "path": "/api/credits", "route_line": "backend/app/main.py:996", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('read') at backend/app/main.py:1002 (def :275; USER_READ_RATE_LIMIT_PER_WINDOW=90/60s, fail-closed 503)"},
+    {"method": "GET", "path": "/api/admin/users", "route_line": "backend/app/main.py:1041", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('admin') at backend/app/main.py:1047 (def :275; ADMIN_RATE_LIMIT_PER_WINDOW=60/60s, fail-closed 503)"},
+    {"method": "GET", "path": "/api/admin/jobs", "route_line": "backend/app/main.py:1087", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('admin') at backend/app/main.py:1093 (def :275; ADMIN_RATE_LIMIT_PER_WINDOW=60/60s, fail-closed 503)"},
+    {"method": "POST", "path": "/api/admin/credits/adjust", "route_line": "backend/app/main.py:1133", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('admin') at backend/app/main.py:1138 (def :275; ADMIN_RATE_LIMIT_PER_WINDOW=60/60s, fail-closed 503)"},
+    {"method": "GET", "path": "/api/admin/audit", "route_line": "backend/app/main.py:1227", "edge_zone": "api_data_zone (nginx.conf:137-138)", "app_limiter": "_enforce_user_rate_limit('admin') at backend/app/main.py:1233 (def :275; ADMIN_RATE_LIMIT_PER_WINDOW=60/60s, fail-closed 503)"}
+  ]
+}
