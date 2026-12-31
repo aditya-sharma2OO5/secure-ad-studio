@@ -1,7 +1,7 @@
 {
   "suite_version": "v1",
-  "generated_utc": "2026-12-30T22:40:20.350036+00:00",
-  "run_count": 4,
+  "generated_utc": "2026-12-31T07:00:24.041157+00:00",
+  "run_count": 7,
   "latest_by_metric": {
     "M-5": {
       "metric_id": "M-5",
@@ -445,6 +445,199 @@
       },
       "commit": "a9f624f7852a6c5c6dd8633ff98872102872bca3",
       "evidence_path": "evidence/eval_runs/20261230T223925Z_a9f624f7852a_m7"
+    },
+    "M-1": {
+      "metric_id": "M-1",
+      "suite_version": "v1",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "numerator": 0,
+      "numerator_definition": "sum(SQL credit invariant violations across dup_reserve, dup_settlement, capture_without_output, unsettled_terminal_jobs, ledger_drift_or_negative) + duplicate_submit job_id mismatches",
+      "denominator": 150,
+      "denominator_definition": "completed trials across all 5 M-1 fault classes",
+      "zero_failure_upper_bound_95": 0.02,
+      "faults_completed": {
+        "duplicate_submit": 30,
+        "duplicate_delivery": 30,
+        "db_error_during_capture": 30,
+        "redis_restart": 30,
+        "worker_kill_mid_job": 30
+      },
+      "timed_out_detail": null,
+      "pre_run_idle_wait": {
+        "label": "M-1",
+        "started_utc": "2026-12-30T23:13:23.549428+00:00",
+        "finished_utc": "2026-12-30T23:13:23.822187+00:00",
+        "initial_queued": 0,
+        "initial_running": 0,
+        "final_queued": 0,
+        "final_running": 0,
+        "elapsed_s": 0.27,
+        "max_wait_seconds": 9000,
+        "idle_achieved": true
+      },
+      "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+      "auth_endpoints_excluded_from_load": [
+        "/api/auth/register",
+        "/api/auth/login"
+      ],
+      "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+      "sql_invariants": {
+        "dup_reserve": 0,
+        "dup_settlement": 0,
+        "capture_without_output": 0,
+        "unsettled_terminal_jobs": 0,
+        "ledger_drift_or_negative": 0
+      },
+      "runs": 1,
+      "status": "PASS",
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "worker_concurrency": 2
+      },
+      "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+      "evidence_path": "evidence/eval_runs/20261230T231323Z_2d325cac85d2_m1"
+    },
+    "M-3": {
+      "metric_id": "M-3",
+      "suite_version": "v1",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "traffic_path": "via-edge",
+      "vus": 50,
+      "jobs_per_vu": 3,
+      "runs": 3,
+      "locked_drain_wait_max_seconds": 600,
+      "generate_p95_ms_median": 1359.77,
+      "generate_p95_ms_range": [
+        1351.01,
+        1577.19
+      ],
+      "error_rate_pct_median": 0.0,
+      "error_rate_pct_range": [
+        0.0,
+        0.0
+      ],
+      "numerator": 0,
+      "numerator_definition": "count(accepted jobs missing from jobs table after drain window). Jobs still queued or running when locked drain_wait_max_seconds expires are NOT counted as lost; they mark M-3 INCOMPLETE.",
+      "denominator": 450,
+      "denominator_definition": "count(total accepted HTTP 202 jobs across all runs)",
+      "non_terminal_total": 403,
+      "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+      "auth_endpoints_excluded_from_load": [
+        "/api/auth/register",
+        "/api/auth/login"
+      ],
+      "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+      "run_records": [
+        {
+          "run": 1,
+          "pre_run_idle_wait": {
+            "label": "M-3 via-edge run 1/3",
+            "started_utc": "2026-12-31T03:14:36.844053+00:00",
+            "finished_utc": "2026-12-31T04:18:41.457240+00:00",
+            "initial_queued": 132,
+            "initial_running": 2,
+            "final_queued": 0,
+            "final_running": 0,
+            "elapsed_s": 3844.61,
+            "max_wait_seconds": 9000,
+            "idle_achieved": true
+          },
+          "k6_timed_out": false,
+          "drain_timed_out": true,
+          "generate_p95_ms": 1577.19,
+          "request_error_rate_pct": 0.0,
+          "accepted_jobs": 150,
+          "lost_jobs": 0,
+          "still_queued": 132,
+          "still_running": 2,
+          "non_terminal_total": 134,
+          "drain_elapsed_s": 606.09,
+          "sql_invariants": {
+            "dup_reserve": 0,
+            "dup_settlement": 0,
+            "capture_without_output": 0,
+            "unsettled_terminal_jobs": 0,
+            "ledger_drift_or_negative": 0
+          }
+        },
+        {
+          "run": 2,
+          "pre_run_idle_wait": {
+            "label": "M-3 via-edge run 2/3",
+            "started_utc": "2026-12-31T04:28:52.076530+00:00",
+            "finished_utc": "2026-12-31T05:34:09.579882+00:00",
+            "initial_queued": 132,
+            "initial_running": 2,
+            "final_queued": 0,
+            "final_running": 0,
+            "elapsed_s": 3917.5,
+            "max_wait_seconds": 9000,
+            "idle_achieved": true
+          },
+          "k6_timed_out": false,
+          "drain_timed_out": true,
+          "generate_p95_ms": 1359.77,
+          "request_error_rate_pct": 0.0,
+          "accepted_jobs": 150,
+          "lost_jobs": 0,
+          "still_queued": 134,
+          "still_running": 2,
+          "non_terminal_total": 136,
+          "drain_elapsed_s": 606.16,
+          "sql_invariants": {
+            "dup_reserve": 0,
+            "dup_settlement": 0,
+            "capture_without_output": 0,
+            "unsettled_terminal_jobs": 0,
+            "ledger_drift_or_negative": 0
+          }
+        },
+        {
+          "run": 3,
+          "pre_run_idle_wait": {
+            "label": "M-3 via-edge run 3/3",
+            "started_utc": "2026-12-31T05:44:19.904424+00:00",
+            "finished_utc": "2026-12-31T06:50:13.648470+00:00",
+            "initial_queued": 133,
+            "initial_running": 2,
+            "final_queued": 0,
+            "final_running": 0,
+            "elapsed_s": 3953.74,
+            "max_wait_seconds": 9000,
+            "idle_achieved": true
+          },
+          "k6_timed_out": false,
+          "drain_timed_out": true,
+          "generate_p95_ms": 1351.01,
+          "request_error_rate_pct": 0.0,
+          "accepted_jobs": 150,
+          "lost_jobs": 0,
+          "still_queued": 131,
+          "still_running": 2,
+          "non_terminal_total": 133,
+          "drain_elapsed_s": 606.25,
+          "sql_invariants": {
+            "dup_reserve": 0,
+            "dup_settlement": 0,
+            "capture_without_output": 0,
+            "unsettled_terminal_jobs": 0,
+            "ledger_drift_or_negative": 0
+          }
+        }
+      ],
+      "status": "INCOMPLETE",
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "worker_concurrency": 2
+      },
+      "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+      "evidence_path": "evidence/eval_runs/20261231T031436Z_2d325cac85d2_m3_via_edge"
     }
   },
   "by_commit": {
@@ -1925,9 +2118,979 @@
           ]
         }
       ]
+    },
+    "2d325cac85d2764583d08c6ab69524ef7521c1ae": {
+      "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+      "short_sha": "2d325cac85d2",
+      "run_count": 3,
+      "latest_by_metric": {
+        "M-1": {
+          "metric_id": "M-1",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 0,
+          "numerator_definition": "sum(SQL credit invariant violations across dup_reserve, dup_settlement, capture_without_output, unsettled_terminal_jobs, ledger_drift_or_negative) + duplicate_submit job_id mismatches",
+          "denominator": 150,
+          "denominator_definition": "completed trials across all 5 M-1 fault classes",
+          "zero_failure_upper_bound_95": 0.02,
+          "faults_completed": {
+            "duplicate_submit": 30,
+            "duplicate_delivery": 30,
+            "db_error_during_capture": 30,
+            "redis_restart": 30,
+            "worker_kill_mid_job": 30
+          },
+          "timed_out_detail": null,
+          "pre_run_idle_wait": {
+            "label": "M-1",
+            "started_utc": "2026-12-30T23:13:23.549428+00:00",
+            "finished_utc": "2026-12-30T23:13:23.822187+00:00",
+            "initial_queued": 0,
+            "initial_running": 0,
+            "final_queued": 0,
+            "final_running": 0,
+            "elapsed_s": 0.27,
+            "max_wait_seconds": 9000,
+            "idle_achieved": true
+          },
+          "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+          "auth_endpoints_excluded_from_load": [
+            "/api/auth/register",
+            "/api/auth/login"
+          ],
+          "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+          "sql_invariants": {
+            "dup_reserve": 0,
+            "dup_settlement": 0,
+            "capture_without_output": 0,
+            "unsettled_terminal_jobs": 0,
+            "ledger_drift_or_negative": 0
+          },
+          "runs": 1,
+          "status": "PASS",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156626944",
+            "worker_concurrency": 2
+          },
+          "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+          "evidence_path": "evidence/eval_runs/20261230T231323Z_2d325cac85d2_m1"
+        },
+        "M-3": {
+          "metric_id": "M-3",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "traffic_path": "via-edge",
+          "vus": 50,
+          "jobs_per_vu": 3,
+          "runs": 3,
+          "locked_drain_wait_max_seconds": 600,
+          "generate_p95_ms_median": 1359.77,
+          "generate_p95_ms_range": [
+            1351.01,
+            1577.19
+          ],
+          "error_rate_pct_median": 0.0,
+          "error_rate_pct_range": [
+            0.0,
+            0.0
+          ],
+          "numerator": 0,
+          "numerator_definition": "count(accepted jobs missing from jobs table after drain window). Jobs still queued or running when locked drain_wait_max_seconds expires are NOT counted as lost; they mark M-3 INCOMPLETE.",
+          "denominator": 450,
+          "denominator_definition": "count(total accepted HTTP 202 jobs across all runs)",
+          "non_terminal_total": 403,
+          "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+          "auth_endpoints_excluded_from_load": [
+            "/api/auth/register",
+            "/api/auth/login"
+          ],
+          "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+          "run_records": [
+            {
+              "run": 1,
+              "pre_run_idle_wait": {
+                "label": "M-3 via-edge run 1/3",
+                "started_utc": "2026-12-31T03:14:36.844053+00:00",
+                "finished_utc": "2026-12-31T04:18:41.457240+00:00",
+                "initial_queued": 132,
+                "initial_running": 2,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 3844.61,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1577.19,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 132,
+              "still_running": 2,
+              "non_terminal_total": 134,
+              "drain_elapsed_s": 606.09,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            },
+            {
+              "run": 2,
+              "pre_run_idle_wait": {
+                "label": "M-3 via-edge run 2/3",
+                "started_utc": "2026-12-31T04:28:52.076530+00:00",
+                "finished_utc": "2026-12-31T05:34:09.579882+00:00",
+                "initial_queued": 132,
+                "initial_running": 2,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 3917.5,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1359.77,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 134,
+              "still_running": 2,
+              "non_terminal_total": 136,
+              "drain_elapsed_s": 606.16,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            },
+            {
+              "run": 3,
+              "pre_run_idle_wait": {
+                "label": "M-3 via-edge run 3/3",
+                "started_utc": "2026-12-31T05:44:19.904424+00:00",
+                "finished_utc": "2026-12-31T06:50:13.648470+00:00",
+                "initial_queued": 133,
+                "initial_running": 2,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 3953.74,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1351.01,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 131,
+              "still_running": 2,
+              "non_terminal_total": 133,
+              "drain_elapsed_s": 606.25,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            }
+          ],
+          "status": "INCOMPLETE",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156626944",
+            "worker_concurrency": 2
+          },
+          "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+          "evidence_path": "evidence/eval_runs/20261231T031436Z_2d325cac85d2_m3_via_edge"
+        }
+      },
+      "results": [
+        {
+          "metric_id": "M-1",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 0,
+          "numerator_definition": "sum(SQL credit invariant violations across dup_reserve, dup_settlement, capture_without_output, unsettled_terminal_jobs, ledger_drift_or_negative) + duplicate_submit job_id mismatches",
+          "denominator": 150,
+          "denominator_definition": "completed trials across all 5 M-1 fault classes",
+          "zero_failure_upper_bound_95": 0.02,
+          "faults_completed": {
+            "duplicate_submit": 30,
+            "duplicate_delivery": 30,
+            "db_error_during_capture": 30,
+            "redis_restart": 30,
+            "worker_kill_mid_job": 30
+          },
+          "timed_out_detail": null,
+          "pre_run_idle_wait": {
+            "label": "M-1",
+            "started_utc": "2026-12-30T23:13:23.549428+00:00",
+            "finished_utc": "2026-12-30T23:13:23.822187+00:00",
+            "initial_queued": 0,
+            "initial_running": 0,
+            "final_queued": 0,
+            "final_running": 0,
+            "elapsed_s": 0.27,
+            "max_wait_seconds": 9000,
+            "idle_achieved": true
+          },
+          "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+          "auth_endpoints_excluded_from_load": [
+            "/api/auth/register",
+            "/api/auth/login"
+          ],
+          "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+          "sql_invariants": {
+            "dup_reserve": 0,
+            "dup_settlement": 0,
+            "capture_without_output": 0,
+            "unsettled_terminal_jobs": 0,
+            "ledger_drift_or_negative": 0
+          },
+          "runs": 1,
+          "status": "PASS",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156626944",
+            "worker_concurrency": 2
+          },
+          "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+          "evidence_path": "evidence/eval_runs/20261230T231323Z_2d325cac85d2_m1"
+        },
+        {
+          "metric_id": "M-3",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "traffic_path": "via-edge",
+          "vus": 50,
+          "jobs_per_vu": 3,
+          "runs": 3,
+          "locked_drain_wait_max_seconds": 600,
+          "generate_p95_ms_median": 1359.77,
+          "generate_p95_ms_range": [
+            1351.01,
+            1577.19
+          ],
+          "error_rate_pct_median": 0.0,
+          "error_rate_pct_range": [
+            0.0,
+            0.0
+          ],
+          "numerator": 0,
+          "numerator_definition": "count(accepted jobs missing from jobs table after drain window). Jobs still queued or running when locked drain_wait_max_seconds expires are NOT counted as lost; they mark M-3 INCOMPLETE.",
+          "denominator": 450,
+          "denominator_definition": "count(total accepted HTTP 202 jobs across all runs)",
+          "non_terminal_total": 403,
+          "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+          "auth_endpoints_excluded_from_load": [
+            "/api/auth/register",
+            "/api/auth/login"
+          ],
+          "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+          "run_records": [
+            {
+              "run": 1,
+              "pre_run_idle_wait": {
+                "label": "M-3 via-edge run 1/3",
+                "started_utc": "2026-12-31T03:14:36.844053+00:00",
+                "finished_utc": "2026-12-31T04:18:41.457240+00:00",
+                "initial_queued": 132,
+                "initial_running": 2,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 3844.61,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1577.19,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 132,
+              "still_running": 2,
+              "non_terminal_total": 134,
+              "drain_elapsed_s": 606.09,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            },
+            {
+              "run": 2,
+              "pre_run_idle_wait": {
+                "label": "M-3 via-edge run 2/3",
+                "started_utc": "2026-12-31T04:28:52.076530+00:00",
+                "finished_utc": "2026-12-31T05:34:09.579882+00:00",
+                "initial_queued": 132,
+                "initial_running": 2,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 3917.5,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1359.77,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 134,
+              "still_running": 2,
+              "non_terminal_total": 136,
+              "drain_elapsed_s": 606.16,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            },
+            {
+              "run": 3,
+              "pre_run_idle_wait": {
+                "label": "M-3 via-edge run 3/3",
+                "started_utc": "2026-12-31T05:44:19.904424+00:00",
+                "finished_utc": "2026-12-31T06:50:13.648470+00:00",
+                "initial_queued": 133,
+                "initial_running": 2,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 3953.74,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1351.01,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 131,
+              "still_running": 2,
+              "non_terminal_total": 133,
+              "drain_elapsed_s": 606.25,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            }
+          ],
+          "status": "INCOMPLETE",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156626944",
+            "worker_concurrency": 2
+          },
+          "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+          "evidence_path": "evidence/eval_runs/20261231T031436Z_2d325cac85d2_m3_via_edge"
+        }
+      ],
+      "runs": [
+        {
+          "run_id": "20261230T231323Z_2d325cac85d2_m1",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "generated_utc": "2026-12-31T00:30:20.980659+00:00",
+          "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156626944",
+            "worker_concurrency": 2
+          },
+          "results": [
+            {
+              "metric_id": "M-1",
+              "suite_version": "v1",
+              "run_label": "MEASURED",
+              "excluded_from_results": false,
+              "numerator": 0,
+              "numerator_definition": "sum(SQL credit invariant violations across dup_reserve, dup_settlement, capture_without_output, unsettled_terminal_jobs, ledger_drift_or_negative) + duplicate_submit job_id mismatches",
+              "denominator": 150,
+              "denominator_definition": "completed trials across all 5 M-1 fault classes",
+              "zero_failure_upper_bound_95": 0.02,
+              "faults_completed": {
+                "duplicate_submit": 30,
+                "duplicate_delivery": 30,
+                "db_error_during_capture": 30,
+                "redis_restart": 30,
+                "worker_kill_mid_job": 30
+              },
+              "timed_out_detail": null,
+              "pre_run_idle_wait": {
+                "label": "M-1",
+                "started_utc": "2026-12-30T23:13:23.549428+00:00",
+                "finished_utc": "2026-12-30T23:13:23.822187+00:00",
+                "initial_queued": 0,
+                "initial_running": 0,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 0.27,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+              "auth_endpoints_excluded_from_load": [
+                "/api/auth/register",
+                "/api/auth/login"
+              ],
+              "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              },
+              "runs": 1,
+              "status": "PASS",
+              "environment": {
+                "os": "Windows",
+                "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+                "docker_version_cpu_mem": "29.10.2|12|8156626944",
+                "worker_concurrency": 2
+              },
+              "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+              "evidence_path": "evidence/eval_runs/20261230T231323Z_2d325cac85d2_m1"
+            }
+          ]
+        },
+        {
+          "run_id": "20261231T003023Z_2d325cac85d2_m3_direct_api",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "generated_utc": "2026-12-31T03:14:34.363779+00:00",
+          "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156626944",
+            "worker_concurrency": 2
+          },
+          "results": [
+            {
+              "metric_id": "M-3",
+              "suite_version": "v1",
+              "run_label": "MEASURED",
+              "excluded_from_results": false,
+              "traffic_path": "direct-api",
+              "vus": 50,
+              "jobs_per_vu": 3,
+              "runs": 3,
+              "locked_drain_wait_max_seconds": 600,
+              "generate_p95_ms_median": 1863.09,
+              "generate_p95_ms_range": [
+                1490.46,
+                1902.32
+              ],
+              "error_rate_pct_median": 0.0,
+              "error_rate_pct_range": [
+                0.0,
+                0.0
+              ],
+              "numerator": 0,
+              "numerator_definition": "count(accepted jobs missing from jobs table after drain window). Jobs still queued or running when locked drain_wait_max_seconds expires are NOT counted as lost; they mark M-3 INCOMPLETE.",
+              "denominator": 450,
+              "denominator_definition": "count(total accepted HTTP 202 jobs across all runs)",
+              "non_terminal_total": 397,
+              "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+              "auth_endpoints_excluded_from_load": [
+                "/api/auth/register",
+                "/api/auth/login"
+              ],
+              "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+              "run_records": [
+                {
+                  "run": 1,
+                  "pre_run_idle_wait": {
+                    "label": "M-3 direct-api run 1/3",
+                    "started_utc": "2026-12-31T00:30:23.952460+00:00",
+                    "finished_utc": "2026-12-31T00:30:24.167185+00:00",
+                    "initial_queued": 0,
+                    "initial_running": 0,
+                    "final_queued": 0,
+                    "final_running": 0,
+                    "elapsed_s": 0.2,
+                    "max_wait_seconds": 9000,
+                    "idle_achieved": true
+                  },
+                  "k6_timed_out": false,
+                  "drain_timed_out": true,
+                  "generate_p95_ms": 1490.46,
+                  "request_error_rate_pct": 0.0,
+                  "accepted_jobs": 150,
+                  "lost_jobs": 0,
+                  "still_queued": 128,
+                  "still_running": 2,
+                  "non_terminal_total": 130,
+                  "drain_elapsed_s": 605.59,
+                  "sql_invariants": {
+                    "dup_reserve": 0,
+                    "dup_settlement": 0,
+                    "capture_without_output": 0,
+                    "unsettled_terminal_jobs": 0,
+                    "ledger_drift_or_negative": 0
+                  }
+                },
+                {
+                  "run": 2,
+                  "pre_run_idle_wait": {
+                    "label": "M-3 direct-api run 2/3",
+                    "started_utc": "2026-12-31T00:40:33.771357+00:00",
+                    "finished_utc": "2026-12-31T01:49:04.472929+00:00",
+                    "initial_queued": 128,
+                    "initial_running": 2,
+                    "final_queued": 0,
+                    "final_running": 0,
+                    "elapsed_s": 4110.7,
+                    "max_wait_seconds": 9000,
+                    "idle_achieved": true
+                  },
+                  "k6_timed_out": false,
+                  "drain_timed_out": true,
+                  "generate_p95_ms": 1902.32,
+                  "request_error_rate_pct": 0.0,
+                  "accepted_jobs": 150,
+                  "lost_jobs": 0,
+                  "still_queued": 131,
+                  "still_running": 2,
+                  "non_terminal_total": 133,
+                  "drain_elapsed_s": 606.64,
+                  "sql_invariants": {
+                    "dup_reserve": 0,
+                    "dup_settlement": 0,
+                    "capture_without_output": 0,
+                    "unsettled_terminal_jobs": 0,
+                    "ledger_drift_or_negative": 0
+                  }
+                },
+                {
+                  "run": 3,
+                  "pre_run_idle_wait": {
+                    "label": "M-3 direct-api run 3/3",
+                    "started_utc": "2026-12-31T01:59:15.549459+00:00",
+                    "finished_utc": "2026-12-31T03:04:23.528627+00:00",
+                    "initial_queued": 131,
+                    "initial_running": 2,
+                    "final_queued": 0,
+                    "final_running": 0,
+                    "elapsed_s": 3907.98,
+                    "max_wait_seconds": 9000,
+                    "idle_achieved": true
+                  },
+                  "k6_timed_out": false,
+                  "drain_timed_out": true,
+                  "generate_p95_ms": 1863.09,
+                  "request_error_rate_pct": 0.0,
+                  "accepted_jobs": 150,
+                  "lost_jobs": 0,
+                  "still_queued": 132,
+                  "still_running": 2,
+                  "non_terminal_total": 134,
+                  "drain_elapsed_s": 606.45,
+                  "sql_invariants": {
+                    "dup_reserve": 0,
+                    "dup_settlement": 0,
+                    "capture_without_output": 0,
+                    "unsettled_terminal_jobs": 0,
+                    "ledger_drift_or_negative": 0
+                  }
+                }
+              ],
+              "status": "INCOMPLETE",
+              "environment": {
+                "os": "Windows",
+                "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+                "docker_version_cpu_mem": "29.10.2|12|8156626944",
+                "worker_concurrency": 2
+              },
+              "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+              "evidence_path": "evidence/eval_runs/20261231T003023Z_2d325cac85d2_m3_direct_api"
+            }
+          ]
+        },
+        {
+          "run_id": "20261231T031436Z_2d325cac85d2_m3_via_edge",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "generated_utc": "2026-12-31T07:00:24.040044+00:00",
+          "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156626944",
+            "worker_concurrency": 2
+          },
+          "results": [
+            {
+              "metric_id": "M-3",
+              "suite_version": "v1",
+              "run_label": "MEASURED",
+              "excluded_from_results": false,
+              "traffic_path": "via-edge",
+              "vus": 50,
+              "jobs_per_vu": 3,
+              "runs": 3,
+              "locked_drain_wait_max_seconds": 600,
+              "generate_p95_ms_median": 1359.77,
+              "generate_p95_ms_range": [
+                1351.01,
+                1577.19
+              ],
+              "error_rate_pct_median": 0.0,
+              "error_rate_pct_range": [
+                0.0,
+                0.0
+              ],
+              "numerator": 0,
+              "numerator_definition": "count(accepted jobs missing from jobs table after drain window). Jobs still queued or running when locked drain_wait_max_seconds expires are NOT counted as lost; they mark M-3 INCOMPLETE.",
+              "denominator": 450,
+              "denominator_definition": "count(total accepted HTTP 202 jobs across all runs)",
+              "non_terminal_total": 403,
+              "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+              "auth_endpoints_excluded_from_load": [
+                "/api/auth/register",
+                "/api/auth/login"
+              ],
+              "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+              "run_records": [
+                {
+                  "run": 1,
+                  "pre_run_idle_wait": {
+                    "label": "M-3 via-edge run 1/3",
+                    "started_utc": "2026-12-31T03:14:36.844053+00:00",
+                    "finished_utc": "2026-12-31T04:18:41.457240+00:00",
+                    "initial_queued": 132,
+                    "initial_running": 2,
+                    "final_queued": 0,
+                    "final_running": 0,
+                    "elapsed_s": 3844.61,
+                    "max_wait_seconds": 9000,
+                    "idle_achieved": true
+                  },
+                  "k6_timed_out": false,
+                  "drain_timed_out": true,
+                  "generate_p95_ms": 1577.19,
+                  "request_error_rate_pct": 0.0,
+                  "accepted_jobs": 150,
+                  "lost_jobs": 0,
+                  "still_queued": 132,
+                  "still_running": 2,
+                  "non_terminal_total": 134,
+                  "drain_elapsed_s": 606.09,
+                  "sql_invariants": {
+                    "dup_reserve": 0,
+                    "dup_settlement": 0,
+                    "capture_without_output": 0,
+                    "unsettled_terminal_jobs": 0,
+                    "ledger_drift_or_negative": 0
+                  }
+                },
+                {
+                  "run": 2,
+                  "pre_run_idle_wait": {
+                    "label": "M-3 via-edge run 2/3",
+                    "started_utc": "2026-12-31T04:28:52.076530+00:00",
+                    "finished_utc": "2026-12-31T05:34:09.579882+00:00",
+                    "initial_queued": 132,
+                    "initial_running": 2,
+                    "final_queued": 0,
+                    "final_running": 0,
+                    "elapsed_s": 3917.5,
+                    "max_wait_seconds": 9000,
+                    "idle_achieved": true
+                  },
+                  "k6_timed_out": false,
+                  "drain_timed_out": true,
+                  "generate_p95_ms": 1359.77,
+                  "request_error_rate_pct": 0.0,
+                  "accepted_jobs": 150,
+                  "lost_jobs": 0,
+                  "still_queued": 134,
+                  "still_running": 2,
+                  "non_terminal_total": 136,
+                  "drain_elapsed_s": 606.16,
+                  "sql_invariants": {
+                    "dup_reserve": 0,
+                    "dup_settlement": 0,
+                    "capture_without_output": 0,
+                    "unsettled_terminal_jobs": 0,
+                    "ledger_drift_or_negative": 0
+                  }
+                },
+                {
+                  "run": 3,
+                  "pre_run_idle_wait": {
+                    "label": "M-3 via-edge run 3/3",
+                    "started_utc": "2026-12-31T05:44:19.904424+00:00",
+                    "finished_utc": "2026-12-31T06:50:13.648470+00:00",
+                    "initial_queued": 133,
+                    "initial_running": 2,
+                    "final_queued": 0,
+                    "final_running": 0,
+                    "elapsed_s": 3953.74,
+                    "max_wait_seconds": 9000,
+                    "idle_achieved": true
+                  },
+                  "k6_timed_out": false,
+                  "drain_timed_out": true,
+                  "generate_p95_ms": 1351.01,
+                  "request_error_rate_pct": 0.0,
+                  "accepted_jobs": 150,
+                  "lost_jobs": 0,
+                  "still_queued": 131,
+                  "still_running": 2,
+                  "non_terminal_total": 133,
+                  "drain_elapsed_s": 606.25,
+                  "sql_invariants": {
+                    "dup_reserve": 0,
+                    "dup_settlement": 0,
+                    "capture_without_output": 0,
+                    "unsettled_terminal_jobs": 0,
+                    "ledger_drift_or_negative": 0
+                  }
+                }
+              ],
+              "status": "INCOMPLETE",
+              "environment": {
+                "os": "Windows",
+                "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+                "docker_version_cpu_mem": "29.10.2|12|8156626944",
+                "worker_concurrency": 2
+              },
+              "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+              "evidence_path": "evidence/eval_runs/20261231T031436Z_2d325cac85d2_m3_via_edge"
+            }
+          ]
+        }
+      ]
     }
   },
   "results": [
+    {
+      "metric_id": "M-1",
+      "suite_version": "v1",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "numerator": 0,
+      "numerator_definition": "sum(SQL credit invariant violations across dup_reserve, dup_settlement, capture_without_output, unsettled_terminal_jobs, ledger_drift_or_negative) + duplicate_submit job_id mismatches",
+      "denominator": 150,
+      "denominator_definition": "completed trials across all 5 M-1 fault classes",
+      "zero_failure_upper_bound_95": 0.02,
+      "faults_completed": {
+        "duplicate_submit": 30,
+        "duplicate_delivery": 30,
+        "db_error_during_capture": 30,
+        "redis_restart": 30,
+        "worker_kill_mid_job": 30
+      },
+      "timed_out_detail": null,
+      "pre_run_idle_wait": {
+        "label": "M-1",
+        "started_utc": "2026-12-30T23:13:23.549428+00:00",
+        "finished_utc": "2026-12-30T23:13:23.822187+00:00",
+        "initial_queued": 0,
+        "initial_running": 0,
+        "final_queued": 0,
+        "final_running": 0,
+        "elapsed_s": 0.27,
+        "max_wait_seconds": 9000,
+        "idle_achieved": true
+      },
+      "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+      "auth_endpoints_excluded_from_load": [
+        "/api/auth/register",
+        "/api/auth/login"
+      ],
+      "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+      "sql_invariants": {
+        "dup_reserve": 0,
+        "dup_settlement": 0,
+        "capture_without_output": 0,
+        "unsettled_terminal_jobs": 0,
+        "ledger_drift_or_negative": 0
+      },
+      "runs": 1,
+      "status": "PASS",
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "worker_concurrency": 2
+      },
+      "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+      "evidence_path": "evidence/eval_runs/20261230T231323Z_2d325cac85d2_m1"
+    },
+    {
+      "metric_id": "M-3",
+      "suite_version": "v1",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "traffic_path": "via-edge",
+      "vus": 50,
+      "jobs_per_vu": 3,
+      "runs": 3,
+      "locked_drain_wait_max_seconds": 600,
+      "generate_p95_ms_median": 1359.77,
+      "generate_p95_ms_range": [
+        1351.01,
+        1577.19
+      ],
+      "error_rate_pct_median": 0.0,
+      "error_rate_pct_range": [
+        0.0,
+        0.0
+      ],
+      "numerator": 0,
+      "numerator_definition": "count(accepted jobs missing from jobs table after drain window). Jobs still queued or running when locked drain_wait_max_seconds expires are NOT counted as lost; they mark M-3 INCOMPLETE.",
+      "denominator": 450,
+      "denominator_definition": "count(total accepted HTTP 202 jobs across all runs)",
+      "non_terminal_total": 403,
+      "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+      "auth_endpoints_excluded_from_load": [
+        "/api/auth/register",
+        "/api/auth/login"
+      ],
+      "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+      "run_records": [
+        {
+          "run": 1,
+          "pre_run_idle_wait": {
+            "label": "M-3 via-edge run 1/3",
+            "started_utc": "2026-12-31T03:14:36.844053+00:00",
+            "finished_utc": "2026-12-31T04:18:41.457240+00:00",
+            "initial_queued": 132,
+            "initial_running": 2,
+            "final_queued": 0,
+            "final_running": 0,
+            "elapsed_s": 3844.61,
+            "max_wait_seconds": 9000,
+            "idle_achieved": true
+          },
+          "k6_timed_out": false,
+          "drain_timed_out": true,
+          "generate_p95_ms": 1577.19,
+          "request_error_rate_pct": 0.0,
+          "accepted_jobs": 150,
+          "lost_jobs": 0,
+          "still_queued": 132,
+          "still_running": 2,
+          "non_terminal_total": 134,
+          "drain_elapsed_s": 606.09,
+          "sql_invariants": {
+            "dup_reserve": 0,
+            "dup_settlement": 0,
+            "capture_without_output": 0,
+            "unsettled_terminal_jobs": 0,
+            "ledger_drift_or_negative": 0
+          }
+        },
+        {
+          "run": 2,
+          "pre_run_idle_wait": {
+            "label": "M-3 via-edge run 2/3",
+            "started_utc": "2026-12-31T04:28:52.076530+00:00",
+            "finished_utc": "2026-12-31T05:34:09.579882+00:00",
+            "initial_queued": 132,
+            "initial_running": 2,
+            "final_queued": 0,
+            "final_running": 0,
+            "elapsed_s": 3917.5,
+            "max_wait_seconds": 9000,
+            "idle_achieved": true
+          },
+          "k6_timed_out": false,
+          "drain_timed_out": true,
+          "generate_p95_ms": 1359.77,
+          "request_error_rate_pct": 0.0,
+          "accepted_jobs": 150,
+          "lost_jobs": 0,
+          "still_queued": 134,
+          "still_running": 2,
+          "non_terminal_total": 136,
+          "drain_elapsed_s": 606.16,
+          "sql_invariants": {
+            "dup_reserve": 0,
+            "dup_settlement": 0,
+            "capture_without_output": 0,
+            "unsettled_terminal_jobs": 0,
+            "ledger_drift_or_negative": 0
+          }
+        },
+        {
+          "run": 3,
+          "pre_run_idle_wait": {
+            "label": "M-3 via-edge run 3/3",
+            "started_utc": "2026-12-31T05:44:19.904424+00:00",
+            "finished_utc": "2026-12-31T06:50:13.648470+00:00",
+            "initial_queued": 133,
+            "initial_running": 2,
+            "final_queued": 0,
+            "final_running": 0,
+            "elapsed_s": 3953.74,
+            "max_wait_seconds": 9000,
+            "idle_achieved": true
+          },
+          "k6_timed_out": false,
+          "drain_timed_out": true,
+          "generate_p95_ms": 1351.01,
+          "request_error_rate_pct": 0.0,
+          "accepted_jobs": 150,
+          "lost_jobs": 0,
+          "still_queued": 131,
+          "still_running": 2,
+          "non_terminal_total": 133,
+          "drain_elapsed_s": 606.25,
+          "sql_invariants": {
+            "dup_reserve": 0,
+            "dup_settlement": 0,
+            "capture_without_output": 0,
+            "unsettled_terminal_jobs": 0,
+            "ledger_drift_or_negative": 0
+          }
+        }
+      ],
+      "status": "INCOMPLETE",
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "worker_concurrency": 2
+      },
+      "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+      "evidence_path": "evidence/eval_runs/20261231T031436Z_2d325cac85d2_m3_via_edge"
+    },
     {
       "metric_id": "M-5",
       "suite_version": "v1",
@@ -2898,6 +4061,386 @@
           },
           "commit": "a9f624f7852a6c5c6dd8633ff98872102872bca3",
           "evidence_path": "evidence/eval_runs/20261230T223925Z_a9f624f7852a_m7"
+        }
+      ]
+    },
+    {
+      "run_id": "20261230T231323Z_2d325cac85d2_m1",
+      "suite_version": "v1",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "generated_utc": "2026-12-31T00:30:20.980659+00:00",
+      "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "worker_concurrency": 2
+      },
+      "results": [
+        {
+          "metric_id": "M-1",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 0,
+          "numerator_definition": "sum(SQL credit invariant violations across dup_reserve, dup_settlement, capture_without_output, unsettled_terminal_jobs, ledger_drift_or_negative) + duplicate_submit job_id mismatches",
+          "denominator": 150,
+          "denominator_definition": "completed trials across all 5 M-1 fault classes",
+          "zero_failure_upper_bound_95": 0.02,
+          "faults_completed": {
+            "duplicate_submit": 30,
+            "duplicate_delivery": 30,
+            "db_error_during_capture": 30,
+            "redis_restart": 30,
+            "worker_kill_mid_job": 30
+          },
+          "timed_out_detail": null,
+          "pre_run_idle_wait": {
+            "label": "M-1",
+            "started_utc": "2026-12-30T23:13:23.549428+00:00",
+            "finished_utc": "2026-12-30T23:13:23.822187+00:00",
+            "initial_queued": 0,
+            "initial_running": 0,
+            "final_queued": 0,
+            "final_running": 0,
+            "elapsed_s": 0.27,
+            "max_wait_seconds": 9000,
+            "idle_achieved": true
+          },
+          "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+          "auth_endpoints_excluded_from_load": [
+            "/api/auth/register",
+            "/api/auth/login"
+          ],
+          "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+          "sql_invariants": {
+            "dup_reserve": 0,
+            "dup_settlement": 0,
+            "capture_without_output": 0,
+            "unsettled_terminal_jobs": 0,
+            "ledger_drift_or_negative": 0
+          },
+          "runs": 1,
+          "status": "PASS",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156626944",
+            "worker_concurrency": 2
+          },
+          "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+          "evidence_path": "evidence/eval_runs/20261230T231323Z_2d325cac85d2_m1"
+        }
+      ]
+    },
+    {
+      "run_id": "20261231T003023Z_2d325cac85d2_m3_direct_api",
+      "suite_version": "v1",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "generated_utc": "2026-12-31T03:14:34.363779+00:00",
+      "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "worker_concurrency": 2
+      },
+      "results": [
+        {
+          "metric_id": "M-3",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "traffic_path": "direct-api",
+          "vus": 50,
+          "jobs_per_vu": 3,
+          "runs": 3,
+          "locked_drain_wait_max_seconds": 600,
+          "generate_p95_ms_median": 1863.09,
+          "generate_p95_ms_range": [
+            1490.46,
+            1902.32
+          ],
+          "error_rate_pct_median": 0.0,
+          "error_rate_pct_range": [
+            0.0,
+            0.0
+          ],
+          "numerator": 0,
+          "numerator_definition": "count(accepted jobs missing from jobs table after drain window). Jobs still queued or running when locked drain_wait_max_seconds expires are NOT counted as lost; they mark M-3 INCOMPLETE.",
+          "denominator": 450,
+          "denominator_definition": "count(total accepted HTTP 202 jobs across all runs)",
+          "non_terminal_total": 397,
+          "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+          "auth_endpoints_excluded_from_load": [
+            "/api/auth/register",
+            "/api/auth/login"
+          ],
+          "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+          "run_records": [
+            {
+              "run": 1,
+              "pre_run_idle_wait": {
+                "label": "M-3 direct-api run 1/3",
+                "started_utc": "2026-12-31T00:30:23.952460+00:00",
+                "finished_utc": "2026-12-31T00:30:24.167185+00:00",
+                "initial_queued": 0,
+                "initial_running": 0,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 0.2,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1490.46,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 128,
+              "still_running": 2,
+              "non_terminal_total": 130,
+              "drain_elapsed_s": 605.59,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            },
+            {
+              "run": 2,
+              "pre_run_idle_wait": {
+                "label": "M-3 direct-api run 2/3",
+                "started_utc": "2026-12-31T00:40:33.771357+00:00",
+                "finished_utc": "2026-12-31T01:49:04.472929+00:00",
+                "initial_queued": 128,
+                "initial_running": 2,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 4110.7,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1902.32,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 131,
+              "still_running": 2,
+              "non_terminal_total": 133,
+              "drain_elapsed_s": 606.64,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            },
+            {
+              "run": 3,
+              "pre_run_idle_wait": {
+                "label": "M-3 direct-api run 3/3",
+                "started_utc": "2026-12-31T01:59:15.549459+00:00",
+                "finished_utc": "2026-12-31T03:04:23.528627+00:00",
+                "initial_queued": 131,
+                "initial_running": 2,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 3907.98,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1863.09,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 132,
+              "still_running": 2,
+              "non_terminal_total": 134,
+              "drain_elapsed_s": 606.45,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            }
+          ],
+          "status": "INCOMPLETE",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156626944",
+            "worker_concurrency": 2
+          },
+          "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+          "evidence_path": "evidence/eval_runs/20261231T003023Z_2d325cac85d2_m3_direct_api"
+        }
+      ]
+    },
+    {
+      "run_id": "20261231T031436Z_2d325cac85d2_m3_via_edge",
+      "suite_version": "v1",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "generated_utc": "2026-12-31T07:00:24.040044+00:00",
+      "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "worker_concurrency": 2
+      },
+      "results": [
+        {
+          "metric_id": "M-3",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "traffic_path": "via-edge",
+          "vus": 50,
+          "jobs_per_vu": 3,
+          "runs": 3,
+          "locked_drain_wait_max_seconds": 600,
+          "generate_p95_ms_median": 1359.77,
+          "generate_p95_ms_range": [
+            1351.01,
+            1577.19
+          ],
+          "error_rate_pct_median": 0.0,
+          "error_rate_pct_range": [
+            0.0,
+            0.0
+          ],
+          "numerator": 0,
+          "numerator_definition": "count(accepted jobs missing from jobs table after drain window). Jobs still queued or running when locked drain_wait_max_seconds expires are NOT counted as lost; they mark M-3 INCOMPLETE.",
+          "denominator": 450,
+          "denominator_definition": "count(total accepted HTTP 202 jobs across all runs)",
+          "non_terminal_total": 403,
+          "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+          "auth_endpoints_excluded_from_load": [
+            "/api/auth/register",
+            "/api/auth/login"
+          ],
+          "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+          "run_records": [
+            {
+              "run": 1,
+              "pre_run_idle_wait": {
+                "label": "M-3 via-edge run 1/3",
+                "started_utc": "2026-12-31T03:14:36.844053+00:00",
+                "finished_utc": "2026-12-31T04:18:41.457240+00:00",
+                "initial_queued": 132,
+                "initial_running": 2,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 3844.61,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1577.19,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 132,
+              "still_running": 2,
+              "non_terminal_total": 134,
+              "drain_elapsed_s": 606.09,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            },
+            {
+              "run": 2,
+              "pre_run_idle_wait": {
+                "label": "M-3 via-edge run 2/3",
+                "started_utc": "2026-12-31T04:28:52.076530+00:00",
+                "finished_utc": "2026-12-31T05:34:09.579882+00:00",
+                "initial_queued": 132,
+                "initial_running": 2,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 3917.5,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1359.77,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 134,
+              "still_running": 2,
+              "non_terminal_total": 136,
+              "drain_elapsed_s": 606.16,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            },
+            {
+              "run": 3,
+              "pre_run_idle_wait": {
+                "label": "M-3 via-edge run 3/3",
+                "started_utc": "2026-12-31T05:44:19.904424+00:00",
+                "finished_utc": "2026-12-31T06:50:13.648470+00:00",
+                "initial_queued": 133,
+                "initial_running": 2,
+                "final_queued": 0,
+                "final_running": 0,
+                "elapsed_s": 3953.74,
+                "max_wait_seconds": 9000,
+                "idle_achieved": true
+              },
+              "k6_timed_out": false,
+              "drain_timed_out": true,
+              "generate_p95_ms": 1351.01,
+              "request_error_rate_pct": 0.0,
+              "accepted_jobs": 150,
+              "lost_jobs": 0,
+              "still_queued": 131,
+              "still_running": 2,
+              "non_terminal_total": 133,
+              "drain_elapsed_s": 606.25,
+              "sql_invariants": {
+                "dup_reserve": 0,
+                "dup_settlement": 0,
+                "capture_without_output": 0,
+                "unsettled_terminal_jobs": 0,
+                "ledger_drift_or_negative": 0
+              }
+            }
+          ],
+          "status": "INCOMPLETE",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156626944",
+            "worker_concurrency": 2
+          },
+          "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+          "evidence_path": "evidence/eval_runs/20261231T031436Z_2d325cac85d2_m3_via_edge"
         }
       ]
     }

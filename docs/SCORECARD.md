@@ -1,13 +1,15 @@
 # Evaluation Scorecard (Generated from `evidence/scorecard.json`)
 
 - **Suite version:** `v1`
-- **Generated UTC:** `2026-12-30T22:40:20.350036+00:00`
-- **Total saved measured runs:** `4`
+- **Generated UTC:** `2026-12-31T07:00:24.041157+00:00`
+- **Total saved measured runs:** `7`
 
 ## Latest Result per Metric
 
 | Metric | Numerator / Denominator | Runs | Status | Commit | Evidence |
 |---|---:|---:|---|---|---|
+| `M-1` | `0 / 150` | `1` | `PASS` | `2d325cac85d2` | `evidence/eval_runs/20261230T231323Z_2d325cac85d2_m1` |
+| `M-3` | `0 / 450` | `3` | `INCOMPLETE` | `2d325cac85d2` | `evidence/eval_runs/20261231T031436Z_2d325cac85d2_m3_via_edge` |
 | `M-5` | `0 / 23` | `1` | `PASS` | `a9f624f7852a` | `evidence/eval_runs/20261230T223910Z_a9f624f7852a_m5` |
 | `M-6` | `49 / 55` | `1` | `FAIL` | `a9f624f7852a` | `evidence/eval_runs/20261230T223921Z_a9f624f7852a_m6` |
 | `M-7` | `0 / 11` | `1` | `PASS` | `a9f624f7852a` | `evidence/eval_runs/20261230T223925Z_a9f624f7852a_m7` |
@@ -28,6 +30,13 @@
 | `M-6` | `49 / 55` | `1` | `FAIL` | `evidence/eval_runs/20261230T223921Z_a9f624f7852a_m6` |
 | `M-7` | `0 / 11` | `1` | `PASS` | `evidence/eval_runs/20261230T223925Z_a9f624f7852a_m7` |
 
+### Commit `2d325cac85d2` (`3` run(s))
+
+| Metric | Numerator / Denominator | Runs | Status | Evidence |
+|---|---:|---:|---|---|
+| `M-1` | `0 / 150` | `1` | `PASS` | `evidence/eval_runs/20261230T231323Z_2d325cac85d2_m1` |
+| `M-3` | `0 / 450` | `3` | `INCOMPLETE` | `evidence/eval_runs/20261231T031436Z_2d325cac85d2_m3_via_edge` |
+
 ## All Saved Measured Runs (history preserved)
 
 | UTC | Commit | Metric | Numerator / Denominator | Status | Evidence |
@@ -36,3 +45,6 @@
 | `2026-12-30T22:39:19.537425+00:00` | `a9f624f7852a` | `M-5` | `0 / 23` | `PASS` | `evidence/eval_runs/20261230T223910Z_a9f624f7852a_m5` |
 | `2026-12-30T22:39:23.759583+00:00` | `a9f624f7852a` | `M-6` | `49 / 55` | `FAIL` | `evidence/eval_runs/20261230T223921Z_a9f624f7852a_m6` |
 | `2026-12-30T22:40:20.345096+00:00` | `a9f624f7852a` | `M-7` | `0 / 11` | `PASS` | `evidence/eval_runs/20261230T223925Z_a9f624f7852a_m7` |
+| `2026-12-31T00:30:20.980659+00:00` | `2d325cac85d2` | `M-1` | `0 / 150` | `PASS` | `evidence/eval_runs/20261230T231323Z_2d325cac85d2_m1` |
+| `2026-12-31T03:14:34.363779+00:00` | `2d325cac85d2` | `M-3` | `0 / 450` | `INCOMPLETE` | `evidence/eval_runs/20261231T003023Z_2d325cac85d2_m3_direct_api` |
+| `2026-12-31T07:00:24.040044+00:00` | `2d325cac85d2` | `M-3` | `0 / 450` | `INCOMPLETE` | `evidence/eval_runs/20261231T031436Z_2d325cac85d2_m3_via_edge` |

@@ -1,0 +1,54 @@
+{
+  "metric_id": "M-1",
+  "suite_version": "v1",
+  "run_label": "MEASURED",
+  "excluded_from_results": false,
+  "numerator": 0,
+  "numerator_definition": "sum(SQL credit invariant violations across dup_reserve, dup_settlement, capture_without_output, unsettled_terminal_jobs, ledger_drift_or_negative) + duplicate_submit job_id mismatches",
+  "denominator": 150,
+  "denominator_definition": "completed trials across all 5 M-1 fault classes",
+  "zero_failure_upper_bound_95": 0.02,
+  "faults_completed": {
+    "duplicate_submit": 30,
+    "duplicate_delivery": 30,
+    "db_error_during_capture": 30,
+    "redis_restart": 30,
+    "worker_kill_mid_job": 30
+  },
+  "timed_out_detail": null,
+  "pre_run_idle_wait": {
+    "label": "M-1",
+    "started_utc": "2026-12-30T23:13:23.549428+00:00",
+    "finished_utc": "2026-12-30T23:13:23.822187+00:00",
+    "initial_queued": 0,
+    "initial_running": 0,
+    "final_queued": 0,
+    "final_running": 0,
+    "elapsed_s": 0.27,
+    "max_wait_seconds": 9000,
+    "idle_achieved": true
+  },
+  "auth_seeding_mode": "sql_auth_register_user_and_auth_create_session",
+  "auth_endpoints_excluded_from_load": [
+    "/api/auth/register",
+    "/api/auth/login"
+  ],
+  "auth_rate_limit_note": "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. FICTIONAL eval users and sessions are created via app SQL functions (auth_register_user, auth_create_session); /api/auth/register and /api/auth/login are excluded from M-1/M-3 load.",
+  "sql_invariants": {
+    "dup_reserve": 0,
+    "dup_settlement": 0,
+    "capture_without_output": 0,
+    "unsettled_terminal_jobs": 0,
+    "ledger_drift_or_negative": 0
+  },
+  "runs": 1,
+  "status": "PASS",
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "docker_version_cpu_mem": "29.10.2|12|8156626944",
+    "worker_concurrency": 2
+  },
+  "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+  "evidence_path": "evidence/eval_runs/20261230T231323Z_2d325cac85d2_m1"
+}
