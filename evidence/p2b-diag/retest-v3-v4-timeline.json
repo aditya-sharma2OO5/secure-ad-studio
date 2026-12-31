@@ -1,0 +1,32 @@
+{
+  "retest_v3": {
+    "dir": "evidence/p2b/retest-v3",
+    "dir_created_utc": "2026-12-31T21:03:04Z",
+    "dir_contents": [],
+    "edge_first_request_utc": "2026-12-31T21:03:05Z",
+    "edge_last_request_utc": "2026-12-31T21:03:55Z",
+    "edge_counts": {
+      "spa_200_429": "24/7",
+      "jobs_200_429": "40/34",
+      "cancel_404_429": "18/5"
+    },
+    "observed_state": "Stopped mid-slow_scraper_20_at_2s (~14/20 polls completed); zero HTTP/API errors."
+  },
+  "retest_v4": {
+    "dir": "evidence/p2b/retest-v4",
+    "dir_created_utc": "2026-12-31T21:07:53Z",
+    "dir_contents": [],
+    "edge_first_request_utc": "2026-12-31T21:07:53Z",
+    "edge_last_request_utc": "2026-12-31T21:08:22Z",
+    "edge_counts": {
+      "spa_200_429": "24/7",
+      "jobs_200_429": "29/34",
+      "cancel_404_429": "20/3"
+    },
+    "observed_state": "Stopped mid-slow_scraper_20_at_2s (~3/20 polls completed) before edge log dump at 21:08:30Z; zero HTTP/API errors."
+  },
+  "reproduced_ops_evidence_defect": {
+    "cause": "cmd_evidence created out_dir before subprocess.run and only caught TimeoutExpired; OSError/UnicodeDecodeError/KeyboardInterrupt left empty orphan directories, causing subsequent runs on the same path to print 'refusing to overwrite existing directory'.",
+    "terminal_abort_cause_note": "Raw terminal stderr from the original v3/v4 runs is unavailable, so exact termination trigger (e.g. KeyboardInterrupt/window close vs other) cannot be proven from logs alone."
+  }
+}

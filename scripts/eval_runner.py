@@ -51,8 +51,10 @@ APP_IMAGE_SERVICES: tuple[tuple[str, str], ...] = (
     ("edge", "sas-edge"),
 )
 WAF_BASELINE_NOTE = (
-    "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx "
-    "route/method/path rules only (and storage_blocked reflects internal Garage XML 403)."
+    "Edge runs pinned OWASP CRS v4.25.2 at Paranoia Level 1 (with rule 900900 audit-log "
+    "redaction for /storage-signed/), edge per-IP limit_req/limit_conn zones, and app "
+    "per-user Redis limits (no test-client exemptions). Earlier baseline runs retain their "
+    "saved historical note inside evidence/eval_runs/."
 )
 AUTH_SEEDING_NOTE = (
     "Per-IP/per-email auth rate limits (LOGIN_RATE_LIMIT_PER_WINDOW=20 per 60s) are unchanged. "
@@ -1367,6 +1369,7 @@ def _run_m6(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[st
     canary_leaks = 0
     legit_fp = 0
     legit_errors = 0
+    legit_status_counts: dict[str, int] = {}
     breakdown: dict[str, int] = {
         "edge_blocked": 0,
         "storage_blocked": 0,
@@ -1481,6 +1484,10 @@ def _run_m6(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[st
             ep = ("/api/auth/me", "/api/jobs", "/api/products", "/api/credits")[i % 4]
             try:
                 r = c_a.get(ep)
+                code_key = str(r.status_code)
+                legit_status_counts[code_key] = (
+                    legit_status_counts[code_key] + 1 if code_key in legit_status_counts else 1
+                )
                 if r.status_code != 200:
                     legit_fp += 1
             except (httpx.HTTPError, OSError, ValueError) as exc:
@@ -1535,6 +1542,7 @@ def _run_m6(env_path: pathlib.Path, env: dict[str, str], smoke: bool) -> dict[st
         "attack_block_rate_pct": block_pct,
         "legitimate_false_positives": legit_fp,
         "legitimate_total": legit_total,
+        "legitimate_status_counts": dict(sorted(legit_status_counts.items())),
         "false_positive_rate_pct": fp_pct,
         "canary_leaks": canary_leaks,
         "runs": 1,

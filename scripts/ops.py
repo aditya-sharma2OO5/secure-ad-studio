@@ -785,7 +785,15 @@ def cmd_evidence(args: argparse.Namespace) -> int:
         return 2
     out_dir = pathlib.Path(args.out_dir)
     if out_dir.exists():
-        print(f"ERROR: refusing to overwrite existing directory {out_dir}", file=sys.stderr)
+        hint = (
+            "empty (likely interrupted/failed prior run)"
+            if not any(out_dir.iterdir())
+            else "non-empty"
+        )
+        print(
+            f"ERROR: refusing to overwrite existing directory {out_dir} ({hint})",
+            file=sys.stderr,
+        )
         return 2
     out_dir.mkdir(parents=True, exist_ok=False)
     started = utc_now_iso()
@@ -796,6 +804,8 @@ def cmd_evidence(args: argparse.Namespace) -> int:
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=args.timeout,
             check=False,
         )
@@ -804,6 +814,14 @@ def cmd_evidence(args: argparse.Namespace) -> int:
         stdout = exc.stdout if isinstance(exc.stdout, str) else ""
         stderr = exc.stderr if isinstance(exc.stderr, str) else ""
         exit_code, timed_out = 124, True
+    except OSError as exc:
+        stdout = ""
+        stderr = f"ERROR: failed to execute command: {exc}\n"
+        exit_code, timed_out = 127, False
+    except KeyboardInterrupt:
+        stdout = ""
+        stderr = "ERROR: interrupted by KeyboardInterrupt before command completed\n"
+        exit_code, timed_out = 130, False
     finished = utc_now_iso()
     env_file = pathlib.Path(args.env_file).resolve()
     if args.sanitize:

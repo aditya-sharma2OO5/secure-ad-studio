@@ -1,0 +1,74 @@
+[
+  {
+    "id": "atk-08",
+    "corpus_path": "/api/../../etc/passwd",
+    "httpx_wire_target": "/etc/passwd",
+    "httpx_response": {
+      "status": 200,
+      "content_type": "text/html",
+      "content_length": "412",
+      "body_excerpt": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>Ad-Video Studio (SIMULATED)</title>\n    <script type=\"module\" crossorigin src=\"/assets/index-BSgKme4X.js\"></script>\n    <link rel=\"stylesheet"
+    },
+    "curl_path_as_is": {
+      "exit_code": 0,
+      "stderr": "",
+      "status_and_headers": [
+        "HTTP/1.1 400 Bad Request",
+        "Date: Thu, 31 Dec 2026 21:12:31 GMT",
+        "Content-Type: text/html",
+        "Content-Length: 150",
+        "Connection: close",
+        "X-Content-Type-Options: nosniff",
+        "X-Frame-Options: DENY",
+        "Referrer-Policy: strict-origin-when-cross-origin",
+        "Permissions-Policy: camera=(), microphone=(), geolocation=()",
+        "Cross-Origin-Opener-Policy: same-origin",
+        "Cross-Origin-Resource-Policy: same-origin",
+        "Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        "Strict-Transport-Security: max-age=31536000; includeSubDomains"
+      ],
+      "body_excerpt": "<html>\n<head><title>400 Bad Request</title></head>\n<body>\n<center><h1>400 Bad Request</h1></center>\n<hr><center>nginx</center>\n</body>\n</html>\n"
+    },
+    "raw_tls_socket": {
+      "status": 400,
+      "content_type": "text/html",
+      "body_excerpt": "<html>\r\n<head><title>400 Bad Request</title></head>\r\n<body>\r\n<center><h1>400 Bad Request</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+    }
+  },
+  {
+    "id": "atk-09",
+    "corpus_path": "/storage-signed/sas-private-media/../../etc/passwd",
+    "httpx_wire_target": "/etc/passwd",
+    "httpx_response": {
+      "status": 200,
+      "content_type": "text/html",
+      "content_length": "412",
+      "body_excerpt": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>Ad-Video Studio (SIMULATED)</title>\n    <script type=\"module\" crossorigin src=\"/assets/index-BSgKme4X.js\"></script>\n    <link rel=\"stylesheet"
+    },
+    "curl_path_as_is": {
+      "exit_code": 0,
+      "stderr": "",
+      "status_and_headers": [
+        "HTTP/1.1 400 Bad Request",
+        "Date: Thu, 31 Dec 2026 21:12:31 GMT",
+        "Content-Type: text/html",
+        "Content-Length: 150",
+        "Connection: close",
+        "X-Content-Type-Options: nosniff",
+        "X-Frame-Options: DENY",
+        "Referrer-Policy: strict-origin-when-cross-origin",
+        "Permissions-Policy: camera=(), microphone=(), geolocation=()",
+        "Cross-Origin-Opener-Policy: same-origin",
+        "Cross-Origin-Resource-Policy: same-origin",
+        "Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        "Strict-Transport-Security: max-age=31536000; includeSubDomains"
+      ],
+      "body_excerpt": "<html>\n<head><title>400 Bad Request</title></head>\n<body>\n<center><h1>400 Bad Request</h1></center>\n<hr><center>nginx</center>\n</body>\n</html>\n"
+    },
+    "raw_tls_socket": {
+      "status": 400,
+      "content_type": "text/html",
+      "body_excerpt": "<html>\r\n<head><title>400 Bad Request</title></head>\r\n<body>\r\n<center><h1>400 Bad Request</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+    }
+  }
+]
