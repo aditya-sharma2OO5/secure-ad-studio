@@ -1,0 +1,483 @@
+{
+  "anonymous": {
+    "dom_text_length": 268,
+    "canary_in_dom": false,
+    "initial_network_responses": [
+      {
+        "path": "/",
+        "status": 200
+      },
+      {
+        "path": "/assets/index-D9hTe7Ly.css",
+        "status": 200
+      },
+      {
+        "path": "/assets/index-C039Eb5P.js",
+        "status": 200
+      },
+      {
+        "path": "/api/auth/me",
+        "status": 401
+      },
+      {
+        "path": "/api/health/live",
+        "status": 200
+      },
+      {
+        "path": "/api/health/ready",
+        "status": 200
+      },
+      {
+        "path": "/api/auth/me",
+        "status": 401
+      },
+      {
+        "path": "/api/products",
+        "status": 401
+      },
+      {
+        "path": "/api/jobs",
+        "status": 401
+      },
+      {
+        "path": "/api/jobs/309ab1c0-8162-4488-89ae-dc47cacb74f7",
+        "status": 401
+      },
+      {
+        "path": "/api/jobs/309ab1c0-8162-4488-89ae-dc47cacb74f7/output-url",
+        "status": 401
+      },
+      {
+        "path": "/api/credits",
+        "status": 401
+      },
+      {
+        "path": "/api/admin/users",
+        "status": 401
+      },
+      {
+        "path": "/api/admin/jobs",
+        "status": 401
+      },
+      {
+        "path": "/api/admin/audit",
+        "status": 401
+      },
+      {
+        "path": "/metrics",
+        "status": 404
+      },
+      {
+        "path": "/storage-signed/",
+        "status": 403
+      },
+      {
+        "path": "/storage-signed/sas-private-media/",
+        "status": 403
+      },
+      {
+        "path": "/storage-signed/sas-private-media/outputs/fake",
+        "status": 403
+      },
+      {
+        "path": "/.env",
+        "status": 200
+      }
+    ],
+    "storage": {
+      "document_cookie_names": [],
+      "browser_cookies_meta": [],
+      "local_storage_keys": [],
+      "session_storage_keys": []
+    },
+    "probes": [
+      {
+        "method": "GET",
+        "path": "/api/health/live",
+        "status": 200,
+        "content_type": "application/json",
+        "bytes": 15,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/health/ready",
+        "status": 200,
+        "content_type": "application/json",
+        "bytes": 56,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/products",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/309ab1c0-8162-4488-89ae-dc47cacb74f7",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/309ab1c0-8162-4488-89ae-dc47cacb74f7/output-url",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/credits",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/users",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/jobs",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/audit",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/metrics",
+        "status": 404,
+        "content_type": "text/html",
+        "bytes": 548,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/storage-signed/",
+        "status": 403,
+        "content_type": "text/html",
+        "bytes": 548,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/storage-signed/sas-private-media/",
+        "status": 403,
+        "content_type": "text/html",
+        "bytes": 548,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/storage-signed/sas-private-media/outputs/fake",
+        "status": 403,
+        "content_type": "application/xml",
+        "bytes": 227,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/.env",
+        "status": 200,
+        "content_type": "text/html",
+        "bytes": 412,
+        "spa_html_fallback": true,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/.git/config",
+        "status": 200,
+        "content_type": "text/html",
+        "bytes": 412,
+        "spa_html_fallback": true,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/assets/index.js.map",
+        "status": 200,
+        "content_type": "text/html",
+        "bytes": 412,
+        "spa_html_fallback": true,
+        "canary_leaked": false
+      }
+    ]
+  },
+  "user_a": {
+    "login_status": 403,
+    "role": null,
+    "csrf_present": false,
+    "dom_text_length": 268,
+    "canary_in_dom": false,
+    "storage": {
+      "document_cookie_names": [],
+      "browser_cookies_meta": [],
+      "local_storage_keys": [],
+      "session_storage_keys": []
+    },
+    "probes": [
+      {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/products",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/309ab1c0-8162-4488-89ae-dc47cacb74f7",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/309ab1c0-8162-4488-89ae-dc47cacb74f7/output-url",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/credits",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/users",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/jobs",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/audit",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      }
+    ],
+    "own_signed_download": {
+      "status": 200,
+      "bytes": 311,
+      "simulated": true
+    }
+  },
+  "user_b_vs_a": {
+    "login_status": 403,
+    "role": null,
+    "storage": {
+      "document_cookie_names": [],
+      "browser_cookies_meta": [],
+      "local_storage_keys": [],
+      "session_storage_keys": []
+    },
+    "probes": [
+      {
+        "method": "GET",
+        "path": "/api/products",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/309ab1c0-8162-4488-89ae-dc47cacb74f7",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/309ab1c0-8162-4488-89ae-dc47cacb74f7/output-url",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/credits",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/users",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/jobs",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/audit",
+        "status": 401,
+        "content_type": "application/json",
+        "bytes": 36,
+        "spa_html_fallback": false,
+        "canary_leaked": false
+      }
+    ],
+    "cross_user_mutations": {
+      "cancel_status": 401,
+      "generate_with_a_product_status": 401
+    },
+    "tampered_signed_url_download": {
+      "status": 403
+    }
+  },
+  "admin": {
+    "login_status": 403,
+    "role": null,
+    "storage": {
+      "document_cookie_names": [],
+      "browser_cookies_meta": [],
+      "local_storage_keys": [],
+      "session_storage_keys": []
+    },
+    "admin_endpoints": {
+      "/api/admin/users?limit=5": {
+        "status": 401,
+        "row_count": 0,
+        "sample_keys": [],
+        "exposes_password_hash": false,
+        "exposes_token_hash": false
+      },
+      "/api/admin/jobs?limit=5": {
+        "status": 401,
+        "row_count": 0,
+        "sample_keys": [],
+        "exposes_password_hash": false,
+        "exposes_token_hash": false
+      },
+      "/api/admin/audit?limit=5": {
+        "status": 401,
+        "row_count": 0,
+        "sample_keys": [],
+        "exposes_password_hash": false,
+        "exposes_token_hash": false
+      }
+    }
+  }
+}

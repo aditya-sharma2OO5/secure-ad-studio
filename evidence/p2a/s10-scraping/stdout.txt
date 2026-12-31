@@ -1,0 +1,57 @@
+{
+  "target": "https://edge:8443 (local unhardened Nginx edge, FICTIONAL data only)",
+  "fast_scraper_api": {
+    "profile": "fast_scraper_api",
+    "sleep_seconds": 0.0,
+    "requests_total": 61,
+    "items_returned": 60,
+    "blocked_403_429": 0,
+    "edge_blocked": 0,
+    "app_validation_rejected": 0,
+    "app_auth_authz_ratelimit_rejected": 0,
+    "other_errors": 0
+  },
+  "high_rate_spa_pages": {
+    "requests": 30,
+    "http_200": 30,
+    "blocked_403_429": 0,
+    "elapsed_s": 0.078
+  },
+  "bulk_pagination_extraction": {
+    "products_seeded": 15,
+    "products_extracted_single_request": 15,
+    "jobs_extracted_single_request": 0,
+    "ledger_rows_extracted_single_request": 1,
+    "blocked_403_429": 0
+  },
+  "slow_scraper_under_limits": {
+    "profile": "slow_scraper_under_limits",
+    "sleep_seconds": 2.0,
+    "requests_total": 21,
+    "items_returned": 20,
+    "blocked_403_429": 0,
+    "edge_blocked": 0,
+    "app_validation_rejected": 0,
+    "app_auth_authz_ratelimit_rejected": 0,
+    "other_errors": 0
+  },
+  "normal_browsing_control": {
+    "profile": "normal_browsing",
+    "sleep_seconds": 1.0,
+    "requests_total": 11,
+    "items_returned": 10,
+    "blocked_403_429": 0,
+    "edge_blocked": 0,
+    "app_validation_rejected": 0,
+    "app_auth_authz_ratelimit_rejected": 0,
+    "other_errors": 0
+  },
+  "rate_limit_metric_delta": 0.0,
+  "prometheus_alert_rule_groups_loaded": 0,
+  "prometheus_active_alerts": 0,
+  "detection_status": {
+    "fast_scraper": "unblocked_and_unalerted",
+    "slow_scraper": "unblocked_and_unalerted",
+    "normal_browsing_false_blocks": 0
+  }
+}

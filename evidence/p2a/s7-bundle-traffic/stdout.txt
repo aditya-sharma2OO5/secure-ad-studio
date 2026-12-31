@@ -1,0 +1,138 @@
+{
+  "bundle_files_inspected": [
+    "/usr/share/nginx/html/50x.html",
+    "/usr/share/nginx/html/assets/index-C039Eb5P.js",
+    "/usr/share/nginx/html/assets/index-D9hTe7Ly.css",
+    "/usr/share/nginx/html/index.html"
+  ],
+  "bundle_source_maps_found": [],
+  "bundle_gate_findings": [],
+  "bundle_secret_hits": [],
+  "bundle_classifications": [
+    {
+      "file": "/usr/share/nginx/html/assets/index-C039Eb5P.js",
+      "pattern": "api_relative_path",
+      "sample_count": 13,
+      "classification": "public_configuration",
+      "samples": [
+        "/api/admin/audit",
+        "/api/admin/credits/adjust",
+        "/api/admin/jobs",
+        "/api/admin/users",
+        "/api/auth/login",
+        "/api/auth/logout",
+        "/api/auth/me",
+        "/api/auth/register",
+        "/api/credits",
+        "/api/generate"
+      ]
+    }
+  ],
+  "bundle_api_paths_public_config": [
+    "/api/admin/audit",
+    "/api/admin/credits/adjust",
+    "/api/admin/jobs",
+    "/api/admin/users",
+    "/api/auth/login",
+    "/api/auth/logout",
+    "/api/auth/me",
+    "/api/auth/register",
+    "/api/credits",
+    "/api/generate",
+    "/api/jobs",
+    "/api/jobs/",
+    "/api/products"
+  ],
+  "login_cookie_flags": [
+    {
+      "name": "sas_session",
+      "httponly": true,
+      "secure": true,
+      "samesite": "lax"
+    }
+  ],
+  "response_headers": {
+    "GET /": {
+      "server": "nginx",
+      "date": "Thu, 31 Dec 2026 10:07:36 GMT",
+      "content-type": "text/html",
+      "content-length": "412",
+      "connection": "keep-alive",
+      "last-modified": "Tue, 29 Dec 2026 19:25:55 GMT",
+      "etag": "\"6b340943-19c\"",
+      "x-content-type-options": "nosniff, nosniff",
+      "cache-control": "no-cache",
+      "accept-ranges": "bytes",
+      "x-frame-options": "DENY",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "permissions-policy": "camera=(), microphone=(), geolocation=()",
+      "content-security-policy": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "strict-transport-security": "max-age=31536000; includeSubDomains"
+    },
+    "POST /api/auth/login": {
+      "server": "nginx",
+      "date": "Thu, 31 Dec 2026 10:07:36 GMT",
+      "content-type": "application/json",
+      "content-length": "257",
+      "connection": "keep-alive",
+      "set-cookie": "<REDACTED>",
+      "x-request-id": "1a87468ef704a617c3dfcb5867237c36",
+      "x-content-type-options": "nosniff, nosniff",
+      "x-frame-options": "DENY, DENY",
+      "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+      "cache-control": "no-store",
+      "permissions-policy": "camera=(), microphone=(), geolocation=()",
+      "content-security-policy": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "strict-transport-security": "max-age=31536000; includeSubDomains"
+    },
+    "GET /api/auth/me": {
+      "server": "nginx",
+      "date": "Thu, 31 Dec 2026 10:07:36 GMT",
+      "content-type": "application/json",
+      "content-length": "257",
+      "connection": "keep-alive",
+      "x-request-id": "de00e6f83f7b596ca9af888ea50edbcb",
+      "x-content-type-options": "nosniff, nosniff",
+      "x-frame-options": "DENY, DENY",
+      "referrer-policy": "strict-origin-when-cross-origin, strict-origin-when-cross-origin",
+      "cache-control": "no-store",
+      "permissions-policy": "camera=(), microphone=(), geolocation=()",
+      "content-security-policy": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "strict-transport-security": "max-age=31536000; includeSubDomains"
+    }
+  },
+  "artifact_inspection": {
+    "download_status": 200,
+    "expires_in_seconds": 60,
+    "cache_control": "private, no-store",
+    "content_disposition": "attachment",
+    "x_content_type_options": "nosniff",
+    "simulated_label_present": true,
+    "canary_in_artifact": false,
+    "artifact_keys": [
+      "SIMULATED",
+      "attempt",
+      "duration_seconds",
+      "internal_template_digest",
+      "job_id",
+      "notice",
+      "product_id"
+    ]
+  },
+  "canary_hits": [],
+  "traffic_secret_hits": [
+    {
+      "surface": "GET /api/jobs/{id}/output-url",
+      "secret_key": "GARAGE_S3_ACCESS_KEY_ID"
+    }
+  ],
+  "log_secret_hits": [],
+  "signed_url_in_logs_count": 0,
+  "controls_checked_summary": {
+    "csp_has_unsafe_inline_style": true,
+    "server_header_present": true,
+    "server_header_value": "nginx",
+    "coop_header_present": false,
+    "corp_header_present": false
+  }
+}

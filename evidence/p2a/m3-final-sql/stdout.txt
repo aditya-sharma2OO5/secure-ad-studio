@@ -1,0 +1,64 @@
+{
+  "captured_utc": "2026-12-31T10:05:48.736616+00:00",
+  "baseline_commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
+  "window_start_utc": "2026-12-31T00:30:20+00:00",
+  "window_end_utc": "2026-12-31T07:00:30+00:00",
+  "pre_check_idle": {
+    "label": "P2a-M3-final",
+    "started_utc": "2026-12-31T10:05:43.988898+00:00",
+    "finished_utc": "2026-12-31T10:05:44.253928+00:00",
+    "initial_queued": 0,
+    "initial_running": 0,
+    "final_queued": 0,
+    "final_running": 0,
+    "elapsed_s": 0.26,
+    "max_wait_seconds": 600,
+    "idle_achieved": true
+  },
+  "m3_user_count": 300,
+  "m3_total_jobs": 900,
+  "m3_job_states": {
+    "succeeded": 900
+  },
+  "m3_ledger_by_entry_type": {
+    "capture": {
+      "count": 900,
+      "sum_available_delta": 0,
+      "sum_reserved_delta": -9000
+    },
+    "grant": {
+      "count": 300,
+      "sum_available_delta": 30000,
+      "sum_reserved_delta": 0
+    },
+    "reserve": {
+      "count": 900,
+      "sum_available_delta": -9000,
+      "sum_reserved_delta": 9000
+    }
+  },
+  "m3_credit_accounts_summary": {
+    "accounts": 300,
+    "sum_available_balance": 21000,
+    "sum_reserved_balance": 0,
+    "min_available_balance": 70,
+    "max_available_balance": 70,
+    "min_reserved_balance": 0,
+    "max_reserved_balance": 0
+  },
+  "m3_invariants": {
+    "dup_reserve": 0,
+    "dup_settlement": 0,
+    "capture_without_output": 0,
+    "unsettled_terminal_jobs": 0,
+    "non_terminal_jobs": 0,
+    "ledger_drift_or_negative": 0
+  },
+  "global_invariants": {
+    "dup_reserve": 0,
+    "dup_settlement": 0,
+    "capture_without_output": 0,
+    "unsettled_terminal_jobs": 0,
+    "ledger_drift_or_negative": 0
+  }
+}
