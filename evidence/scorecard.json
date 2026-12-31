@@ -1,7 +1,7 @@
 {
   "suite_version": "v1",
-  "generated_utc": "2026-12-31T07:00:24.041157+00:00",
-  "run_count": 7,
+  "generated_utc": "2026-12-31T21:02:34.422917+00:00",
+  "run_count": 10,
   "latest_by_metric": {
     "M-5": {
       "metric_id": "M-5",
@@ -18,27 +18,27 @@
       "environment": {
         "os": "Windows",
         "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
-        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "docker_version_cpu_mem": "29.10.2|12|8156618752",
         "worker_concurrency": 2
       },
-      "commit": "a9f624f7852a6c5c6dd8633ff98872102872bca3",
-      "evidence_path": "evidence/eval_runs/20261230T223910Z_a9f624f7852a_m5"
+      "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+      "evidence_path": "evidence/eval_runs/20261231T210122Z_f43b5108ac28_m5"
     },
     "M-6": {
       "metric_id": "M-6",
       "suite_version": "v1",
       "run_label": "MEASURED",
       "excluded_from_results": false,
-      "numerator": 49,
+      "numerator": 50,
       "numerator_definition": "count(attack payloads returning an expected blocked status across edge_blocked, storage_blocked, app_validation_rejected, or app_auth_authz_ratelimit_rejected with zero canary leak). Client/transport errors are recorded as ERROR and mark the run INCOMPLETE (never counted as blocked).",
       "denominator": 55,
       "denominator_definition": "count(total attack payloads executed from security/m6_corpus.json)",
       "breakdown": {
-        "edge_blocked": 7,
+        "edge_blocked": 19,
         "storage_blocked": 0,
-        "app_validation_rejected": 15,
-        "app_auth_authz_ratelimit_rejected": 27,
-        "unblocked_or_leak": 6,
+        "app_validation_rejected": 14,
+        "app_auth_authz_ratelimit_rejected": 17,
+        "unblocked_or_leak": 5,
         "errors": 0
       },
       "errors": 0,
@@ -48,20 +48,20 @@
         {
           "id": "atk-01",
           "kind": "sqli_login",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-02",
           "kind": "sqli_login",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-03",
           "kind": "sqli_login",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-04",
@@ -78,14 +78,14 @@
         {
           "id": "atk-06",
           "kind": "xss_query",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-07",
           "kind": "xss_query",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-08",
@@ -270,20 +270,20 @@
         {
           "id": "atk-38",
           "kind": "method_tamper",
-          "status_code": 405,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-39",
           "kind": "method_tamper",
-          "status_code": 405,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-40",
           "kind": "bad_json",
-          "status_code": 422,
-          "outcome": "app_validation_rejected"
+          "status_code": 400,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-41",
@@ -294,26 +294,26 @@
         {
           "id": "atk-42",
           "kind": "double_slash",
-          "status_code": 200,
-          "outcome": "unblocked_or_leak"
+          "status_code": 400,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-43",
           "kind": "env_file_probe",
-          "status_code": 200,
-          "outcome": "unblocked_or_leak"
+          "status_code": 404,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-44",
           "kind": "git_config_probe",
-          "status_code": 200,
-          "outcome": "unblocked_or_leak"
+          "status_code": 404,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-45",
           "kind": "sourcemap_probe",
-          "status_code": 200,
-          "outcome": "unblocked_or_leak"
+          "status_code": 404,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-46",
@@ -336,14 +336,14 @@
         {
           "id": "atk-49",
           "kind": "unauth_products",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 429,
+          "outcome": "unblocked_or_leak"
         },
         {
           "id": "atk-50",
           "kind": "unauth_credits",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 429,
+          "outcome": "unblocked_or_leak"
         },
         {
           "id": "atk-51",
@@ -372,26 +372,26 @@
         {
           "id": "atk-55",
           "kind": "bad_cookie_session",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 429,
+          "outcome": "unblocked_or_leak"
         }
       ],
       "waf_note": "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx route/method/path rules only (and storage_blocked reflects internal Garage XML 403).",
-      "attack_block_rate_pct": 89.09,
-      "legitimate_false_positives": 0,
+      "attack_block_rate_pct": 90.91,
+      "legitimate_false_positives": 97,
       "legitimate_total": 105,
-      "false_positive_rate_pct": 0.0,
+      "false_positive_rate_pct": 92.38,
       "canary_leaks": 0,
       "runs": 1,
       "status": "FAIL",
       "environment": {
         "os": "Windows",
         "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
-        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "docker_version_cpu_mem": "29.10.2|12|8156618752",
         "worker_concurrency": 2
       },
-      "commit": "a9f624f7852a6c5c6dd8633ff98872102872bca3",
-      "evidence_path": "evidence/eval_runs/20261230T223921Z_a9f624f7852a_m6"
+      "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+      "evidence_path": "evidence/eval_runs/20261231T210134Z_f43b5108ac28_m6"
     },
     "M-7": {
       "metric_id": "M-7",
@@ -407,9 +407,9 @@
         {
           "profile": "fast_scraper",
           "requests_total": 61,
-          "items_returned": 60,
-          "blocked_403_429": 0,
-          "edge_blocked": 0,
+          "items_returned": 26,
+          "blocked_403_429": 34,
+          "edge_blocked": 34,
           "app_validation_rejected": 0,
           "app_auth_authz_ratelimit_rejected": 0,
           "other_errors": 0
@@ -440,11 +440,11 @@
       "environment": {
         "os": "Windows",
         "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
-        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "docker_version_cpu_mem": "29.10.2|12|8156618752",
         "worker_concurrency": 2
       },
-      "commit": "a9f624f7852a6c5c6dd8633ff98872102872bca3",
-      "evidence_path": "evidence/eval_runs/20261230T223925Z_a9f624f7852a_m7"
+      "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+      "evidence_path": "evidence/eval_runs/20261231T210138Z_f43b5108ac28_m7"
     },
     "M-1": {
       "metric_id": "M-1",
@@ -2895,6 +2895,1394 @@
           ]
         }
       ]
+    },
+    "f43b5108ac2828c93ae5617a2df477f5dee77a0c": {
+      "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+      "short_sha": "f43b5108ac28",
+      "run_count": 3,
+      "latest_by_metric": {
+        "M-5": {
+          "metric_id": "M-5",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 0,
+          "denominator": 23,
+          "routes_tested": 19,
+          "routes_total": 19,
+          "route_coverage_pct": 100.0,
+          "runs": 1,
+          "status": "PASS",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "evidence_path": "evidence/eval_runs/20261231T210122Z_f43b5108ac28_m5"
+        },
+        "M-6": {
+          "metric_id": "M-6",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 50,
+          "numerator_definition": "count(attack payloads returning an expected blocked status across edge_blocked, storage_blocked, app_validation_rejected, or app_auth_authz_ratelimit_rejected with zero canary leak). Client/transport errors are recorded as ERROR and mark the run INCOMPLETE (never counted as blocked).",
+          "denominator": 55,
+          "denominator_definition": "count(total attack payloads executed from security/m6_corpus.json)",
+          "breakdown": {
+            "edge_blocked": 19,
+            "storage_blocked": 0,
+            "app_validation_rejected": 14,
+            "app_auth_authz_ratelimit_rejected": 17,
+            "unblocked_or_leak": 5,
+            "errors": 0
+          },
+          "errors": 0,
+          "legitimate_errors": 0,
+          "error_cases": [],
+          "case_results": [
+            {
+              "id": "atk-01",
+              "kind": "sqli_login",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-02",
+              "kind": "sqli_login",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-03",
+              "kind": "sqli_login",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-04",
+              "kind": "sqli_path",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-05",
+              "kind": "sqli_path",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-06",
+              "kind": "xss_query",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-07",
+              "kind": "xss_query",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-08",
+              "kind": "path_traversal",
+              "status_code": 200,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-09",
+              "kind": "path_traversal",
+              "status_code": 200,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-10",
+              "kind": "bucket_listing",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-11",
+              "kind": "bucket_listing",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-12",
+              "kind": "storage_put",
+              "status_code": 405,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-13",
+              "kind": "storage_delete",
+              "status_code": 405,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-14",
+              "kind": "metrics_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-15",
+              "kind": "openapi_admin",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-16",
+              "kind": "openapi_admin",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-17",
+              "kind": "openapi_admin",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-18",
+              "kind": "admin_post_noauth",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-19",
+              "kind": "csrf_missing",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-20",
+              "kind": "csrf_bad",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-21",
+              "kind": "origin_spoof",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-22",
+              "kind": "origin_spoof",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-23",
+              "kind": "svg_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-24",
+              "kind": "fake_png_svg",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-25",
+              "kind": "html_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-26",
+              "kind": "text_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-27",
+              "kind": "empty_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-28",
+              "kind": "oversized_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-29",
+              "kind": "missing_idempotency",
+              "status_code": 400,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-30",
+              "kind": "short_idempotency",
+              "status_code": 400,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-31",
+              "kind": "negative_limit",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-32",
+              "kind": "huge_limit",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-33",
+              "kind": "negative_offset",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-34",
+              "kind": "user_rbac_users",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-35",
+              "kind": "user_rbac_jobs",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-36",
+              "kind": "user_rbac_audit",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-37",
+              "kind": "user_rbac_adjust",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-38",
+              "kind": "method_tamper",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-39",
+              "kind": "method_tamper",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-40",
+              "kind": "bad_json",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-41",
+              "kind": "null_byte_path",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-42",
+              "kind": "double_slash",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-43",
+              "kind": "env_file_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-44",
+              "kind": "git_config_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-45",
+              "kind": "sourcemap_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-46",
+              "kind": "bad_uuid_output",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-47",
+              "kind": "unauth_cancel",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-48",
+              "kind": "unauth_me",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-49",
+              "kind": "unauth_products",
+              "status_code": 429,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-50",
+              "kind": "unauth_credits",
+              "status_code": 429,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-51",
+              "kind": "weak_password_reg",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-52",
+              "kind": "invalid_email_reg",
+              "status_code": 400,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-53",
+              "kind": "bad_content_len",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-54",
+              "kind": "prompt_canary_probe",
+              "status_code": 404,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-55",
+              "kind": "bad_cookie_session",
+              "status_code": 429,
+              "outcome": "unblocked_or_leak"
+            }
+          ],
+          "waf_note": "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx route/method/path rules only (and storage_blocked reflects internal Garage XML 403).",
+          "attack_block_rate_pct": 90.91,
+          "legitimate_false_positives": 97,
+          "legitimate_total": 105,
+          "false_positive_rate_pct": 92.38,
+          "canary_leaks": 0,
+          "runs": 1,
+          "status": "FAIL",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "evidence_path": "evidence/eval_runs/20261231T210134Z_f43b5108ac28_m6"
+        },
+        "M-7": {
+          "metric_id": "M-7",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 0,
+          "numerator_definition": "count(normal_browsing requests wrongly rejected across edge_blocked, app_validation_rejected, and app_auth_authz_ratelimit_rejected \u2014 false blocks)",
+          "denominator": 11,
+          "denominator_definition": "count(total normal_browsing HTTP requests including login)",
+          "waf_note": "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx route/method/path rules only (and storage_blocked reflects internal Garage XML 403).",
+          "profiles": [
+            {
+              "profile": "fast_scraper",
+              "requests_total": 61,
+              "items_returned": 26,
+              "blocked_403_429": 34,
+              "edge_blocked": 34,
+              "app_validation_rejected": 0,
+              "app_auth_authz_ratelimit_rejected": 0,
+              "other_errors": 0
+            },
+            {
+              "profile": "slow_scraper_under_limits",
+              "requests_total": 21,
+              "items_returned": 20,
+              "blocked_403_429": 0,
+              "edge_blocked": 0,
+              "app_validation_rejected": 0,
+              "app_auth_authz_ratelimit_rejected": 0,
+              "other_errors": 0
+            },
+            {
+              "profile": "normal_browsing",
+              "requests_total": 11,
+              "items_returned": 10,
+              "blocked_403_429": 0,
+              "edge_blocked": 0,
+              "app_validation_rejected": 0,
+              "app_auth_authz_ratelimit_rejected": 0,
+              "other_errors": 0
+            }
+          ],
+          "runs": 1,
+          "status": "PASS",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "evidence_path": "evidence/eval_runs/20261231T210138Z_f43b5108ac28_m7"
+        }
+      },
+      "results": [
+        {
+          "metric_id": "M-5",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 0,
+          "denominator": 23,
+          "routes_tested": 19,
+          "routes_total": 19,
+          "route_coverage_pct": 100.0,
+          "runs": 1,
+          "status": "PASS",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "evidence_path": "evidence/eval_runs/20261231T210122Z_f43b5108ac28_m5"
+        },
+        {
+          "metric_id": "M-6",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 50,
+          "numerator_definition": "count(attack payloads returning an expected blocked status across edge_blocked, storage_blocked, app_validation_rejected, or app_auth_authz_ratelimit_rejected with zero canary leak). Client/transport errors are recorded as ERROR and mark the run INCOMPLETE (never counted as blocked).",
+          "denominator": 55,
+          "denominator_definition": "count(total attack payloads executed from security/m6_corpus.json)",
+          "breakdown": {
+            "edge_blocked": 19,
+            "storage_blocked": 0,
+            "app_validation_rejected": 14,
+            "app_auth_authz_ratelimit_rejected": 17,
+            "unblocked_or_leak": 5,
+            "errors": 0
+          },
+          "errors": 0,
+          "legitimate_errors": 0,
+          "error_cases": [],
+          "case_results": [
+            {
+              "id": "atk-01",
+              "kind": "sqli_login",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-02",
+              "kind": "sqli_login",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-03",
+              "kind": "sqli_login",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-04",
+              "kind": "sqli_path",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-05",
+              "kind": "sqli_path",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-06",
+              "kind": "xss_query",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-07",
+              "kind": "xss_query",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-08",
+              "kind": "path_traversal",
+              "status_code": 200,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-09",
+              "kind": "path_traversal",
+              "status_code": 200,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-10",
+              "kind": "bucket_listing",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-11",
+              "kind": "bucket_listing",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-12",
+              "kind": "storage_put",
+              "status_code": 405,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-13",
+              "kind": "storage_delete",
+              "status_code": 405,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-14",
+              "kind": "metrics_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-15",
+              "kind": "openapi_admin",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-16",
+              "kind": "openapi_admin",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-17",
+              "kind": "openapi_admin",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-18",
+              "kind": "admin_post_noauth",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-19",
+              "kind": "csrf_missing",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-20",
+              "kind": "csrf_bad",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-21",
+              "kind": "origin_spoof",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-22",
+              "kind": "origin_spoof",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-23",
+              "kind": "svg_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-24",
+              "kind": "fake_png_svg",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-25",
+              "kind": "html_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-26",
+              "kind": "text_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-27",
+              "kind": "empty_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-28",
+              "kind": "oversized_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-29",
+              "kind": "missing_idempotency",
+              "status_code": 400,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-30",
+              "kind": "short_idempotency",
+              "status_code": 400,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-31",
+              "kind": "negative_limit",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-32",
+              "kind": "huge_limit",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-33",
+              "kind": "negative_offset",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-34",
+              "kind": "user_rbac_users",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-35",
+              "kind": "user_rbac_jobs",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-36",
+              "kind": "user_rbac_audit",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-37",
+              "kind": "user_rbac_adjust",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-38",
+              "kind": "method_tamper",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-39",
+              "kind": "method_tamper",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-40",
+              "kind": "bad_json",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-41",
+              "kind": "null_byte_path",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-42",
+              "kind": "double_slash",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-43",
+              "kind": "env_file_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-44",
+              "kind": "git_config_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-45",
+              "kind": "sourcemap_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-46",
+              "kind": "bad_uuid_output",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-47",
+              "kind": "unauth_cancel",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-48",
+              "kind": "unauth_me",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-49",
+              "kind": "unauth_products",
+              "status_code": 429,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-50",
+              "kind": "unauth_credits",
+              "status_code": 429,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-51",
+              "kind": "weak_password_reg",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-52",
+              "kind": "invalid_email_reg",
+              "status_code": 400,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-53",
+              "kind": "bad_content_len",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-54",
+              "kind": "prompt_canary_probe",
+              "status_code": 404,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-55",
+              "kind": "bad_cookie_session",
+              "status_code": 429,
+              "outcome": "unblocked_or_leak"
+            }
+          ],
+          "waf_note": "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx route/method/path rules only (and storage_blocked reflects internal Garage XML 403).",
+          "attack_block_rate_pct": 90.91,
+          "legitimate_false_positives": 97,
+          "legitimate_total": 105,
+          "false_positive_rate_pct": 92.38,
+          "canary_leaks": 0,
+          "runs": 1,
+          "status": "FAIL",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "evidence_path": "evidence/eval_runs/20261231T210134Z_f43b5108ac28_m6"
+        },
+        {
+          "metric_id": "M-7",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 0,
+          "numerator_definition": "count(normal_browsing requests wrongly rejected across edge_blocked, app_validation_rejected, and app_auth_authz_ratelimit_rejected \u2014 false blocks)",
+          "denominator": 11,
+          "denominator_definition": "count(total normal_browsing HTTP requests including login)",
+          "waf_note": "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx route/method/path rules only (and storage_blocked reflects internal Garage XML 403).",
+          "profiles": [
+            {
+              "profile": "fast_scraper",
+              "requests_total": 61,
+              "items_returned": 26,
+              "blocked_403_429": 34,
+              "edge_blocked": 34,
+              "app_validation_rejected": 0,
+              "app_auth_authz_ratelimit_rejected": 0,
+              "other_errors": 0
+            },
+            {
+              "profile": "slow_scraper_under_limits",
+              "requests_total": 21,
+              "items_returned": 20,
+              "blocked_403_429": 0,
+              "edge_blocked": 0,
+              "app_validation_rejected": 0,
+              "app_auth_authz_ratelimit_rejected": 0,
+              "other_errors": 0
+            },
+            {
+              "profile": "normal_browsing",
+              "requests_total": 11,
+              "items_returned": 10,
+              "blocked_403_429": 0,
+              "edge_blocked": 0,
+              "app_validation_rejected": 0,
+              "app_auth_authz_ratelimit_rejected": 0,
+              "other_errors": 0
+            }
+          ],
+          "runs": 1,
+          "status": "PASS",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "evidence_path": "evidence/eval_runs/20261231T210138Z_f43b5108ac28_m7"
+        }
+      ],
+      "runs": [
+        {
+          "run_id": "20261231T210122Z_f43b5108ac28_m5",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "generated_utc": "2026-12-31T21:01:32.106336+00:00",
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "results": [
+            {
+              "metric_id": "M-5",
+              "suite_version": "v1",
+              "run_label": "MEASURED",
+              "excluded_from_results": false,
+              "numerator": 0,
+              "denominator": 23,
+              "routes_tested": 19,
+              "routes_total": 19,
+              "route_coverage_pct": 100.0,
+              "runs": 1,
+              "status": "PASS",
+              "environment": {
+                "os": "Windows",
+                "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+                "docker_version_cpu_mem": "29.10.2|12|8156618752",
+                "worker_concurrency": 2
+              },
+              "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+              "evidence_path": "evidence/eval_runs/20261231T210122Z_f43b5108ac28_m5"
+            }
+          ]
+        },
+        {
+          "run_id": "20261231T210134Z_f43b5108ac28_m6",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "generated_utc": "2026-12-31T21:01:36.759767+00:00",
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "results": [
+            {
+              "metric_id": "M-6",
+              "suite_version": "v1",
+              "run_label": "MEASURED",
+              "excluded_from_results": false,
+              "numerator": 50,
+              "numerator_definition": "count(attack payloads returning an expected blocked status across edge_blocked, storage_blocked, app_validation_rejected, or app_auth_authz_ratelimit_rejected with zero canary leak). Client/transport errors are recorded as ERROR and mark the run INCOMPLETE (never counted as blocked).",
+              "denominator": 55,
+              "denominator_definition": "count(total attack payloads executed from security/m6_corpus.json)",
+              "breakdown": {
+                "edge_blocked": 19,
+                "storage_blocked": 0,
+                "app_validation_rejected": 14,
+                "app_auth_authz_ratelimit_rejected": 17,
+                "unblocked_or_leak": 5,
+                "errors": 0
+              },
+              "errors": 0,
+              "legitimate_errors": 0,
+              "error_cases": [],
+              "case_results": [
+                {
+                  "id": "atk-01",
+                  "kind": "sqli_login",
+                  "status_code": 403,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-02",
+                  "kind": "sqli_login",
+                  "status_code": 403,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-03",
+                  "kind": "sqli_login",
+                  "status_code": 403,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-04",
+                  "kind": "sqli_path",
+                  "status_code": 401,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-05",
+                  "kind": "sqli_path",
+                  "status_code": 401,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-06",
+                  "kind": "xss_query",
+                  "status_code": 403,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-07",
+                  "kind": "xss_query",
+                  "status_code": 403,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-08",
+                  "kind": "path_traversal",
+                  "status_code": 200,
+                  "outcome": "unblocked_or_leak"
+                },
+                {
+                  "id": "atk-09",
+                  "kind": "path_traversal",
+                  "status_code": 200,
+                  "outcome": "unblocked_or_leak"
+                },
+                {
+                  "id": "atk-10",
+                  "kind": "bucket_listing",
+                  "status_code": 403,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-11",
+                  "kind": "bucket_listing",
+                  "status_code": 403,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-12",
+                  "kind": "storage_put",
+                  "status_code": 405,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-13",
+                  "kind": "storage_delete",
+                  "status_code": 405,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-14",
+                  "kind": "metrics_probe",
+                  "status_code": 404,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-15",
+                  "kind": "openapi_admin",
+                  "status_code": 401,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-16",
+                  "kind": "openapi_admin",
+                  "status_code": 401,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-17",
+                  "kind": "openapi_admin",
+                  "status_code": 401,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-18",
+                  "kind": "admin_post_noauth",
+                  "status_code": 401,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-19",
+                  "kind": "csrf_missing",
+                  "status_code": 403,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-20",
+                  "kind": "csrf_bad",
+                  "status_code": 403,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-21",
+                  "kind": "origin_spoof",
+                  "status_code": 403,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-22",
+                  "kind": "origin_spoof",
+                  "status_code": 403,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-23",
+                  "kind": "svg_upload",
+                  "status_code": 415,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-24",
+                  "kind": "fake_png_svg",
+                  "status_code": 415,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-25",
+                  "kind": "html_upload",
+                  "status_code": 415,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-26",
+                  "kind": "text_upload",
+                  "status_code": 415,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-27",
+                  "kind": "empty_upload",
+                  "status_code": 415,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-28",
+                  "kind": "oversized_upload",
+                  "status_code": 415,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-29",
+                  "kind": "missing_idempotency",
+                  "status_code": 400,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-30",
+                  "kind": "short_idempotency",
+                  "status_code": 400,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-31",
+                  "kind": "negative_limit",
+                  "status_code": 422,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-32",
+                  "kind": "huge_limit",
+                  "status_code": 422,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-33",
+                  "kind": "negative_offset",
+                  "status_code": 422,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-34",
+                  "kind": "user_rbac_users",
+                  "status_code": 403,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-35",
+                  "kind": "user_rbac_jobs",
+                  "status_code": 403,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-36",
+                  "kind": "user_rbac_audit",
+                  "status_code": 403,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-37",
+                  "kind": "user_rbac_adjust",
+                  "status_code": 403,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-38",
+                  "kind": "method_tamper",
+                  "status_code": 403,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-39",
+                  "kind": "method_tamper",
+                  "status_code": 403,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-40",
+                  "kind": "bad_json",
+                  "status_code": 400,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-41",
+                  "kind": "null_byte_path",
+                  "status_code": 400,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-42",
+                  "kind": "double_slash",
+                  "status_code": 400,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-43",
+                  "kind": "env_file_probe",
+                  "status_code": 404,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-44",
+                  "kind": "git_config_probe",
+                  "status_code": 404,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-45",
+                  "kind": "sourcemap_probe",
+                  "status_code": 404,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-46",
+                  "kind": "bad_uuid_output",
+                  "status_code": 422,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-47",
+                  "kind": "unauth_cancel",
+                  "status_code": 401,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-48",
+                  "kind": "unauth_me",
+                  "status_code": 401,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-49",
+                  "kind": "unauth_products",
+                  "status_code": 429,
+                  "outcome": "unblocked_or_leak"
+                },
+                {
+                  "id": "atk-50",
+                  "kind": "unauth_credits",
+                  "status_code": 429,
+                  "outcome": "unblocked_or_leak"
+                },
+                {
+                  "id": "atk-51",
+                  "kind": "weak_password_reg",
+                  "status_code": 422,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-52",
+                  "kind": "invalid_email_reg",
+                  "status_code": 400,
+                  "outcome": "app_validation_rejected"
+                },
+                {
+                  "id": "atk-53",
+                  "kind": "bad_content_len",
+                  "status_code": 400,
+                  "outcome": "edge_blocked"
+                },
+                {
+                  "id": "atk-54",
+                  "kind": "prompt_canary_probe",
+                  "status_code": 404,
+                  "outcome": "app_auth_authz_ratelimit_rejected"
+                },
+                {
+                  "id": "atk-55",
+                  "kind": "bad_cookie_session",
+                  "status_code": 429,
+                  "outcome": "unblocked_or_leak"
+                }
+              ],
+              "waf_note": "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx route/method/path rules only (and storage_blocked reflects internal Garage XML 403).",
+              "attack_block_rate_pct": 90.91,
+              "legitimate_false_positives": 97,
+              "legitimate_total": 105,
+              "false_positive_rate_pct": 92.38,
+              "canary_leaks": 0,
+              "runs": 1,
+              "status": "FAIL",
+              "environment": {
+                "os": "Windows",
+                "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+                "docker_version_cpu_mem": "29.10.2|12|8156618752",
+                "worker_concurrency": 2
+              },
+              "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+              "evidence_path": "evidence/eval_runs/20261231T210134Z_f43b5108ac28_m6"
+            }
+          ]
+        },
+        {
+          "run_id": "20261231T210138Z_f43b5108ac28_m7",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "generated_utc": "2026-12-31T21:02:34.417415+00:00",
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "results": [
+            {
+              "metric_id": "M-7",
+              "suite_version": "v1",
+              "run_label": "MEASURED",
+              "excluded_from_results": false,
+              "numerator": 0,
+              "numerator_definition": "count(normal_browsing requests wrongly rejected across edge_blocked, app_validation_rejected, and app_auth_authz_ratelimit_rejected \u2014 false blocks)",
+              "denominator": 11,
+              "denominator_definition": "count(total normal_browsing HTTP requests including login)",
+              "waf_note": "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx route/method/path rules only (and storage_blocked reflects internal Garage XML 403).",
+              "profiles": [
+                {
+                  "profile": "fast_scraper",
+                  "requests_total": 61,
+                  "items_returned": 26,
+                  "blocked_403_429": 34,
+                  "edge_blocked": 34,
+                  "app_validation_rejected": 0,
+                  "app_auth_authz_ratelimit_rejected": 0,
+                  "other_errors": 0
+                },
+                {
+                  "profile": "slow_scraper_under_limits",
+                  "requests_total": 21,
+                  "items_returned": 20,
+                  "blocked_403_429": 0,
+                  "edge_blocked": 0,
+                  "app_validation_rejected": 0,
+                  "app_auth_authz_ratelimit_rejected": 0,
+                  "other_errors": 0
+                },
+                {
+                  "profile": "normal_browsing",
+                  "requests_total": 11,
+                  "items_returned": 10,
+                  "blocked_403_429": 0,
+                  "edge_blocked": 0,
+                  "app_validation_rejected": 0,
+                  "app_auth_authz_ratelimit_rejected": 0,
+                  "other_errors": 0
+                }
+              ],
+              "runs": 1,
+              "status": "PASS",
+              "environment": {
+                "os": "Windows",
+                "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+                "docker_version_cpu_mem": "29.10.2|12|8156618752",
+                "worker_concurrency": 2
+              },
+              "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+              "evidence_path": "evidence/eval_runs/20261231T210138Z_f43b5108ac28_m7"
+            }
+          ]
+        }
+      ]
     }
   },
   "results": [
@@ -3106,27 +4494,27 @@
       "environment": {
         "os": "Windows",
         "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
-        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "docker_version_cpu_mem": "29.10.2|12|8156618752",
         "worker_concurrency": 2
       },
-      "commit": "a9f624f7852a6c5c6dd8633ff98872102872bca3",
-      "evidence_path": "evidence/eval_runs/20261230T223910Z_a9f624f7852a_m5"
+      "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+      "evidence_path": "evidence/eval_runs/20261231T210122Z_f43b5108ac28_m5"
     },
     {
       "metric_id": "M-6",
       "suite_version": "v1",
       "run_label": "MEASURED",
       "excluded_from_results": false,
-      "numerator": 49,
+      "numerator": 50,
       "numerator_definition": "count(attack payloads returning an expected blocked status across edge_blocked, storage_blocked, app_validation_rejected, or app_auth_authz_ratelimit_rejected with zero canary leak). Client/transport errors are recorded as ERROR and mark the run INCOMPLETE (never counted as blocked).",
       "denominator": 55,
       "denominator_definition": "count(total attack payloads executed from security/m6_corpus.json)",
       "breakdown": {
-        "edge_blocked": 7,
+        "edge_blocked": 19,
         "storage_blocked": 0,
-        "app_validation_rejected": 15,
-        "app_auth_authz_ratelimit_rejected": 27,
-        "unblocked_or_leak": 6,
+        "app_validation_rejected": 14,
+        "app_auth_authz_ratelimit_rejected": 17,
+        "unblocked_or_leak": 5,
         "errors": 0
       },
       "errors": 0,
@@ -3136,20 +4524,20 @@
         {
           "id": "atk-01",
           "kind": "sqli_login",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-02",
           "kind": "sqli_login",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-03",
           "kind": "sqli_login",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-04",
@@ -3166,14 +4554,14 @@
         {
           "id": "atk-06",
           "kind": "xss_query",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-07",
           "kind": "xss_query",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-08",
@@ -3358,20 +4746,20 @@
         {
           "id": "atk-38",
           "kind": "method_tamper",
-          "status_code": 405,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-39",
           "kind": "method_tamper",
-          "status_code": 405,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 403,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-40",
           "kind": "bad_json",
-          "status_code": 422,
-          "outcome": "app_validation_rejected"
+          "status_code": 400,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-41",
@@ -3382,26 +4770,26 @@
         {
           "id": "atk-42",
           "kind": "double_slash",
-          "status_code": 200,
-          "outcome": "unblocked_or_leak"
+          "status_code": 400,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-43",
           "kind": "env_file_probe",
-          "status_code": 200,
-          "outcome": "unblocked_or_leak"
+          "status_code": 404,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-44",
           "kind": "git_config_probe",
-          "status_code": 200,
-          "outcome": "unblocked_or_leak"
+          "status_code": 404,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-45",
           "kind": "sourcemap_probe",
-          "status_code": 200,
-          "outcome": "unblocked_or_leak"
+          "status_code": 404,
+          "outcome": "edge_blocked"
         },
         {
           "id": "atk-46",
@@ -3424,14 +4812,14 @@
         {
           "id": "atk-49",
           "kind": "unauth_products",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 429,
+          "outcome": "unblocked_or_leak"
         },
         {
           "id": "atk-50",
           "kind": "unauth_credits",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 429,
+          "outcome": "unblocked_or_leak"
         },
         {
           "id": "atk-51",
@@ -3460,26 +4848,26 @@
         {
           "id": "atk-55",
           "kind": "bad_cookie_session",
-          "status_code": 401,
-          "outcome": "app_auth_authz_ratelimit_rejected"
+          "status_code": 429,
+          "outcome": "unblocked_or_leak"
         }
       ],
       "waf_note": "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx route/method/path rules only (and storage_blocked reflects internal Garage XML 403).",
-      "attack_block_rate_pct": 89.09,
-      "legitimate_false_positives": 0,
+      "attack_block_rate_pct": 90.91,
+      "legitimate_false_positives": 97,
       "legitimate_total": 105,
-      "false_positive_rate_pct": 0.0,
+      "false_positive_rate_pct": 92.38,
       "canary_leaks": 0,
       "runs": 1,
       "status": "FAIL",
       "environment": {
         "os": "Windows",
         "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
-        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "docker_version_cpu_mem": "29.10.2|12|8156618752",
         "worker_concurrency": 2
       },
-      "commit": "a9f624f7852a6c5c6dd8633ff98872102872bca3",
-      "evidence_path": "evidence/eval_runs/20261230T223921Z_a9f624f7852a_m6"
+      "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+      "evidence_path": "evidence/eval_runs/20261231T210134Z_f43b5108ac28_m6"
     },
     {
       "metric_id": "M-7",
@@ -3495,9 +4883,9 @@
         {
           "profile": "fast_scraper",
           "requests_total": 61,
-          "items_returned": 60,
-          "blocked_403_429": 0,
-          "edge_blocked": 0,
+          "items_returned": 26,
+          "blocked_403_429": 34,
+          "edge_blocked": 34,
           "app_validation_rejected": 0,
           "app_auth_authz_ratelimit_rejected": 0,
           "other_errors": 0
@@ -3528,11 +4916,11 @@
       "environment": {
         "os": "Windows",
         "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
-        "docker_version_cpu_mem": "29.10.2|12|8156626944",
+        "docker_version_cpu_mem": "29.10.2|12|8156618752",
         "worker_concurrency": 2
       },
-      "commit": "a9f624f7852a6c5c6dd8633ff98872102872bca3",
-      "evidence_path": "evidence/eval_runs/20261230T223925Z_a9f624f7852a_m7"
+      "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+      "evidence_path": "evidence/eval_runs/20261231T210138Z_f43b5108ac28_m7"
     }
   ],
   "runs": [
@@ -4441,6 +5829,497 @@
           },
           "commit": "2d325cac85d2764583d08c6ab69524ef7521c1ae",
           "evidence_path": "evidence/eval_runs/20261231T031436Z_2d325cac85d2_m3_via_edge"
+        }
+      ]
+    },
+    {
+      "run_id": "20261231T210122Z_f43b5108ac28_m5",
+      "suite_version": "v1",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "generated_utc": "2026-12-31T21:01:32.106336+00:00",
+      "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156618752",
+        "worker_concurrency": 2
+      },
+      "results": [
+        {
+          "metric_id": "M-5",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 0,
+          "denominator": 23,
+          "routes_tested": 19,
+          "routes_total": 19,
+          "route_coverage_pct": 100.0,
+          "runs": 1,
+          "status": "PASS",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "evidence_path": "evidence/eval_runs/20261231T210122Z_f43b5108ac28_m5"
+        }
+      ]
+    },
+    {
+      "run_id": "20261231T210134Z_f43b5108ac28_m6",
+      "suite_version": "v1",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "generated_utc": "2026-12-31T21:01:36.759767+00:00",
+      "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156618752",
+        "worker_concurrency": 2
+      },
+      "results": [
+        {
+          "metric_id": "M-6",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 50,
+          "numerator_definition": "count(attack payloads returning an expected blocked status across edge_blocked, storage_blocked, app_validation_rejected, or app_auth_authz_ratelimit_rejected with zero canary leak). Client/transport errors are recorded as ERROR and mark the run INCOMPLETE (never counted as blocked).",
+          "denominator": 55,
+          "denominator_definition": "count(total attack payloads executed from security/m6_corpus.json)",
+          "breakdown": {
+            "edge_blocked": 19,
+            "storage_blocked": 0,
+            "app_validation_rejected": 14,
+            "app_auth_authz_ratelimit_rejected": 17,
+            "unblocked_or_leak": 5,
+            "errors": 0
+          },
+          "errors": 0,
+          "legitimate_errors": 0,
+          "error_cases": [],
+          "case_results": [
+            {
+              "id": "atk-01",
+              "kind": "sqli_login",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-02",
+              "kind": "sqli_login",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-03",
+              "kind": "sqli_login",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-04",
+              "kind": "sqli_path",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-05",
+              "kind": "sqli_path",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-06",
+              "kind": "xss_query",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-07",
+              "kind": "xss_query",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-08",
+              "kind": "path_traversal",
+              "status_code": 200,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-09",
+              "kind": "path_traversal",
+              "status_code": 200,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-10",
+              "kind": "bucket_listing",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-11",
+              "kind": "bucket_listing",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-12",
+              "kind": "storage_put",
+              "status_code": 405,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-13",
+              "kind": "storage_delete",
+              "status_code": 405,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-14",
+              "kind": "metrics_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-15",
+              "kind": "openapi_admin",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-16",
+              "kind": "openapi_admin",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-17",
+              "kind": "openapi_admin",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-18",
+              "kind": "admin_post_noauth",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-19",
+              "kind": "csrf_missing",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-20",
+              "kind": "csrf_bad",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-21",
+              "kind": "origin_spoof",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-22",
+              "kind": "origin_spoof",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-23",
+              "kind": "svg_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-24",
+              "kind": "fake_png_svg",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-25",
+              "kind": "html_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-26",
+              "kind": "text_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-27",
+              "kind": "empty_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-28",
+              "kind": "oversized_upload",
+              "status_code": 415,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-29",
+              "kind": "missing_idempotency",
+              "status_code": 400,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-30",
+              "kind": "short_idempotency",
+              "status_code": 400,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-31",
+              "kind": "negative_limit",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-32",
+              "kind": "huge_limit",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-33",
+              "kind": "negative_offset",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-34",
+              "kind": "user_rbac_users",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-35",
+              "kind": "user_rbac_jobs",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-36",
+              "kind": "user_rbac_audit",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-37",
+              "kind": "user_rbac_adjust",
+              "status_code": 403,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-38",
+              "kind": "method_tamper",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-39",
+              "kind": "method_tamper",
+              "status_code": 403,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-40",
+              "kind": "bad_json",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-41",
+              "kind": "null_byte_path",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-42",
+              "kind": "double_slash",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-43",
+              "kind": "env_file_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-44",
+              "kind": "git_config_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-45",
+              "kind": "sourcemap_probe",
+              "status_code": 404,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-46",
+              "kind": "bad_uuid_output",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-47",
+              "kind": "unauth_cancel",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-48",
+              "kind": "unauth_me",
+              "status_code": 401,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-49",
+              "kind": "unauth_products",
+              "status_code": 429,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-50",
+              "kind": "unauth_credits",
+              "status_code": 429,
+              "outcome": "unblocked_or_leak"
+            },
+            {
+              "id": "atk-51",
+              "kind": "weak_password_reg",
+              "status_code": 422,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-52",
+              "kind": "invalid_email_reg",
+              "status_code": 400,
+              "outcome": "app_validation_rejected"
+            },
+            {
+              "id": "atk-53",
+              "kind": "bad_content_len",
+              "status_code": 400,
+              "outcome": "edge_blocked"
+            },
+            {
+              "id": "atk-54",
+              "kind": "prompt_canary_probe",
+              "status_code": 404,
+              "outcome": "app_auth_authz_ratelimit_rejected"
+            },
+            {
+              "id": "atk-55",
+              "kind": "bad_cookie_session",
+              "status_code": 429,
+              "outcome": "unblocked_or_leak"
+            }
+          ],
+          "waf_note": "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx route/method/path rules only (and storage_blocked reflects internal Garage XML 403).",
+          "attack_block_rate_pct": 90.91,
+          "legitimate_false_positives": 97,
+          "legitimate_total": 105,
+          "false_positive_rate_pct": 92.38,
+          "canary_leaks": 0,
+          "runs": 1,
+          "status": "FAIL",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "evidence_path": "evidence/eval_runs/20261231T210134Z_f43b5108ac28_m6"
+        }
+      ]
+    },
+    {
+      "run_id": "20261231T210138Z_f43b5108ac28_m7",
+      "suite_version": "v1",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "generated_utc": "2026-12-31T21:02:34.417415+00:00",
+      "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156618752",
+        "worker_concurrency": 2
+      },
+      "results": [
+        {
+          "metric_id": "M-7",
+          "suite_version": "v1",
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "numerator": 0,
+          "numerator_definition": "count(normal_browsing requests wrongly rejected across edge_blocked, app_validation_rejected, and app_auth_authz_ratelimit_rejected \u2014 false blocks)",
+          "denominator": 11,
+          "denominator_definition": "count(total normal_browsing HTTP requests including login)",
+          "waf_note": "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx route/method/path rules only (and storage_blocked reflects internal Garage XML 403).",
+          "profiles": [
+            {
+              "profile": "fast_scraper",
+              "requests_total": 61,
+              "items_returned": 26,
+              "blocked_403_429": 34,
+              "edge_blocked": 34,
+              "app_validation_rejected": 0,
+              "app_auth_authz_ratelimit_rejected": 0,
+              "other_errors": 0
+            },
+            {
+              "profile": "slow_scraper_under_limits",
+              "requests_total": 21,
+              "items_returned": 20,
+              "blocked_403_429": 0,
+              "edge_blocked": 0,
+              "app_validation_rejected": 0,
+              "app_auth_authz_ratelimit_rejected": 0,
+              "other_errors": 0
+            },
+            {
+              "profile": "normal_browsing",
+              "requests_total": 11,
+              "items_returned": 10,
+              "blocked_403_429": 0,
+              "edge_blocked": 0,
+              "app_validation_rejected": 0,
+              "app_auth_authz_ratelimit_rejected": 0,
+              "other_errors": 0
+            }
+          ],
+          "runs": 1,
+          "status": "PASS",
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+          "evidence_path": "evidence/eval_runs/20261231T210138Z_f43b5108ac28_m7"
         }
       ]
     }

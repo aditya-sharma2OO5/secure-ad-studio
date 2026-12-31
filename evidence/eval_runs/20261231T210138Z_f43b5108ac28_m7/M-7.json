@@ -1,0 +1,53 @@
+{
+  "metric_id": "M-7",
+  "suite_version": "v1",
+  "run_label": "MEASURED",
+  "excluded_from_results": false,
+  "numerator": 0,
+  "numerator_definition": "count(normal_browsing requests wrongly rejected across edge_blocked, app_validation_rejected, and app_auth_authz_ratelimit_rejected \u2014 false blocks)",
+  "denominator": 11,
+  "denominator_definition": "count(total normal_browsing HTTP requests including login)",
+  "waf_note": "OWASP CRS WAF is not deployed yet (planned P2); edge_blocked reflects Nginx route/method/path rules only (and storage_blocked reflects internal Garage XML 403).",
+  "profiles": [
+    {
+      "profile": "fast_scraper",
+      "requests_total": 61,
+      "items_returned": 26,
+      "blocked_403_429": 34,
+      "edge_blocked": 34,
+      "app_validation_rejected": 0,
+      "app_auth_authz_ratelimit_rejected": 0,
+      "other_errors": 0
+    },
+    {
+      "profile": "slow_scraper_under_limits",
+      "requests_total": 21,
+      "items_returned": 20,
+      "blocked_403_429": 0,
+      "edge_blocked": 0,
+      "app_validation_rejected": 0,
+      "app_auth_authz_ratelimit_rejected": 0,
+      "other_errors": 0
+    },
+    {
+      "profile": "normal_browsing",
+      "requests_total": 11,
+      "items_returned": 10,
+      "blocked_403_429": 0,
+      "edge_blocked": 0,
+      "app_validation_rejected": 0,
+      "app_auth_authz_ratelimit_rejected": 0,
+      "other_errors": 0
+    }
+  ],
+  "runs": 1,
+  "status": "PASS",
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "docker_version_cpu_mem": "29.10.2|12|8156618752",
+    "worker_concurrency": 2
+  },
+  "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+  "evidence_path": "evidence/eval_runs/20261231T210138Z_f43b5108ac28_m7"
+}

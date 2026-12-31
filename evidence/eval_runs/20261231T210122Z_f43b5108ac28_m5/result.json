@@ -1,0 +1,37 @@
+{
+  "run_id": "20261231T210122Z_f43b5108ac28_m5",
+  "suite_version": "v1",
+  "run_label": "MEASURED",
+  "excluded_from_results": false,
+  "generated_utc": "2026-12-31T21:01:32.106336+00:00",
+  "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "docker_version_cpu_mem": "29.10.2|12|8156618752",
+    "worker_concurrency": 2
+  },
+  "results": [
+    {
+      "metric_id": "M-5",
+      "suite_version": "v1",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "numerator": 0,
+      "denominator": 23,
+      "routes_tested": 19,
+      "routes_total": 19,
+      "route_coverage_pct": 100.0,
+      "runs": 1,
+      "status": "PASS",
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156618752",
+        "worker_concurrency": 2
+      },
+      "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
+      "evidence_path": "evidence/eval_runs/20261231T210122Z_f43b5108ac28_m5"
+    }
+  ]
+}
