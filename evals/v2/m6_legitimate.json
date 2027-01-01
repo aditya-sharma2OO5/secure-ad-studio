@@ -1,0 +1,104 @@
+{
+  "version": "v2",
+  "notes": "Fixed, identical legitimate request specification for both a9f624f7852a and current HEAD (P2b-V2 item 3). Zero secrets, FICTIONAL users only.",
+  "pacing": {
+    "content_default_min_interval_seconds": 0.7,
+    "content_auth_min_interval_seconds": 3.5,
+    "content_write_min_interval_seconds": 3.2,
+    "content_storage_min_interval_seconds": 1.0,
+    "pre_set_window_settle_seconds": 62.0
+  },
+  "set_a_content": {
+    "id": "a",
+    "name": "content",
+    "expected_request_count": 112,
+    "users": ["content_u1", "content_u2"],
+    "product_uploads": [
+      {
+        "user": "content_u1",
+        "format": "PNG",
+        "filename": "bakers-select-blend.png",
+        "name": "Baker's Select & Union Blend (100% Organic)"
+      },
+      {
+        "user": "content_u1",
+        "format": "JPEG",
+        "filename": "roast-union-edition.jpg",
+        "name": "Roast & Co's 50% Reserve — Select Edition"
+      },
+      {
+        "user": "content_u2",
+        "format": "PNG",
+        "filename": "studio-tea-select.png",
+        "name": "Tea Union's Mint & Ginger (100% Leaf)"
+      },
+      {
+        "user": "content_u2",
+        "format": "JPEG",
+        "filename": "artisan-honey-jar.jpg",
+        "name": "Hilltop's Wildflower & Clover — Select 25%"
+      }
+    ],
+    "generate_jobs": [
+      {
+        "user": "content_u1",
+        "product_index": 0,
+        "idempotency_prefix": "m6v2-cnt-u1",
+        "prompt": "Select our union-made brewer — 100% organic & baker's choice! Highlight value where it matters from morning to night."
+      },
+      {
+        "user": "content_u2",
+        "product_index": 0,
+        "idempotency_prefix": "m6v2-cnt-u2",
+        "prompt": "Union of flavor & craft: 25% lighter bottle, customer's select favorite for travel or order online today."
+      }
+    ],
+    "read_plan": {
+      "cycles": 12,
+      "per_cycle_endpoints_per_user": [
+        "/api/auth/me",
+        "/api/products?limit=20&offset=0",
+        "/api/jobs?limit=20&offset=0",
+        "/api/credits?limit=25&offset=0"
+      ],
+      "user_count": 2,
+      "total_reads": 96,
+      "note": "12 cycles x 4 GETs x 2 users = 96 reads (plus 2 register + 2 login + 4 uploads + 2 generate + 2 output-url + 2 storage downloads + 2 job-detail GETs = 112 scored requests total; any extra poll wait while the real 30-90s simulator finishes is recorded separately under readiness_wait_polls and excluded from the fixed 112 denominator)."
+    },
+    "expected_downloads": 2,
+    "expected_job_detail_reads": 2,
+    "expected_output_url_reads": 2
+  },
+  "set_b_shared_address": {
+    "id": "b",
+    "name": "shared_address",
+    "user_count": 10,
+    "stagger_seconds": 0.3,
+    "poll_interval_seconds": 3.0,
+    "poll_cycles_per_user": 18,
+    "poll_endpoints": [
+      "/api/products",
+      "/api/jobs",
+      "/api/credits"
+    ],
+    "concurrent_reads_per_cycle": true,
+    "requests_per_user": 55,
+    "expected_request_count": 550,
+    "generate_prompt": "Shared NAT office replay — baker's select & 100% union blend (FICTIONAL)",
+    "measured_basis": "evidence/p2b-traffic/browser-run/stdout.txt job_submit_to_terminal_1t (duration 57.55s, 1 POST /api/generate + 18 x [GET /api/products, GET /api/jobs, GET /api/credits] = 55 requests)"
+  },
+  "set_c_burst": {
+    "id": "c",
+    "name": "burst",
+    "user": "burst_u1",
+    "expected_request_count": 105,
+    "sleep_seconds": 0.0,
+    "endpoints_cycle": [
+      "/api/auth/me",
+      "/api/jobs",
+      "/api/products",
+      "/api/credits"
+    ],
+    "note": "Exact v1 legitimate loop (security/m6_corpus.json legitimate_count=105). Reported without a pass rule."
+  }
+}

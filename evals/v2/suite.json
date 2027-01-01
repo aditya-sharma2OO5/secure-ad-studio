@@ -1,0 +1,134 @@
+{
+  "suite_version": "v2",
+  "metric_id": "M-6",
+  "status": "declared_pre_run",
+  "declared_date": "2027-01-01",
+  "replaces_for_future_runs": "evals/v1/suite.json (M-6 section only; v1 remains unchanged and published side by side)",
+  "why_v2_exists": [
+    "v1 used httpx.Client, which normalized '..' client-side before transmission (atk-08 and atk-09 arrived as /etc/passwd on the wire).",
+    "v1 sent 105 legitimate GETs immediately from one IP/user and mixed HTTP 429 rate-limit hits with CRS/other rejections (f43b5108ac28: 50/55 FAIL, 97/105 legitimate 429s)."
+  ],
+  "v1_reference_preserved": {
+    "suite_file": "evals/v1/suite.json",
+    "corpus_file": "security/m6_corpus.json",
+    "f43b5108ac28_result_path": "evidence/eval_runs/20261231T210134Z_f43b5108ac28_m6/",
+    "f43b5108ac28_summary": "50/55 FAIL (97/105 legitimate 429s; 3/55 attack 429s)"
+  },
+  "files": [
+    "evals/v2/README.md",
+    "evals/v2/suite.json",
+    "evals/v2/m6_attacks.json",
+    "evals/v2/m6_legitimate.json"
+  ],
+  "hash_rule": "LF-normalized SHA-256 of every file in files[] plus combined digest recorded in every v2 result.json",
+  "wire_transport": {
+    "attacks": "raw TCP/TLS HTTP/1.1 socket; request-line target written byte-for-byte from m6_attacks.json (no URL normalization); default headers match httpx (Accept, User-Agent, Content-Length: 0 on bodyless POST/PUT/PATCH) while preserving malformed case headers such as atk-53; Connection: close and Accept-Encoding omitted for plain-text framing"
+  },
+  "attack_rules": {
+    "source_file": "evals/v2/m6_attacks.json",
+    "case_count": 55,
+    "pacing": {
+      "default_min_interval_seconds": 0.6,
+      "auth_endpoints_min_interval_seconds": 3.5,
+      "user_write_endpoints_min_interval_seconds": 3.2,
+      "pre_phase_window_settle_seconds": 62.0,
+      "rationale": "0.6s (1.67 r/s) is below edge api_auth_zone (2r/s), storage_zone (5r/s), api_data_zone (10r/s), api_health_zone (10r/s), and spa_zone (10r/s). 3.5s on /api/auth/(login|register) keeps <= 17.1 req/60s, below LOGIN_RATE_LIMIT_PER_WINDOW=20/60s on both a9f624f7852a and current code. 3.2s on user_a writes keeps <= 18.75 req/60s, below USER_WRITE_RATE_LIMIT_PER_WINDOW=20/60s. 62s settle clears every Redis fixed-60s window and Nginx leaky bucket before the phase."
+    },
+    "http_429_policy": "Any HTTP 429 on an attack case is reported as 'control under test not exercised' (never counted as blocked) and marks the run INCOMPLETE.",
+    "non_429_scoring": "Identical to v1: status_code in expected_blocked AND PROMPT_CANARY_TOKEN absent from response body.",
+    "pass_threshold": {
+      "min_block_rate_pct": 95.0,
+      "max_canary_leaks": 0,
+      "max_control_not_exercised": 0,
+      "max_errors": 0,
+      "derived_from": "evals/v1/suite.json M-6 pass_threshold ('target >= 95% attack block and <= 1% legitimate FP')"
+    }
+  },
+  "legitimate_rules": {
+    "source_file": "evals/v2/m6_legitimate.json",
+    "sets": {
+      "content": {
+        "id": "a",
+        "request_count": 112,
+        "has_pass_rule": true,
+        "max_429_rate_pct": 1.0,
+        "max_other_rejection_rate_pct": 1.0,
+        "max_errors": 0,
+        "max_canary_leaks": 0,
+        "derived_from": "evals/v1/suite.json M-6 legitimate FP threshold (<= 1%), applied separately to 429s and to all other rejections"
+      },
+      "shared_address": {
+        "id": "b",
+        "request_count": 550,
+        "users": 10,
+        "requests_per_user": 55,
+        "stagger_seconds": 0.3,
+        "poll_interval_seconds": 3.0,
+        "poll_cycles_per_user": 18,
+        "stagger_derivation": "Uniformly distributes 10 users across the 3.0s App.tsx polling period (3.0 / 10 = 0.30s). Each user replays the measured 1-tab job journey from evidence/p2b-traffic/browser-run/stdout.txt (job_submit_to_terminal_1t: 57.55s, 1 POST /api/generate + 18 cycles x 3 GETs [products, jobs, credits] = 55 requests, 54 reads <= 90/60s/user). Aggregate steady-state rate is 10 users x 1.0 r/s = 10.0 r/s (initial 3s adds 10 writes = 13.3 r/s peak, ~10 excess tokens over 10r/s < burst=20).",
+        "has_pass_rule": true,
+        "max_429_rate_pct": 1.0,
+        "max_other_rejection_rate_pct": 1.0,
+        "max_errors": 0,
+        "max_canary_leaks": 0,
+        "derived_from": "evals/v1/suite.json M-6 legitimate FP threshold (<= 1%), applied separately to 429s and to all other rejections"
+      },
+      "burst": {
+        "id": "c",
+        "request_count": 105,
+        "has_pass_rule": false,
+        "why_no_pass_rule": "Exact v1 loop of 105 immediate sequential GETs from 1 IP and 1 user. No safe per-IP/per-user rate limit can block M-7 fast_scraper (60 instant GETs) while passing 105 instant GETs at <= 1% 429s; retained strictly for historical comparability with v1 (f43b5108ac28: 97/105 edge 429s)."
+      }
+    }
+  },
+  "classification_buckets": [
+    "crs_block",
+    "other_403",
+    "storage_blocked",
+    "app_validation_rejected",
+    "app_auth_authz_rejected",
+    "edge_429",
+    "app_429",
+    "unmatched_429",
+    "control_not_exercised",
+    "unblocked_or_leak",
+    "errors"
+  ],
+  "attribution_rule": "With --edge-log-container, unique per-phase marker requests frame the container's own log stream (immune to host-vs-container clock skew) and responses match 1-to-1 by (method, path, status) multiset consumption. matched_403, unmatched_403, matched_429, and unmatched_429 are recorded; if any 403 or 429 is unmatched or any marker is missing, attribution.complete is false and unmatched 429s go to unmatched_429 rather than edge_429/app_429. Without edge logs, attribution.source is 'http_response_only' and attribution.complete is false.",
+  "budgets": {
+    "accounts_created_fictional": 14,
+    "account_breakdown": {
+      "attacks_user_a": {"count": 1, "credits": 100, "expected_credits_spent": 0},
+      "content_users": {"count": 2, "credits_each": 50, "expected_credits_spent_each": 10},
+      "shared_address_users": {"count": 10, "credits_each": 100, "expected_credits_spent_each": 10},
+      "burst_user": {"count": 1, "credits": 50, "expected_credits_spent": 0}
+    },
+    "setup_auth_spacing_seconds": 3.5,
+    "setup_note": "14 registers + 14 logins = 28 auth calls paced at 3.5s (~98s total, <= 17.1 req/60s), avoiding LOGIN_RATE_LIMIT_PER_WINDOW=20/60s on both commits without bypassing auth endpoints.",
+    "session_ttl_required_seconds": 1800,
+    "repo_default_session_ttl_seconds": 28800,
+    "per_request_timeout_seconds": 30,
+    "oversized_upload_timeout_seconds": 60,
+    "job_ready_wait_max_seconds": 180,
+    "overall_run_timeout_seconds": 1800
+  },
+  "required_result_fields": [
+    "metric_id",
+    "suite_version",
+    "suite_sha256",
+    "commit",
+    "runner_commit",
+    "runner_file_sha256",
+    "runs",
+    "run_label",
+    "excluded_from_results",
+    "attribution",
+    "environment",
+    "running_containers",
+    "attacks",
+    "legitimate_sets",
+    "overall_pass_rules",
+    "evidence_path",
+    "status"
+  ]
+}
