@@ -13,11 +13,28 @@ import type {
 // All calls use same-origin relative /api/... paths only (ADR-0007, D-7).
 export class ApiError extends Error {
   readonly status: number;
+  readonly retryAfterSeconds: number | null;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, retryAfterSeconds: number | null = null) {
     super(message);
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
+}
+
+function parseRetryAfterSeconds(raw: string | null): number | null {
+  if (raw === null) {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  if (Number.isNaN(parsed) || parsed < 1) {
+    return null;
+  }
+  return Math.min(parsed, 300);
 }
 
 async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
@@ -38,7 +55,11 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
         detail = candidate;
       }
     }
-    throw new ApiError(response.status, detail);
+    throw new ApiError(
+      response.status,
+      detail,
+      parseRetryAfterSeconds(response.headers.get("retry-after"))
+    );
   }
   return body as T;
 }

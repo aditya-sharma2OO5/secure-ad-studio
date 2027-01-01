@@ -30,7 +30,7 @@ Complete file-and-line map: [route-limiter-map.json](../../evidence/p2b-traffic/
   - `_enforce_user_rate_limit("read")` (`:275`): `GET /api/auth/me` (`:481`, `:486`), `GET /api/products` (`:575`, `:581`), `GET /api/jobs` (`:816`, `:822`), `GET /api/jobs/{job_id}` (`:845`, `:850`), `GET /api/jobs/{job_id}/output-url` (`:962`, `:967`), `GET /api/credits` (`:996`, `:1002`) — `90/60s` (fail-closed `503`).
   - `_enforce_user_rate_limit("write")` (`:275`): `POST /api/products` (`:496`, `:503`), `POST /api/jobs/{job_id}/cancel` (`:873`, `:878`) — `20/60s` (fail-closed `503`); `POST /api/generate` (`:602`, `:609`) — `20/60s` (`fail_open_for_outbox=True` on Redis outage per `J-4`/`INV-5`).
   - `_enforce_user_rate_limit("admin")` (`:275`): `GET /api/admin/users` (`:1041`, `:1047`), `GET /api/admin/jobs` (`:1087`, `:1093`), `POST /api/admin/credits/adjust` (`:1133`, `:1138`), `GET /api/admin/audit` (`:1227`, `:1233`) — `60/60s` (fail-closed `503`).
-  - **No app limiter:** `POST /api/auth/logout` (`:449`; edge `api_data_zone` + CSRF/session only), `GET /api/health/live` (`:210`), `GET /api/health/ready` (`:214`), `GET /metrics` (`:205`, blocked `404` at `nginx.conf:88`).
+  - **No app limiter:** *(at `P2b-M` time)* `POST /api/auth/logout` (`:449`; **updated in `P2b-FE-FIX`:** now enforces dedicated `logout` bucket `rl:user:logout:*` at `USER_WRITE_RATE_LIMIT_PER_WINDOW=20/60s`, still revoking session on Redis outage with `ERROR` log + `sas_rate_limit_unavailable_total{action="logout",mode="degraded_allow_logout"}`), `GET /api/health/live` (`:210`), `GET /api/health/ready` (`:214`), `GET /metrics` (`:205`, blocked `404` at `nginx.conf:88`).
 
 ## 3. Abuse Each Limit Must Stop
 - **Edge `api_auth_zone` + Redis auth limits:** Credential stuffing and Argon2id CPU exhaustion (each Argon2id hash costs ~`64 MiB` RAM + CPU).
@@ -77,6 +77,14 @@ Earlier text in `P2b-R` claimed `"0/105 = 0.0%"` WAF false-positive rate. **That
 2. **Only if frontend polling is left unchanged:** temporarily use **Option A2** (`read=180/60s`) and record the weaker per-user scrape cap explicitly in `docs/security/rate-limits.md`. Do **not** pick Option B (`read=60/60s` breaks even `1` active tab + reload!) or Option C (drops single-IP `M-7 fast_scraper` edge blocking).
 3. **Evaluate `M-6` honestly in a future versioned `evals/v2/`** (leaving frozen `evals/v1/` untouched): report **inbound CRS block rate**, **outbound CRS evaluation coverage**, and **edge/app `429` rate** separately, and keep `M-3 via-edge` separate from `M-3 direct-api` per `docs/BRIEF.md` `L-5`.
 
-## Rate-limit decision (2027-01-01)
+## Rate-limit decision (2027-01-01, updated in `P2b-FE`)
 
-Approved in review: api_data_zone 15r/s burst=40, spa_zone 15r/s burst=30, other limits unchanged. Recorded here after the v2 run on ef10fb5cc3a0, not before it. Not applied, and under reconsideration because set b had 0 of 550 429s at the current limits.
+**Final decision: keep current values** (`api_data_zone` `10r/s burst=20`, `spa_zone` `10r/s burst=20`, `conn_per_ip=30`, app `USER_READ_RATE_LIMIT_PER_WINDOW=90/60s`). See [ADR-0009](../adr/0009-edge-rate-limits.md) and [rate-limits.md](rate-limits.md).
+
+An increase (`api_data_zone 15r/s burst=40`, `spa_zone 15r/s burst=30`, other limits unchanged) was approved in review on 2027-01-01 after the `v2` run on `ef10fb5cc3a0`, never applied, and **withdrawn** because `set_b` (`shared_address`) had `0/550` `429`s at the current limits. In `P2b-FE`, the frontend polling fix reduced peak `60s` reads on `1/2/3` tabs to `14`/`28`/`42` with `0` `429`s (`evidence/p2b-fe/browser-run/stdout.txt`), supporting keeping the current limits.
+
+Additional `P2b-FE` verification notes on `M-6` v2 (`ef10fb5cc3a0` `55/55 PASS` vs `a9f624f7852a` `51/55 FAIL`):
+- All 4 newly blocked cases (`atk-09`, `atk-43`, `atk-44`, `atk-45`) match Nginx path rules (`400`/`404` in `infra/edge/nginx.conf`), **not** CRS blocking rule `949110` (`atk-43`/`atk-44` logged phase-1 `920350`+`930130` only and were mislabeled `crs_block` in `M-6-v2.json`; see `evidence/p2b-fe/v2-checks/ef10fb5_gain_modsec.json`).
+- `other_403` covers `400` (`7`), `403` (`10`), `404` (`2`), and `405` (`2`).
+- `ef10fb5cc3a0` had one **`934.09 s`** pause during `set_a` (`2027-01-01T06:36:09.430286+00:00` to `2027-01-01T06:51:43.524136+00:00`; `evidence/p2b-fe/v2-checks/ef10fb5_max_gap.json`).
+- CRS phase-2 rules execute before `limit_req` returns `429` (`evidence/p2b-traffic/crs-phase-probe.json`).

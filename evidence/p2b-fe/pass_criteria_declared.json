@@ -1,0 +1,25 @@
+{
+  "declared_before_build_and_execution": true,
+  "declared_utc": "2027-01-01T20:18:01.783457+00:00",
+  "task": "P2b-FE",
+  "note": "Exact pass criteria declared before editing frontend/backend or running the P2b-FE browser traffic measurement (HR-F1).",
+  "pass_criteria": {
+    "no_429_1_2_3_tabs": "http_429_count == 0 across every scenario for 1, 2, and 3 tabs (logged_out_page_load, login_and_initial_load, authenticated_reload_1t, idle_65s_*, job_submit_to_terminal_*)",
+    "under_90_reads_60s_1_2_3_tabs": "peak_60s_api_reads < 90 in every scenario for 1, 2, and 3 tabs",
+    "banner_clears_after_forced_429": "In a separate DRILL_ROUTE_INTERCEPT scenario (Playwright intercepts exactly one active-job GET /api/jobs poll with HTTP 429, Retry-After: 2, JSON detail 'Too many requests'), the red [role='alert'] banner appears, no retry fires before ~1.8s, and the alert banner clears automatically (null) after the next real 200 poll succeeds.",
+    "single_fetch_check_recorded": "Also record authenticated_reload_1t API read count (expected 4 vs 8 in P2b-M) and job_submit_to_terminal_3t peak_60s_api_reads (expected ~36 vs 180 in P2b-M)."
+  },
+  "scenarios": [
+    "logged_out_page_load",
+    "login_and_initial_load",
+    "authenticated_reload_1t",
+    "idle_65s_1t",
+    "job_submit_to_terminal_1t",
+    "idle_65s_2t",
+    "job_submit_to_terminal_2t",
+    "idle_65s_3t",
+    "job_submit_to_terminal_3t",
+    "forced_429_retry_after_and_clear_drill"
+  ],
+  "environment_note": "Will run against freshly rebuilt HEAD images (edge rate limits unchanged at 10r/s burst=20; app USER_READ_RATE_LIMIT_PER_WINDOW=90/60s unchanged) using pinned mcr.microsoft.com/playwright/python:v1.58.0-noble and real 30-90s simulator."
+}

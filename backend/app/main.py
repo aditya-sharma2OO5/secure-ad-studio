@@ -278,6 +278,7 @@ def create_app() -> FastAPI:
         limit: int,
         *,
         fail_open_for_outbox: bool = False,
+        fail_open_mode: str | None = None,
     ) -> None:
         user_key = hash_identifier(str(user.user_id), settings.CSRF_SECRET_KEY)
         window = settings.API_RATE_WINDOW_SECONDS
@@ -289,15 +290,26 @@ def create_app() -> FastAPI:
                 window,
             )
         except RateLimiterUnavailableError as exc:
-            if fail_open_for_outbox:
-                # J-4 / INV-5 designed degraded state: edge limit_req stays active while
-                # authenticated job enqueue continues committing to the Postgres outbox.
+            effective_mode = (
+                fail_open_mode
+                if fail_open_mode is not None
+                else ("degraded_allow_outbox" if fail_open_for_outbox else None)
+            )
+            if effective_mode is not None:
+                # Designed degraded state: e.g. J-4/INV-5 outbox enqueue or session revocation
+                # on logout must still proceed when Redis is unreachable; edge limit_req stays on.
                 api_metrics.rate_limit_unavailable_total.labels(
-                    action=action, mode="degraded_allow_outbox"
+                    action=action, mode=effective_mode
                 ).inc()
                 logger.error(
                     "per-user rate limiter unavailable; edge limit_req remains active",
-                    extra={"extra_fields": {"action": action, "error": str(exc)}},
+                    extra={
+                        "extra_fields": {
+                            "action": action,
+                            "mode": effective_mode,
+                            "error": str(exc),
+                        }
+                    },
                 )
                 return
             api_metrics.rate_limit_unavailable_total.labels(action=action, mode="fail_closed").inc()
@@ -450,7 +462,14 @@ def create_app() -> FastAPI:
     def logout(
         response: Response,
         user: Annotated[AuthenticatedUser, Depends(require_csrf)],
+        cfg: Annotated[Settings, Depends(get_settings)],
     ) -> dict[str, str]:
+        _enforce_user_rate_limit(
+            user,
+            "logout",
+            cfg.USER_WRITE_RATE_LIMIT_PER_WINDOW,
+            fail_open_mode="degraded_allow_logout",
+        )
         with transaction_scope(session_factory) as db:
             set_rls_context(db, user.user_id, user.role)
             db.execute(

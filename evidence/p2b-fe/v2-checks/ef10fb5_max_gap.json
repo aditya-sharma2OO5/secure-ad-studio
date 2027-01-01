@@ -1,0 +1,9 @@
+{
+  "max_gap": {
+    "gap_seconds": 934.09,
+    "prev_utc": "2027-01-01T06:36:09.430286+00:00",
+    "prev_path": "/api/auth/me",
+    "cur_utc": "2027-01-01T06:51:43.524136+00:00",
+    "cur_path": "/api/products"
+  }
+}

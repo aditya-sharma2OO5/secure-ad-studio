@@ -1,0 +1,27 @@
+{
+  "hits": [
+    {
+      "uri": "/.env",
+      "http_code": 404,
+      "rule_ids": [
+        "920350",
+        "930130"
+      ]
+    },
+    {
+      "uri": "/.git/config",
+      "http_code": 404,
+      "rule_ids": [
+        "920350",
+        "930130"
+      ]
+    },
+    {
+      "uri": "/assets/index.js.map",
+      "http_code": 404,
+      "rule_ids": [
+        "920350"
+      ]
+    }
+  ]
+}

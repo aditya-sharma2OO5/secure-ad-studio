@@ -1,6 +1,6 @@
 # `M-6` Evaluation Suite `v2` Runbook (Dual-Commit Comparison)
 
-Status: **Prepared in `P2b-V2` / `P2b-V2-FIX` — NOT YET RUN.** Do not edit `evals/v1/` or `security/m6_corpus.json`. Both runs use the **exact same runner** (`scripts/eval_m6_v2.py` from your main repo) and the **exact same suite files** (`evals/v2/`).
+Status: **Run against `ef10fb5cc3a0` (`PASS 55/55`) and `a9f624f7852a` (`FAIL 51/55`) on 2027-01-01; section 2 updated in `P2b-FE` to match what worked on `a9f624f7852a`.** Do not edit `evals/v1/` or `security/m6_corpus.json`. Both runs use the **exact same runner** (`scripts/eval_m6_v2.py` from your main repo) and the **exact same suite files** (`evals/v2/`).
 
 ## Estimated Duration
 
@@ -45,60 +45,61 @@ Wait until `https://127.0.0.1:8443/api/health/ready` returns `200` (`"status":"r
 
 ## 2. Run `v2` on `a9f624f7852a` (Isolated Worktree, Compose Project, and Volumes)
 
-This leaves your main working tree, running `secure-ad-studio` containers, and existing database/Redis/Garage volumes **completely untouched**.
+This leaves your main working tree and existing database/Redis/Garage volumes **completely untouched**. Stopping the main stack avoids host port conflicts (`8443`, `9090`, `3000`) while `a9f624f7852a`'s own `ops.py up` runs (including single-node Garage initialization via `init_garage_single_node`, migrations, and seed data).
 
-### 2a. Create a detached worktree + isolated `.env` + self-signed TLS cert copy
+### 2a. Stop the main stack and create a detached worktree + isolated `.env` + TLS cert copy
 
 ```powershell
+docker compose -f infra/compose.yml --env-file .env stop
 git worktree add --detach ..\sas-v2-a9f624f7852a a9f624f7852a
 Copy-Item .env ..\sas-v2-a9f624f7852a\.env
 New-Item -ItemType Directory -Force -Path ..\sas-v2-a9f624f7852a\secrets\tls | Out-Null
 Copy-Item secrets\tls\server.crt, secrets\tls\server.key ..\sas-v2-a9f624f7852a\secrets\tls\
 ```
 
-Update `..\sas-v2-a9f624f7852a\.env` so the isolated stack listens on port `8444` (leaving `8443` untouched):
+*(Optional port isolation: if you prefer port `8444` instead of reusing `8443` while the main stack is stopped, replace `EDGE_HTTPS_PORT` and `APP_ORIGIN` in `..\sas-v2-a9f624f7852a\.env` and pass `--base-url https://127.0.0.1:8444 --ca-cert ..\sas-v2-a9f624f7852a\secrets\tls\server.crt` to `eval_m6_v2.py`.)*
+
+### 2b. Set `COMPOSE_PROJECT_NAME=sas-v2-old` and `IMAGE_TAG`, then run `a9f624f7852a`'s own `ops.py up`
+
+Running `a9f624f7852a`'s own `ops.py up` ensures Garage is initialized (`init_garage_single_node`), migrations/seed run, and the `sas-backend`/`sas-frontend`/`sas-edge` images are built and started under the isolated `sas-v2-old` project and volumes:
 
 ```powershell
-(Get-Content ..\sas-v2-a9f624f7852a\.env) `
-  -replace '^EDGE_HTTPS_PORT=.*', 'EDGE_HTTPS_PORT=8444' `
-  -replace '^APP_ORIGIN=.*', 'APP_ORIGIN=https://127.0.0.1:8444' |
-  Set-Content ..\sas-v2-a9f624f7852a\.env -Encoding utf8
-```
-
-### 2b. Build and start `a9f624f7852a` under `-p sas-v2-old` (excluding Prometheus/Grafana)
-
-`prometheus` (`127.0.0.1:9090`) and `grafana` (`127.0.0.1:3000`) hardcode host ports on both commits, and `M-6` `v2` does not need them. Starting only the app/data/edge services avoids port conflicts:
-
-```powershell
+$env:COMPOSE_PROJECT_NAME = "sas-v2-old"
 $env:IMAGE_TAG = "a9f624f7852a"
-docker compose -p sas-v2-old -f ..\sas-v2-a9f624f7852a\infra\compose.yml --env-file ..\sas-v2-a9f624f7852a\.env build api frontend edge
-docker compose -p sas-v2-old -f ..\sas-v2-a9f624f7852a\infra\compose.yml --env-file ..\sas-v2-a9f624f7852a\.env up -d postgres redis garage migrate seed api worker dispatcher reconciler frontend edge
+Push-Location ..\sas-v2-a9f624f7852a
+try {
+  ..\secure-ad-studio\.venv\Scripts\python.exe scripts/ops.py up --env-file .env --tag a9f624f7852a
+} finally {
+  Pop-Location
+}
 ```
 
-Wait until `https://127.0.0.1:8444/api/health/ready` returns `200` (`"status":"ready"`).
+Wait until `https://127.0.0.1:8443/api/health/ready` (or `:8444` if overridden) returns `200` (`"status":"ready"`).
 
 ### 2c. Run the exact same `eval_m6_v2.py` runner from the main repo against `sas-v2-old`
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/ops.py evidence --sanitize --timeout 1800 --out-dir outputs/m6-v2-a9f624f7852a-wrapper -- `
+.\.venv\Scripts\python.exe scripts/ops.py evidence --sanitize --timeout 3600 --out-dir outputs/m6-v2-old-wrapper -- `
   .\.venv\Scripts\python.exe scripts/eval_m6_v2.py `
   --env-file ..\sas-v2-a9f624f7852a\.env `
   --compose-project sas-v2-old `
   --target-repo ..\sas-v2-a9f624f7852a `
-  --base-url https://127.0.0.1:8444 `
-  --ca-cert ..\sas-v2-a9f624f7852a\secrets\tls\server.crt `
   --edge-log-container sas-v2-old-edge-1 `
   --rebuild-scorecard
 ```
 
-### 2d. Stop the temporary stack and clear `$env:IMAGE_TAG`
+### 2d. Stop `sas-v2-old`, clear env vars, and restore the main stack
 
 ```powershell
 docker compose -p sas-v2-old -f ..\sas-v2-a9f624f7852a\infra\compose.yml --env-file ..\sas-v2-a9f624f7852a\.env stop
+Remove-Item Env:COMPOSE_PROJECT_NAME -ErrorAction SilentlyContinue
 Remove-Item Env:IMAGE_TAG -ErrorAction SilentlyContinue
+docker compose -f infra/compose.yml --env-file .env up -d
 # Only when you are finished inspecting and want to remove the temporary worktree:
 # git worktree remove ..\sas-v2-a9f624f7852a
 ```
+
+Wait until the main stack's `https://127.0.0.1:8443/api/health/ready` returns `200` (`"status":"ready"`).
 
 ## 3. Known Environment Differences Between `a9f624f7852a` and Current `HEAD`
 
@@ -110,6 +111,6 @@ Remove-Item Env:IMAGE_TAG -ErrorAction SilentlyContinue
 | **Edge memory limit** | `256m` (`infra/compose.yml:430` before diff). | `512m` (`infra/compose.yml:433`). |
 | **App rate limiters** | Auth only (`LOGIN_RATE_LIMIT_PER_WINDOW=20/60s` per IP/email). | Auth `20/60s` + per-user `read=90/60s`, `write=20/60s`, `admin=60/60s` (`API_RATE_WINDOW_SECONDS=60`). |
 | **Garage download key** | Uses `GARAGE_S3_ACCESS_KEY_ID` (no `GARAGE_DOWNLOAD_*` keys). | Uses distinct read-only `GARAGE_DOWNLOAD_ACCESS_KEY_ID` (`sas-download-ro`). Extra keys in copied `.env` are ignored by `a9f624f7852a`'s `Settings(extra="ignore")`. |
-| **Compose project / port / volumes** | `-p sas-v2-old`, `https://127.0.0.1:8444`, fresh isolated DB/Redis/Garage volumes, no Prometheus/Grafana. | `secure-ad-studio`, `https://127.0.0.1:8443`, existing persistent volumes, Prometheus & Grafana running (CPU/RAM load slightly higher). |
+| **Compose project / port / volumes** | `-p sas-v2-old`, `https://127.0.0.1:8443` (with main stack stopped; `:8444` optional), fresh isolated DB/Redis/Garage volumes, initialized by `a9f624f7852a`'s `ops.py up`. | `secure-ad-studio`, `https://127.0.0.1:8443`, existing persistent volumes, Prometheus & Grafana running (CPU/RAM load slightly higher). |
 | **Edge access log format** | `json_safe` exists at `a9f624f7852a` (marker framing works identically). No ModSecurity audit lines exist on `a9f624f7852a`, so app `403`s match via `upstream_status: "403"` and any unattributed `403`/`429` marks `attribution.complete=false`. | `json_safe` access log + ModSecurity JSON audit log (`AHZ`), attributing `crs_block` vs `other_403` and `edge_429` vs `app_429`. |
 | **DB/Redis state** | Fresh empty DB (only `seed` + the `14` `v2` users). | Existing DB history (prior eval/test users & jobs), though `v2` creates `14` fresh isolated users. |

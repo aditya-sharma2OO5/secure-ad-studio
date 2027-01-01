@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   adjustCreditsAdmin,
@@ -27,6 +27,25 @@ import type {
   UserMe
 } from "./types";
 
+type ErrorSource = "initial" | "poll" | "settlement" | "refresh" | "action";
+
+interface AppError {
+  source: ErrorSource;
+  message: string;
+}
+
+const POLL_MS = 5000;
+const EDGE_429_BACKOFF_MS = 10000;
+
+function retryWaitMs(err: ApiError): number {
+  return err.retryAfterSeconds !== null ? err.retryAfterSeconds * 1000 : EDGE_429_BACKOFF_MS;
+}
+
+function formatRetryMessage(err: ApiError, waitMs: number): string {
+  const waitSec = Math.ceil(waitMs / 1000);
+  return `${err.message} — retrying in ${waitSec}s.`;
+}
+
 function newIdempotencyKey(): string {
   return crypto.randomUUID();
 }
@@ -51,8 +70,13 @@ function creditStatusMessage(job: JobItem): string {
 export function App() {
   const [user, setUser] = useState<UserMe | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [settlementPending, setSettlementPending] = useState(false);
+
+  const userRef = useRef<UserMe | null>(null);
+  const isMountedRef = useRef(true);
+  const refreshRetryTimerRef = useRef<number | null>(null);
 
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -74,67 +98,226 @@ export function App() {
   const [adjustDelta, setAdjustDelta] = useState("10");
   const [adjustReason, setAdjustReason] = useState("");
 
-  const refreshData = useCallback(async (activeUser: UserMe) => {
-    const [prodList, jobList, creditInfo] = await Promise.all([
-      fetchProducts(),
-      fetchJobs(),
-      fetchCredits()
-    ]);
-    setProducts(prodList);
-    setJobs(jobList);
-    setCredits(creditInfo);
-    if (prodList.length > 0 && !selectedProductId) {
-      setSelectedProductId(prodList[0].id);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  const clearRefreshRetryTimer = useCallback(() => {
+    if (refreshRetryTimerRef.current !== null) {
+      window.clearTimeout(refreshRetryTimerRef.current);
+      refreshRetryTimerRef.current = null;
     }
+  }, []);
+
+  const clearErrorFor = useCallback((...sources: ErrorSource[]) => {
+    setError((cur) => (cur !== null && sources.includes(cur.source) ? null : cur));
+  }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      clearRefreshRetryTimer();
+    };
+  }, [clearRefreshRetryTimer]);
+
+  const refreshSettlementData = useCallback(async (activeUser: UserMe) => {
+    const creditInfo = await fetchCredits();
+    if (!isMountedRef.current || userRef.current?.id !== activeUser.id) return;
+    setCredits(creditInfo);
     if (activeUser.role === "admin") {
       const [uList, jList, aList] = await Promise.all([
         fetchAdminUsers(),
         fetchAdminJobs(),
         fetchAdminAudit()
       ]);
+      if (!isMountedRef.current || userRef.current?.id !== activeUser.id) return;
       setAdminUsers(uList);
       setAdminJobs(jList);
       setAdminAudit(aList);
     }
-  }, [selectedProductId]);
+  }, []);
+
+  const refreshData = useCallback(async (activeUser: UserMe) => {
+    const [prodList, jobList, creditInfo] = await Promise.all([
+      fetchProducts(),
+      fetchJobs(),
+      fetchCredits()
+    ]);
+    if (!isMountedRef.current || userRef.current?.id !== activeUser.id) return;
+    setProducts(prodList);
+    setJobs(jobList);
+    setCredits(creditInfo);
+    setSelectedProductId((cur) => (cur ? cur : prodList.length > 0 ? prodList[0].id : ""));
+    if (activeUser.role === "admin") {
+      const [uList, jList, aList] = await Promise.all([
+        fetchAdminUsers(),
+        fetchAdminJobs(),
+        fetchAdminAudit()
+      ]);
+      if (!isMountedRef.current || userRef.current?.id !== activeUser.id) return;
+      setAdminUsers(uList);
+      setAdminJobs(jList);
+      setAdminAudit(aList);
+    }
+  }, []);
+
+  const refreshWithRetry = useCallback(
+    async (activeUser: UserMe, source: "initial" | "refresh") => {
+      clearRefreshRetryTimer();
+      try {
+        await refreshData(activeUser);
+        if (!isMountedRef.current || userRef.current?.id !== activeUser.id) return;
+        setSettlementPending(false);
+        clearErrorFor(source, "settlement");
+      } catch (err: unknown) {
+        if (!isMountedRef.current || userRef.current?.id !== activeUser.id) return;
+        if (err instanceof ApiError && err.status === 429) {
+          const waitMs = retryWaitMs(err);
+          setError({ source, message: formatRetryMessage(err, waitMs) });
+          refreshRetryTimerRef.current = window.setTimeout(() => {
+            void refreshWithRetry(activeUser, source);
+          }, waitMs);
+          return;
+        }
+        setError({ source, message: errorMessage(err) });
+      }
+    },
+    [clearErrorFor, clearRefreshRetryTimer, refreshData]
+  );
 
   useEffect(() => {
     let active = true;
-    fetchMe()
-      .then((me) => {
+    let initTimer: number | null = null;
+
+    const loadInitial = async () => {
+      try {
+        const me = await fetchMe();
         if (!active) return;
+        userRef.current = me;
         setUser(me);
-        return refreshData(me);
-      })
-      .catch((err: unknown) => {
+        setLoadingAuth(false);
+        await refreshWithRetry(me, "initial");
+      } catch (err: unknown) {
         if (!active) return;
         if (err instanceof ApiError && err.status === 401) {
+          userRef.current = null;
           setUser(null);
+          clearErrorFor("initial");
+        } else if (err instanceof ApiError && err.status === 429) {
+          const waitMs = retryWaitMs(err);
+          setError({ source: "initial", message: formatRetryMessage(err, waitMs) });
+          initTimer = window.setTimeout(() => {
+            void loadInitial();
+          }, waitMs);
         } else {
-          setError(errorMessage(err));
+          setError({ source: "initial", message: errorMessage(err) });
         }
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoadingAuth(false);
-      });
+      }
+    };
+
+    void loadInitial();
     return () => {
       active = false;
+      if (initTimer !== null) {
+        window.clearTimeout(initTimer);
+      }
     };
-  }, [refreshData]);
+  }, [clearErrorFor, refreshWithRetry]);
+
+  const hasActiveJobs = jobs.some((j) => j.state === "queued" || j.state === "running");
 
   useEffect(() => {
-    if (user === null) return;
-    const hasActive = jobs.some((j) => j.state === "queued" || j.state === "running");
-    if (!hasActive) return;
-    const handle = window.setInterval(() => {
-      refreshData(user).catch((err: unknown) => setError(errorMessage(err)));
-    }, 3000);
-    return () => window.clearInterval(handle);
-  }, [user, jobs, refreshData]);
+    if (user === null || !hasActiveJobs) return;
+    let cancelled = false;
+    let timerId: number | null = null;
+
+    const schedule = (delayMs: number) => {
+      if (cancelled) return;
+      timerId = window.setTimeout(() => {
+        void tick();
+      }, delayMs);
+    };
+
+    const tick = async () => {
+      try {
+        const jobList = await fetchJobs();
+        if (cancelled) return;
+        setJobs(jobList);
+        clearErrorFor("poll");
+        const stillActive = jobList.some((j) => j.state === "queued" || j.state === "running");
+        if (!stillActive) {
+          // Hand off credit/admin refresh to a dedicated effect so cancelling this
+          // polling effect when hasActiveJobs flips false cannot drop settlement errors.
+          setSettlementPending(true);
+          return;
+        }
+        schedule(POLL_MS);
+      } catch (err: unknown) {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 429) {
+          const waitMs = retryWaitMs(err);
+          setError({ source: "poll", message: formatRetryMessage(err, waitMs) });
+          schedule(waitMs);
+          return;
+        }
+        setError({ source: "poll", message: errorMessage(err) });
+        schedule(POLL_MS);
+      }
+    };
+
+    schedule(POLL_MS);
+    return () => {
+      cancelled = true;
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, [user, hasActiveJobs, clearErrorFor]);
+
+  useEffect(() => {
+    if (user === null || !settlementPending) return;
+    let cancelled = false;
+    let timerId: number | null = null;
+    const activeUser = user;
+
+    const runSettlement = async () => {
+      try {
+        await refreshSettlementData(activeUser);
+        if (cancelled) return;
+        clearErrorFor("settlement");
+        setSettlementPending(false);
+      } catch (err: unknown) {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 429) {
+          const waitMs = retryWaitMs(err);
+          setError({ source: "settlement", message: formatRetryMessage(err, waitMs) });
+          timerId = window.setTimeout(() => {
+            void runSettlement();
+          }, waitMs);
+          return;
+        }
+        setError({ source: "settlement", message: errorMessage(err) });
+        timerId = window.setTimeout(() => {
+          void runSettlement();
+        }, POLL_MS);
+      }
+    };
+
+    void runSettlement();
+    return () => {
+      cancelled = true;
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, [user, settlementPending, refreshSettlementData, clearErrorFor]);
 
   async function handleAuthSubmit(ev: FormEvent) {
     ev.preventDefault();
-    setError(null);
+    clearErrorFor("action");
     setNotice(null);
     try {
       if (authMode === "register") {
@@ -143,22 +326,27 @@ export function App() {
         setAuthMode("login");
       } else {
         const me = await loginAccount(email, password);
+        userRef.current = me;
         setUser(me);
         setPassword("");
-        await refreshData(me);
+        await refreshWithRetry(me, "refresh");
       }
     } catch (err: unknown) {
-      setError(errorMessage(err));
+      setError({ source: "action", message: errorMessage(err) });
     }
   }
 
   async function handleLogout() {
     if (user === null) return;
-    setError(null);
+    clearErrorFor("action");
     setNotice(null);
     try {
       await logoutAccount(user.csrf_token);
+      clearRefreshRetryTimer();
+      setSettlementPending(false);
+      userRef.current = null;
       setUser(null);
+      setError(null);
       setProducts([]);
       setJobs([]);
       setCredits(null);
@@ -166,17 +354,17 @@ export function App() {
       setAdminJobs([]);
       setAdminAudit([]);
     } catch (err: unknown) {
-      setError(errorMessage(err));
+      setError({ source: "action", message: errorMessage(err) });
     }
   }
 
   async function handleUpload(ev: FormEvent) {
     ev.preventDefault();
     if (user === null || productFile === null) {
-      setError("Choose a PNG, JPEG, or WebP product image first.");
+      setError({ source: "action", message: "Choose a PNG, JPEG, or WebP product image first." });
       return;
     }
-    setError(null);
+    clearErrorFor("action");
     setNotice(null);
     try {
       const created = await uploadProduct(productName, productFile, user.csrf_token);
@@ -184,19 +372,19 @@ export function App() {
       setProductFile(null);
       setSelectedProductId(created.id);
       setNotice(`Uploaded product "${created.name}".`);
-      await refreshData(user);
+      await refreshWithRetry(user, "refresh");
     } catch (err: unknown) {
-      setError(errorMessage(err));
+      setError({ source: "action", message: errorMessage(err) });
     }
   }
 
   async function handleGenerate(ev: FormEvent) {
     ev.preventDefault();
     if (user === null || !selectedProductId) {
-      setError("Upload and select a product first.");
+      setError({ source: "action", message: "Upload and select a product first." });
       return;
     }
-    setError(null);
+    clearErrorFor("action");
     setNotice(null);
     try {
       const key = newIdempotencyKey();
@@ -205,52 +393,52 @@ export function App() {
       setNotice(
         `Job ${result.job_id} queued (${result.credit_cost} credits reserved; SIMULATED generator).`
       );
-      await refreshData(user);
+      await refreshWithRetry(user, "refresh");
     } catch (err: unknown) {
-      setError(errorMessage(err));
+      setError({ source: "action", message: errorMessage(err) });
     }
   }
 
   async function handleCancel(jobId: string) {
     if (user === null) return;
-    setError(null);
+    clearErrorFor("action");
     try {
       await cancelJob(jobId, user.csrf_token);
       setNotice(`Job ${jobId} cancelled and reserved credits released.`);
-      await refreshData(user);
+      await refreshWithRetry(user, "refresh");
     } catch (err: unknown) {
-      setError(errorMessage(err));
+      setError({ source: "action", message: errorMessage(err) });
     }
   }
 
   async function handleDownload(jobId: string) {
-    setError(null);
+    clearErrorFor("action");
     try {
       const out = await fetchOutputUrl(jobId);
       window.open(out.download_url, "_blank", "noopener,noreferrer");
       setNotice(`Opened short-lived download link (expires in ${out.expires_in_seconds}s).`);
     } catch (err: unknown) {
-      setError(errorMessage(err));
+      setError({ source: "action", message: errorMessage(err) });
     }
   }
 
   async function handleAdminAdjust(ev: FormEvent) {
     ev.preventDefault();
     if (user === null) return;
-    setError(null);
+    clearErrorFor("action");
     setNotice(null);
     const parsedDelta = Number.parseInt(adjustDelta, 10);
     if (Number.isNaN(parsedDelta) || parsedDelta === 0) {
-      setError("Delta must be a non-zero integer.");
+      setError({ source: "action", message: "Delta must be a non-zero integer." });
       return;
     }
     try {
       await adjustCreditsAdmin(adjustUserId.trim(), parsedDelta, adjustReason.trim(), user.csrf_token);
       setAdjustReason("");
       setNotice("Credit adjustment recorded and audited.");
-      await refreshData(user);
+      await refreshWithRetry(user, "refresh");
     } catch (err: unknown) {
-      setError(errorMessage(err));
+      setError({ source: "action", message: errorMessage(err) });
     }
   }
 
@@ -273,7 +461,7 @@ export function App() {
         {user !== null && (
           <div>
             <span className="muted">{user.email} ({user.role})</span>
-            <button type="button" className="secondary" onClick={() => refreshData(user).catch((e) => setError(errorMessage(e)))}>
+            <button type="button" className="secondary" onClick={() => { void refreshWithRetry(user, "refresh"); }}>
               Refresh
             </button>
             <button type="button" className="secondary" onClick={handleLogout}>
@@ -283,7 +471,7 @@ export function App() {
         )}
       </header>
 
-      {error !== null && <div className="error" role="alert">{error}</div>}
+      {error !== null && <div className="error" role="alert">{error.message}</div>}
       {notice !== null && <div className="notice">{notice}</div>}
 
       {user === null ? (

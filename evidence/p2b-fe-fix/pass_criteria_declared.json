@@ -1,0 +1,32 @@
+{
+  "declared_before_edits_build_and_execution": true,
+  "declared_utc": "2027-01-01T20:52:00Z",
+  "task": "P2b-FE-FIX",
+  "note": "Exact pass criteria declared before editing frontend/backend/docs or running tests/build/browser measurement (HR-F1). evidence/p2b-fe/ remains untouched and frozen.",
+  "pass_criteria": {
+    "no_429_1_2_3_tabs": "http_429_count == 0 across every normal traffic scenario for 1, 2, and 3 tabs (logged_out_page_load, login_and_initial_load, authenticated_reload_1t, idle_65s_*, job_submit_to_terminal_*)",
+    "under_90_reads_60s_1_2_3_tabs": "peak_60s_api_reads < 90 in every normal traffic scenario for 1, 2, and 3 tabs",
+    "banner_clears_after_forced_429_poll": "DRILL_ROUTE_INTERCEPT: intercept one active-job GET /api/jobs poll with HTTP 429, Retry-After: 2, JSON detail 'Too many requests'; alert banner shows real U+2014 em dash ('\\u2014 retrying in 2s.'), retry_gap_seconds >= 1.8, next real 200 poll succeeds, and banner clears automatically (null).",
+    "forced_429_initial_load": "DRILL_ROUTE_INTERCEPT: reload authenticated page with one intercepted GET /api/auth/me returning HTTP 429, Retry-After: 2, JSON detail 'Too many requests'; alert banner shows real U+2014 em dash, retry_gap_seconds >= 1.8, next real 200 /api/auth/me + refreshData succeed, banner clears automatically (null), and dashboard renders (Credits visible).",
+    "forced_429_credit_refresh": "DRILL_ROUTE_INTERCEPT: let an active job run to terminal (succeeded), intercept the FIRST GET /api/credits triggered by post-job settlement refresh with HTTP 429, Retry-After: 2, JSON detail 'Too many requests'; error IS reported (not swallowed after polling effect cancels) with real U+2014 em dash, retry_gap_seconds >= 1.8, next real 200 /api/credits succeeds, updated settled credits appear, and banner clears automatically (null).",
+    "action_error_survives_poll": "DRILL_ROUTE_INTERCEPT: while an active job is polling, trigger a failed Generate action (POST /api/generate intercepted with HTTP 400 JSON {'detail':'Simulated action failure'}); verify alert displays 'Simulated action failure', at least one real 200 GET /api/jobs poll completes AFTER the alert appears, and alert STILL displays 'Simulated action failure' (polling does not clear an action error).",
+    "logout_separate_bucket_and_redis_outage_unit": "Unit test verifies POST /api/auth/logout uses Redis bucket prefix 'rl:user:logout:' (distinct from 'rl:user:write:'), returns 200 within limit, 429 with Retry-After: 60 over limit, and on RedisError still revokes session (DB UPDATE executed), emits ERROR log, increments sas_rate_limit_unavailable_total{action='logout',mode='degraded_allow_logout'}, deletes cookie, and returns 200.",
+    "docs_evidence_citations_exist": "Unit test parses concrete evidence/... paths in docs/**/*.md and fails if any path does not exist on disk."
+  },
+  "scenarios": [
+    "logged_out_page_load",
+    "login_and_initial_load",
+    "authenticated_reload_1t",
+    "idle_65s_1t",
+    "job_submit_to_terminal_1t",
+    "idle_65s_2t",
+    "job_submit_to_terminal_2t",
+    "idle_65s_3t",
+    "job_submit_to_terminal_3t",
+    "forced_429_initial_load_drill",
+    "action_error_survives_poll_drill",
+    "forced_429_retry_after_and_clear_drill",
+    "forced_429_credit_refresh_drill"
+  ],
+  "environment_note": "Will run against freshly rebuilt HEAD+P2b-FE-FIX images (edge rate limits unchanged at 10r/s burst=20; app USER_READ_RATE_LIMIT_PER_WINDOW=90/60s unchanged) using pinned mcr.microsoft.com/playwright/python:v1.58.0-noble and real 30-90s simulator."
+}
