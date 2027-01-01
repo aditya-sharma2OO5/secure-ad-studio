@@ -76,3 +76,7 @@ Earlier text in `P2b-R` claimed `"0/105 = 0.0%"` WAF false-positive rate. **That
    - Respect `Retry-After` backoff on `429` and clear `error` on a successful poll so stale `"Too many requests"` banners disappear after recovery.
 2. **Only if frontend polling is left unchanged:** temporarily use **Option A2** (`read=180/60s`) and record the weaker per-user scrape cap explicitly in `docs/security/rate-limits.md`. Do **not** pick Option B (`read=60/60s` breaks even `1` active tab + reload!) or Option C (drops single-IP `M-7 fast_scraper` edge blocking).
 3. **Evaluate `M-6` honestly in a future versioned `evals/v2/`** (leaving frozen `evals/v1/` untouched): report **inbound CRS block rate**, **outbound CRS evaluation coverage**, and **edge/app `429` rate** separately, and keep `M-3 via-edge` separate from `M-3 direct-api` per `docs/BRIEF.md` `L-5`.
+
+## Rate-limit decision (2027-01-01)
+
+Approved in review: api_data_zone 15r/s burst=40, spa_zone 15r/s burst=30, other limits unchanged. Recorded here after the v2 run on ef10fb5cc3a0, not before it. Not applied, and under reconsideration because set b had 0 of 550 429s at the current limits.

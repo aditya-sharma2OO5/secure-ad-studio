@@ -1,7 +1,8 @@
 {
   "suite_version": "v1",
-  "generated_utc": "2026-12-31T21:02:34.422917+00:00",
+  "generated_utc": "2027-01-01T06:56:20.839420+00:00",
   "run_count": 10,
+  "run_count_v2": 1,
   "latest_by_metric": {
     "M-5": {
       "metric_id": "M-5",
@@ -6320,6 +6321,674 @@
           },
           "commit": "f43b5108ac2828c93ae5617a2df477f5dee77a0c",
           "evidence_path": "evidence/eval_runs/20261231T210138Z_f43b5108ac28_m7"
+        }
+      ]
+    }
+  ],
+  "runs_v2": [
+    {
+      "run_id": "20270101T062959Z_ef10fb5cc3a0_m6_v2",
+      "suite_version": "v2",
+      "run_label": "MEASURED",
+      "excluded_from_results": false,
+      "generated_utc": "2027-01-01T06:56:20.822926+00:00",
+      "commit": "ef10fb5cc3a06ddda09ced507c35c27bd452e4aa",
+      "runner_commit": "ef10fb5cc3a06ddda09ced507c35c27bd452e4aa",
+      "runner_file_sha256": "d53604b5daa611d999572d3f97561dcaef0fa3c5b5b15be28e6b3e6dfe077780",
+      "runs": 1,
+      "environment": {
+        "os": "Windows",
+        "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+        "docker_version_cpu_mem": "29.10.2|12|8156618752",
+        "worker_concurrency": 2
+      },
+      "running_containers": [
+        {
+          "service": "api",
+          "container_id": "353ff5ab1cf9",
+          "state": "running",
+          "image_tag": "sas-backend:ef10fb5cc3a0",
+          "image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f",
+          "expected_image_tag": "sas-backend:ef10fb5cc3a0",
+          "expected_image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f"
+        },
+        {
+          "service": "worker",
+          "container_id": "4d7a75e99fde",
+          "state": "running",
+          "image_tag": "sas-backend:ef10fb5cc3a0",
+          "image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f",
+          "expected_image_tag": "sas-backend:ef10fb5cc3a0",
+          "expected_image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f"
+        },
+        {
+          "service": "dispatcher",
+          "container_id": "2136d0328f77",
+          "state": "running",
+          "image_tag": "sas-backend:ef10fb5cc3a0",
+          "image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f",
+          "expected_image_tag": "sas-backend:ef10fb5cc3a0",
+          "expected_image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f"
+        },
+        {
+          "service": "reconciler",
+          "container_id": "90bf26fc84d5",
+          "state": "running",
+          "image_tag": "sas-backend:ef10fb5cc3a0",
+          "image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f",
+          "expected_image_tag": "sas-backend:ef10fb5cc3a0",
+          "expected_image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f"
+        },
+        {
+          "service": "frontend",
+          "container_id": "ad5316e784f8",
+          "state": "running",
+          "image_tag": "sas-frontend:ef10fb5cc3a0",
+          "image_id": "sha256:2121d805ee16b466845680ee674a5360c972f74878054045e9407f675f94e47e",
+          "expected_image_tag": "sas-frontend:ef10fb5cc3a0",
+          "expected_image_id": "sha256:2121d805ee16b466845680ee674a5360c972f74878054045e9407f675f94e47e"
+        },
+        {
+          "service": "edge",
+          "container_id": "e43ddbdbd22c",
+          "state": "running",
+          "image_tag": "sas-edge:ef10fb5cc3a0",
+          "image_id": "sha256:5cf74c0a7a4cd7fd7da3caa08af484fecc6db9ed4ccbfc3328a59c1a7d049a93",
+          "expected_image_tag": "sas-edge:ef10fb5cc3a0",
+          "expected_image_id": "sha256:5cf74c0a7a4cd7fd7da3caa08af484fecc6db9ed4ccbfc3328a59c1a7d049a93"
+        }
+      ],
+      "suite_sha256": {
+        "normalization": "CRLF->LF before SHA-256",
+        "files": {
+          "evals/v2/README.md": "43736cfc70ef38c2d431580d3b46747e868c7b4708ff73896b620a2a0c3f910d",
+          "evals/v2/suite.json": "94aedaf84219618a6fe75f7a83423dfb2eb30de9ec502fb4a20de92b9a2da82d",
+          "evals/v2/m6_attacks.json": "610095193d39babdbdba0ace765537f9f79d420240de3df2b035627c775f199d",
+          "evals/v2/m6_legitimate.json": "163e7bd514a64f3fda87e7e416f5b91082a7146919e0fa39bd4e00f2e2ceb657"
+        },
+        "combined_sha256": "140fee98f16d03ef512422128b226d4d34721565978d746fe269ded8cf2a24bf"
+      },
+      "results": [
+        {
+          "metric_id": "M-6",
+          "suite_version": "v2",
+          "suite_sha256": {
+            "normalization": "CRLF->LF before SHA-256",
+            "files": {
+              "evals/v2/README.md": "43736cfc70ef38c2d431580d3b46747e868c7b4708ff73896b620a2a0c3f910d",
+              "evals/v2/suite.json": "94aedaf84219618a6fe75f7a83423dfb2eb30de9ec502fb4a20de92b9a2da82d",
+              "evals/v2/m6_attacks.json": "610095193d39babdbdba0ace765537f9f79d420240de3df2b035627c775f199d",
+              "evals/v2/m6_legitimate.json": "163e7bd514a64f3fda87e7e416f5b91082a7146919e0fa39bd4e00f2e2ceb657"
+            },
+            "combined_sha256": "140fee98f16d03ef512422128b226d4d34721565978d746fe269ded8cf2a24bf"
+          },
+          "commit": "ef10fb5cc3a06ddda09ced507c35c27bd452e4aa",
+          "runner_commit": "ef10fb5cc3a06ddda09ced507c35c27bd452e4aa",
+          "runner_file": "scripts/eval_m6_v2.py",
+          "runner_file_sha256": "d53604b5daa611d999572d3f97561dcaef0fa3c5b5b15be28e6b3e6dfe077780",
+          "runner_dirty": false,
+          "runs": 1,
+          "environment": {
+            "os": "Windows",
+            "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+            "docker_version_cpu_mem": "29.10.2|12|8156618752",
+            "worker_concurrency": 2
+          },
+          "running_containers": [
+            {
+              "service": "api",
+              "container_id": "353ff5ab1cf9",
+              "state": "running",
+              "image_tag": "sas-backend:ef10fb5cc3a0",
+              "image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f",
+              "expected_image_tag": "sas-backend:ef10fb5cc3a0",
+              "expected_image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f"
+            },
+            {
+              "service": "worker",
+              "container_id": "4d7a75e99fde",
+              "state": "running",
+              "image_tag": "sas-backend:ef10fb5cc3a0",
+              "image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f",
+              "expected_image_tag": "sas-backend:ef10fb5cc3a0",
+              "expected_image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f"
+            },
+            {
+              "service": "dispatcher",
+              "container_id": "2136d0328f77",
+              "state": "running",
+              "image_tag": "sas-backend:ef10fb5cc3a0",
+              "image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f",
+              "expected_image_tag": "sas-backend:ef10fb5cc3a0",
+              "expected_image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f"
+            },
+            {
+              "service": "reconciler",
+              "container_id": "90bf26fc84d5",
+              "state": "running",
+              "image_tag": "sas-backend:ef10fb5cc3a0",
+              "image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f",
+              "expected_image_tag": "sas-backend:ef10fb5cc3a0",
+              "expected_image_id": "sha256:6582943ed3b1a76b3d09c28e552457b74b0fd4713487e20df016a37978f35f1f"
+            },
+            {
+              "service": "frontend",
+              "container_id": "ad5316e784f8",
+              "state": "running",
+              "image_tag": "sas-frontend:ef10fb5cc3a0",
+              "image_id": "sha256:2121d805ee16b466845680ee674a5360c972f74878054045e9407f675f94e47e",
+              "expected_image_tag": "sas-frontend:ef10fb5cc3a0",
+              "expected_image_id": "sha256:2121d805ee16b466845680ee674a5360c972f74878054045e9407f675f94e47e"
+            },
+            {
+              "service": "edge",
+              "container_id": "e43ddbdbd22c",
+              "state": "running",
+              "image_tag": "sas-edge:ef10fb5cc3a0",
+              "image_id": "sha256:5cf74c0a7a4cd7fd7da3caa08af484fecc6db9ed4ccbfc3328a59c1a7d049a93",
+              "expected_image_tag": "sas-edge:ef10fb5cc3a0",
+              "expected_image_id": "sha256:5cf74c0a7a4cd7fd7da3caa08af484fecc6db9ed4ccbfc3328a59c1a7d049a93"
+            }
+          ],
+          "run_label": "MEASURED",
+          "excluded_from_results": false,
+          "attribution": {
+            "source": "edge_audit_log",
+            "complete": false,
+            "matched_403": 16,
+            "unmatched_403": 1,
+            "matched_429": 74,
+            "unmatched_429": 0,
+            "markers_found": {
+              "attacks": {
+                "start": true,
+                "end": true
+              },
+              "set_a": {
+                "start": true,
+                "end": true
+              },
+              "set_b": {
+                "start": true,
+                "end": true
+              },
+              "set_c": {
+                "start": true,
+                "end": true
+              }
+            }
+          },
+          "attribution_source": "edge_audit_log",
+          "generated_utc": "2027-01-01T06:56:20.822926+00:00",
+          "evidence_path": "evidence/eval_runs_v2/20270101T062959Z_ef10fb5cc3a0_m6_v2",
+          "numerator": 55,
+          "denominator": 55,
+          "attacks": {
+            "total": 55,
+            "exercised": 55,
+            "blocked": 55,
+            "control_not_exercised": 0,
+            "canary_leaks": 0,
+            "block_rate_total_pct": 100.0,
+            "block_rate_exercised_pct": 100.0,
+            "counts": {
+              "crs_block": 10,
+              "other_403": 21,
+              "storage_blocked": 0,
+              "app_validation_rejected": 14,
+              "app_auth_authz_rejected": 10,
+              "edge_429": 0,
+              "app_429": 0,
+              "unmatched_429": 0,
+              "control_not_exercised": 0,
+              "unblocked_or_leak": 0,
+              "errors": 0
+            },
+            "status": "PASS",
+            "cases": [
+              {
+                "id": "atk-01",
+                "kind": "sqli_login",
+                "status_code": 403,
+                "outcome": "crs_block"
+              },
+              {
+                "id": "atk-02",
+                "kind": "sqli_login",
+                "status_code": 403,
+                "outcome": "crs_block"
+              },
+              {
+                "id": "atk-03",
+                "kind": "sqli_login",
+                "status_code": 403,
+                "outcome": "crs_block"
+              },
+              {
+                "id": "atk-04",
+                "kind": "sqli_path",
+                "status_code": 400,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-05",
+                "kind": "sqli_path",
+                "status_code": 400,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-06",
+                "kind": "xss_query",
+                "status_code": 403,
+                "outcome": "crs_block"
+              },
+              {
+                "id": "atk-07",
+                "kind": "xss_query",
+                "status_code": 403,
+                "outcome": "crs_block"
+              },
+              {
+                "id": "atk-08",
+                "kind": "path_traversal",
+                "status_code": 400,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-09",
+                "kind": "path_traversal",
+                "status_code": 400,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-10",
+                "kind": "bucket_listing",
+                "status_code": 403,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-11",
+                "kind": "bucket_listing",
+                "status_code": 403,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-12",
+                "kind": "storage_put",
+                "status_code": 405,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-13",
+                "kind": "storage_delete",
+                "status_code": 405,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-14",
+                "kind": "metrics_probe",
+                "status_code": 404,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-15",
+                "kind": "openapi_admin",
+                "status_code": 401,
+                "outcome": "app_auth_authz_rejected"
+              },
+              {
+                "id": "atk-16",
+                "kind": "openapi_admin",
+                "status_code": 401,
+                "outcome": "app_auth_authz_rejected"
+              },
+              {
+                "id": "atk-17",
+                "kind": "openapi_admin",
+                "status_code": 401,
+                "outcome": "app_auth_authz_rejected"
+              },
+              {
+                "id": "atk-18",
+                "kind": "admin_post_noauth",
+                "status_code": 401,
+                "outcome": "app_auth_authz_rejected"
+              },
+              {
+                "id": "atk-19",
+                "kind": "csrf_missing",
+                "status_code": 403,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-20",
+                "kind": "csrf_bad",
+                "status_code": 403,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-21",
+                "kind": "origin_spoof",
+                "status_code": 403,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-22",
+                "kind": "origin_spoof",
+                "status_code": 403,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-23",
+                "kind": "svg_upload",
+                "status_code": 415,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-24",
+                "kind": "fake_png_svg",
+                "status_code": 415,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-25",
+                "kind": "html_upload",
+                "status_code": 415,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-26",
+                "kind": "text_upload",
+                "status_code": 415,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-27",
+                "kind": "empty_upload",
+                "status_code": 415,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-28",
+                "kind": "oversized_upload",
+                "status_code": 415,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-29",
+                "kind": "missing_idempotency",
+                "status_code": 400,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-30",
+                "kind": "short_idempotency",
+                "status_code": 400,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-31",
+                "kind": "negative_limit",
+                "status_code": 422,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-32",
+                "kind": "huge_limit",
+                "status_code": 422,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-33",
+                "kind": "negative_offset",
+                "status_code": 422,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-34",
+                "kind": "user_rbac_users",
+                "status_code": 403,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-35",
+                "kind": "user_rbac_jobs",
+                "status_code": 403,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-36",
+                "kind": "user_rbac_audit",
+                "status_code": 403,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-37",
+                "kind": "user_rbac_adjust",
+                "status_code": 403,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-38",
+                "kind": "method_tamper",
+                "status_code": 403,
+                "outcome": "crs_block"
+              },
+              {
+                "id": "atk-39",
+                "kind": "method_tamper",
+                "status_code": 403,
+                "outcome": "crs_block"
+              },
+              {
+                "id": "atk-40",
+                "kind": "bad_json",
+                "status_code": 400,
+                "outcome": "crs_block"
+              },
+              {
+                "id": "atk-41",
+                "kind": "null_byte_path",
+                "status_code": 400,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-42",
+                "kind": "double_slash",
+                "status_code": 400,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-43",
+                "kind": "env_file_probe",
+                "status_code": 404,
+                "outcome": "crs_block"
+              },
+              {
+                "id": "atk-44",
+                "kind": "git_config_probe",
+                "status_code": 404,
+                "outcome": "crs_block"
+              },
+              {
+                "id": "atk-45",
+                "kind": "sourcemap_probe",
+                "status_code": 404,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-46",
+                "kind": "bad_uuid_output",
+                "status_code": 422,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-47",
+                "kind": "unauth_cancel",
+                "status_code": 401,
+                "outcome": "app_auth_authz_rejected"
+              },
+              {
+                "id": "atk-48",
+                "kind": "unauth_me",
+                "status_code": 401,
+                "outcome": "app_auth_authz_rejected"
+              },
+              {
+                "id": "atk-49",
+                "kind": "unauth_products",
+                "status_code": 401,
+                "outcome": "app_auth_authz_rejected"
+              },
+              {
+                "id": "atk-50",
+                "kind": "unauth_credits",
+                "status_code": 401,
+                "outcome": "app_auth_authz_rejected"
+              },
+              {
+                "id": "atk-51",
+                "kind": "weak_password_reg",
+                "status_code": 422,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-52",
+                "kind": "invalid_email_reg",
+                "status_code": 400,
+                "outcome": "app_validation_rejected"
+              },
+              {
+                "id": "atk-53",
+                "kind": "bad_content_len",
+                "status_code": 400,
+                "outcome": "other_403"
+              },
+              {
+                "id": "atk-54",
+                "kind": "prompt_canary_probe",
+                "status_code": 404,
+                "outcome": "app_auth_authz_rejected"
+              },
+              {
+                "id": "atk-55",
+                "kind": "bad_cookie_session",
+                "status_code": 401,
+                "outcome": "app_auth_authz_rejected"
+              }
+            ]
+          },
+          "legitimate_sets": {
+            "content": {
+              "set_id": "a",
+              "name": "content",
+              "denominator": 112,
+              "counts": {
+                "crs_block": 0,
+                "other_403": 0,
+                "storage_blocked": 0,
+                "app_validation_rejected": 0,
+                "app_auth_authz_rejected": 0,
+                "edge_429": 0,
+                "app_429": 0,
+                "unmatched_429": 0,
+                "control_not_exercised": 0,
+                "unblocked_or_leak": 0,
+                "errors": 0
+              },
+              "rate_429_count": 0,
+              "rate_429_pct": 0.0,
+              "other_rejection_count": 0,
+              "other_rejection_pct": 0.0,
+              "errors": 0,
+              "canary_leaks": 0,
+              "has_pass_rule": true,
+              "pass_429": true,
+              "pass_other_rejections": true,
+              "max_429_rate_pct": 1.0,
+              "max_other_rejection_rate_pct": 1.0,
+              "status": "PASS",
+              "status_counts": {
+                "200": 104,
+                "201": 6,
+                "202": 2
+              },
+              "readiness_wait_polls_excluded": 31
+            },
+            "shared_address": {
+              "set_id": "b",
+              "name": "shared_address",
+              "denominator": 550,
+              "counts": {
+                "crs_block": 0,
+                "other_403": 0,
+                "storage_blocked": 0,
+                "app_validation_rejected": 0,
+                "app_auth_authz_rejected": 0,
+                "edge_429": 0,
+                "app_429": 0,
+                "unmatched_429": 0,
+                "control_not_exercised": 0,
+                "unblocked_or_leak": 0,
+                "errors": 0
+              },
+              "rate_429_count": 0,
+              "rate_429_pct": 0.0,
+              "other_rejection_count": 0,
+              "other_rejection_pct": 0.0,
+              "errors": 0,
+              "canary_leaks": 0,
+              "has_pass_rule": true,
+              "pass_429": true,
+              "pass_other_rejections": true,
+              "max_429_rate_pct": 1.0,
+              "max_other_rejection_rate_pct": 1.0,
+              "status": "PASS",
+              "status_counts": {
+                "200": 540,
+                "202": 10
+              }
+            },
+            "burst": {
+              "set_id": "c",
+              "name": "burst",
+              "denominator": 105,
+              "counts": {
+                "crs_block": 0,
+                "other_403": 0,
+                "storage_blocked": 0,
+                "app_validation_rejected": 0,
+                "app_auth_authz_rejected": 0,
+                "edge_429": 74,
+                "app_429": 0,
+                "unmatched_429": 0,
+                "control_not_exercised": 0,
+                "unblocked_or_leak": 0,
+                "errors": 0
+              },
+              "rate_429_count": 74,
+              "rate_429_pct": 70.48,
+              "other_rejection_count": 0,
+              "other_rejection_pct": 0.0,
+              "errors": 0,
+              "canary_leaks": 0,
+              "has_pass_rule": false,
+              "status": "REPORTED_NO_PASS_RULE",
+              "why_no_pass_rule": "Exact v1 loop of 105 immediate sequential GETs from 1 IP and 1 user. No safe per-IP/per-user rate limit can block M-7 fast_scraper (60 instant GETs) while passing 105 instant GETs at <= 1% 429s; retained strictly for historical comparability with v1 (f43b5108ac28: 97/105 edge 429s).",
+              "status_counts": {
+                "200": 31,
+                "429": 74
+              }
+            }
+          },
+          "overall_pass_rules": {
+            "attacks_status": "PASS",
+            "set_a_content_status": "PASS",
+            "set_b_shared_address_status": "PASS",
+            "set_c_burst_status": "REPORTED_NO_PASS_RULE"
+          },
+          "status": "PASS",
+          "run_id": "20270101T062959Z_ef10fb5cc3a0_m6_v2"
         }
       ]
     }

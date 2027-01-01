@@ -1,7 +1,7 @@
 # Evaluation Scorecard (Generated from `evidence/scorecard.json`)
 
 - **Suite version:** `v1`
-- **Generated UTC:** `2026-12-31T21:02:34.422917+00:00`
+- **Generated UTC:** `2027-01-01T06:56:20.839420+00:00`
 - **Total saved measured runs:** `10`
 
 ## Latest Result per Metric
@@ -13,6 +13,16 @@
 | `M-5` | `0 / 23` | `1` | `PASS` | `f43b5108ac28` | `evidence/eval_runs/20261231T210122Z_f43b5108ac28_m5` |
 | `M-6` | `50 / 55` | `1` | `FAIL` | `f43b5108ac28` | `evidence/eval_runs/20261231T210134Z_f43b5108ac28_m6` |
 | `M-7` | `0 / 11` | `1` | `PASS` | `f43b5108ac28` | `evidence/eval_runs/20261231T210138Z_f43b5108ac28_m7` |
+
+## Side-by-Side: `M-6` (`v1` vs `v2`)
+
+`evals/v1/` remains unchanged and its saved `M-6` results stay published beside `v2`.
+
+| Suite | Commit | Attacks | Status | Set `a` (`429`/other) | Set `b` (`429`/other) | Set `c` burst | Suite SHA-256 | Evidence |
+|---|---|---:|---|---|---|---|---|---|
+| `v1` | `a9f624f7852a` | `49 / 55` | `FAIL` | `n/a (v1 unsplit)` | `n/a (v1 unsplit)` | `0 / 105` | `v1 (frozen)` | `evidence/eval_runs/20261230T223921Z_a9f624f7852a_m6` |
+| `v1` | `f43b5108ac28` | `50 / 55` | `FAIL` | `n/a (v1 unsplit)` | `n/a (v1 unsplit)` | `97 / 105` | `v1 (frozen)` | `evidence/eval_runs/20261231T210134Z_f43b5108ac28_m6` |
+| `v2` | `ef10fb5cc3a0` | `55 / 55` | `PASS` (split incomplete) | `0 / 0` (`PASS`) | `0 / 0` (`PASS`) | `74 / 0` | `140fee98f16d` | `evidence/eval_runs_v2/20270101T062959Z_ef10fb5cc3a0_m6_v2` |
 
 ## Results by Commit
 
