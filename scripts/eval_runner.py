@@ -34,6 +34,7 @@ COMPOSE_FILE = REPO_ROOT / "infra" / "compose.yml"
 SUITE_PATH = REPO_ROOT / "evals" / "v1" / "suite.json"
 M6_CORPUS_PATH = REPO_ROOT / "security" / "m6_corpus.json"
 EVIDENCE_EVAL_RUNS_DIR = REPO_ROOT / "evidence" / "eval_runs"
+EVIDENCE_EVAL_RUNS_V2_DIR = REPO_ROOT / "evidence" / "eval_runs_v2"
 SMOKE_BASE_DIR = REPO_ROOT / "outputs" / "P1b-FIX" / "smoke"
 SCORECARD_JSON = REPO_ROOT / "evidence" / "scorecard.json"
 SCORECARD_MD = REPO_ROOT / "docs" / "SCORECARD.md"
@@ -1677,6 +1678,77 @@ def _render_scorecard_md(scorecard: Mapping[str, object]) -> str:
     lines.extend(
         [
             "",
+            "## Side-by-Side: `M-6` (`v1` vs `v2`)",
+            "",
+            "`evals/v1/` remains unchanged and its saved `M-6` results stay published beside `v2`.",
+            "",
+            "| Suite | Commit | Attacks | Status | Set `a` (`429`/other) "
+            "| Set `b` (`429`/other) | Set `c` burst | Suite SHA-256 | Evidence |",
+            "|---|---|---:|---|---|---|---|---|---|",
+        ]
+    )
+    v1_m6_rows = [
+        item
+        for run in scorecard["runs"]  # type: ignore[attr-defined]
+        for item in run["results"]
+        if isinstance(item, Mapping) and str(item.get("metric_id")) == "M-6"
+    ]
+    for item in v1_m6_rows:
+        has_leg = "legitimate_false_positives" in item and "legitimate_total" in item
+        leg_cell = (
+            f"{item['legitimate_false_positives']} / {item['legitimate_total']}"
+            if has_leg
+            else "n/a"
+        )
+        lines.append(
+            f"| `v1` | `{str(item['commit'])[:12]}` "
+            f"| `{item['numerator']} / {item['denominator']}` | `{item['status']}` "
+            f"| `n/a (v1 unsplit)` | `n/a (v1 unsplit)` "
+            f"| `{leg_cell}` | `v1 (frozen)` | `{item['evidence_path']}` |"
+        )
+    v2_runs = scorecard.get("runs_v2")
+    v2_list = list(v2_runs) if isinstance(v2_runs, list) else []
+    if not v2_list:
+        lines.append(
+            "| `v2` | `not run yet` | `—` | `NOT RUN` | `—` | `—` | `—` | `—` | `evals/v2/` |"
+        )
+    else:
+        for run in v2_list:
+            for item in run["results"]:
+                sha_short = str(item["suite_sha256"]["combined_sha256"])[:12]
+                if str(item["status"]) == "INCOMPLETE" and not item["legitimate_sets"]:
+                    failed_stage = str(item["failed_stage"])
+                    lines.append(
+                        f"| `v2` | `{str(item['commit'])[:12]}` "
+                        f"| `not scored` | `INCOMPLETE` (`{failed_stage}`) "
+                        f"| `not scored` | `not scored` | `not scored` "
+                        f"| `{sha_short}` | `{item['evidence_path']}` |"
+                    )
+                    continue
+                leg_sets = item["legitimate_sets"]
+                sa = leg_sets["content"]
+                sb = leg_sets["shared_address"]
+                sc_b = leg_sets["burst"]
+                attr = item.get("attribution")
+                split_note = (
+                    ""
+                    if (isinstance(attr, Mapping) and bool(attr.get("complete")))
+                    else " (split incomplete)"
+                )
+                lines.append(
+                    f"| `v2` | `{str(item['commit'])[:12]}` "
+                    f"| `{item['numerator']} / {item['denominator']}` "
+                    f"| `{item['status']}`{split_note} "
+                    f"| `{sa['rate_429_count']} / {sa['other_rejection_count']}` "
+                    f"(`{sa['status']}`) "
+                    f"| `{sb['rate_429_count']} / {sb['other_rejection_count']}` "
+                    f"(`{sb['status']}`) "
+                    f"| `{sc_b['rate_429_count']} / {sc_b['other_rejection_count']}` "
+                    f"| `{sha_short}` | `{item['evidence_path']}` |"
+                )
+    lines.extend(
+        [
+            "",
             "## Results by Commit",
             "",
         ]
@@ -1720,8 +1792,9 @@ def rebuild_scorecard(
     runs_root: pathlib.Path = EVIDENCE_EVAL_RUNS_DIR,
     scorecard_json_path: pathlib.Path = SCORECARD_JSON,
     scorecard_md_path: pathlib.Path = SCORECARD_MD,
+    runs_v2_root: pathlib.Path = EVIDENCE_EVAL_RUNS_V2_DIR,
 ) -> dict[str, object]:
-    """Aggregate all saved non-SMOKE result.json files into scorecard.json & SCORECARD.md."""
+    """Aggregate all saved non-SMOKE v1 and v2 result.json files into scorecard JSON & MD."""
     run_files = sorted(runs_root.glob("*/result.json")) if runs_root.is_dir() else []
     runs: list[dict[str, object]] = []
     for rf in run_files:
@@ -1730,6 +1803,15 @@ def rebuild_scorecard(
             continue
         runs.append(data)
     runs.sort(key=lambda r: (str(r["generated_utc"]), str(r["run_id"])))
+
+    v2_files = sorted(runs_v2_root.glob("*/result.json")) if runs_v2_root.is_dir() else []
+    runs_v2: list[dict[str, object]] = []
+    for rf in v2_files:
+        data = json.loads(rf.read_text(encoding="utf-8"))
+        if bool(data["excluded_from_results"]) or str(data["run_label"]) == "SMOKE":
+            continue
+        runs_v2.append(data)
+    runs_v2.sort(key=lambda r: (str(r["generated_utc"]), str(r["run_id"])))
 
     latest_by_metric: dict[str, dict[str, object]] = {}
     commit_runs: dict[str, list[dict[str, object]]] = {}
@@ -1763,10 +1845,12 @@ def rebuild_scorecard(
         "suite_version": "v1",
         "generated_utc": datetime.datetime.now(datetime.UTC).isoformat(),
         "run_count": len(runs),
+        "run_count_v2": len(runs_v2),
         "latest_by_metric": latest_by_metric,
         "by_commit": by_commit,
         "results": latest_list,
         "runs": runs,
+        "runs_v2": runs_v2,
     }
     scorecard_json_path.parent.mkdir(parents=True, exist_ok=True)
     scorecard_md_path.parent.mkdir(parents=True, exist_ok=True)
