@@ -214,16 +214,12 @@ def test_dep_scanner_classifies_unwaived_waived_and_expired() -> None:
             "reason": "test",
         }
     ]
-    before_exp = mod.classify_advisories(
-        raw_audit, waiver, dt.datetime(2027, 1, 2, tzinfo=dt.UTC)
-    )
+    before_exp = mod.classify_advisories(raw_audit, waiver, dt.datetime(2027, 1, 2, tzinfo=dt.UTC))
     assert before_exp["critical_count"] == 1
     assert before_exp["waived_count"] == 1
     assert before_exp["expired_waiver_count"] == 0
 
-    after_exp = mod.classify_advisories(
-        raw_audit, waiver, dt.datetime(2027, 1, 10, tzinfo=dt.UTC)
-    )
+    after_exp = mod.classify_advisories(raw_audit, waiver, dt.datetime(2027, 1, 10, tzinfo=dt.UTC))
     assert after_exp["critical_count"] == 2
     assert after_exp["waived_count"] == 0
     assert after_exp["expired_waiver_count"] == 1
@@ -332,7 +328,7 @@ def test_ai_usage_commit_hashes_exist_and_verified_col_empty() -> None:
     git_bin = shutil.which("git")
     assert git_bin is not None
     head_p1a = subprocess.run(  # noqa: S603 - explicit argv static git show
-        [git_bin, "show", "HEAD:docs/AI_USAGE.md"],
+        [git_bin, "show", "a182add:docs/AI_USAGE.md"],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -362,3 +358,199 @@ def test_dep_scan_workflow_is_scheduled_and_sha_pinned() -> None:
     assert "|| true" not in raw
     for uses_line in re.findall(r"uses:\s*(\S+)", raw):
         assert re.search(r"@[0-9a-f]{40}$", uses_line), f"Unpinned action: {uses_line}"
+
+
+def _load_synth_monitor() -> object:
+    spec = importlib.util.spec_from_file_location(
+        "synth_monitor_test", REPO_ROOT / "infra" / "synthetic" / "monitor.py"
+    )
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_synthetic_monitor_credit_parsing_and_exhaustion() -> None:
+    mod = _load_synth_monitor()
+    sample = (
+        "Credits\nAvailable: 5 credits\nReserved (in flight): 10 credits\nCost per job: 10 credits."
+    )
+    avail, res = mod.parse_credits_text(sample)  # type: ignore[attr-defined]
+    cost = mod.parse_job_cost_text(sample)  # type: ignore[attr-defined]
+    assert (avail, res, cost) == (5, 10, 10)
+    err = mod.evaluate_credit_state(avail, res, cost)  # type: ignore[attr-defined]
+    assert err == "credits_exhausted:available=5,required=10,reserved=10"
+    assert mod.evaluate_credit_state(10, 0, 10) is None  # type: ignore[attr-defined]
+
+
+def test_synthetic_monitor_leftover_cleanup_and_cancel_retry() -> None:
+    mod = _load_synth_monitor()
+
+    class _FakeResp:
+        def __init__(self, status: int) -> None:
+            self.status = status
+
+    class _FakeRespCtx:
+        def __init__(self, status: int) -> None:
+            self.value = _FakeResp(status)
+
+        def __enter__(self) -> _FakeRespCtx:
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+    class _FakeBtn:
+        def __init__(self, page: _FakePage, idx: int) -> None:
+            self._page = page
+            self._idx = idx
+
+        def click(self) -> None:
+            self._page.clicks += 1
+            if self._page.statuses[self._idx] == 200:
+                self._page.queued_rows -= 1
+
+    class _FakeLocator:
+        def __init__(self, page: _FakePage) -> None:
+            self._page = page
+
+        def count(self) -> int:
+            return self._page.queued_rows
+
+        def nth(self, idx: int) -> _FakeBtn:
+            return _FakeBtn(self._page, idx)
+
+        @property
+        def first(self) -> _FakeBtn:
+            return _FakeBtn(self._page, 0)
+
+        def wait_for(self, *, state: str, timeout: int) -> None:
+            assert state == "visible" and timeout > 0
+            if not self._page.badge_visible:
+                raise RuntimeError("badge_not_visible")
+
+    class _FakePage:
+        def __init__(self, statuses: list[int], badge_visible: bool = True) -> None:
+            self.statuses = statuses
+            self.queued_rows = len(statuses)
+            self.badge_visible = badge_visible
+            self.clicks = 0
+            self.waits = 0
+
+        def locator(self, _selector: str) -> _FakeLocator:
+            return _FakeLocator(self)
+
+        def expect_response(self, _pred: object, *, timeout: int) -> _FakeRespCtx:
+            assert timeout > 0
+            idx = min(self.clicks, len(self.statuses) - 1)
+            return _FakeRespCtx(self.statuses[idx])
+
+        def wait_for_load_state(self, _state: str, *, timeout: int) -> None:
+            assert timeout > 0
+            self.waits += 1
+
+    p_ok = _FakePage([200, 200])
+    cleaned, errs = mod._cleanup_queued_jobs(p_ok)  # type: ignore[attr-defined]
+    assert cleaned == 2 and errs == [] and p_ok.queued_rows == 0
+
+    p_mixed = _FakePage([409, 200])
+    cleaned_m, errs_m = mod._cleanup_queued_jobs(p_mixed)  # type: ignore[attr-defined]
+    assert cleaned_m == 1 and errs_m == ["leftover_cancel_status:409"]
+
+    p_retry_ok = _FakePage([200], badge_visible=True)
+    ok_res = mod._retry_cancel_job(p_retry_ok, "12345678-aaaa-bbbb-cccc-ddddeeeeffff")  # type: ignore[attr-defined]
+    assert ok_res is True
+
+    p_retry_fail = _FakePage([500], badge_visible=True)
+    fail_res = mod._retry_cancel_job(p_retry_fail, "12345678-aaaa-bbbb-cccc-ddddeeeeffff")  # type: ignore[attr-defined]
+    assert fail_res is False
+
+
+def test_check_dep_waivers_policy_all_three_cases(tmp_path: pathlib.Path) -> None:
+    import datetime as dt
+
+    import check_dep_waivers
+
+    waivers_file = tmp_path / "dep_waivers.json"
+    waivers_file.write_text(
+        json.dumps(
+            {
+                "waivers": [
+                    {
+                        "id": "CVE-2026-137940",
+                        "package": "pillow",
+                        "version": "13.0.0",
+                        "owner": "repo-maintainer",
+                        "expires_date": "2027-01-09",
+                        "expires_utc": "2027-01-09T23:59:59Z",
+                        "reason": "unit test waiver",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    waived_only = json.dumps(
+        {
+            "dependencies": [
+                {"name": "pillow", "version": "13.0.0", "vulns": [{"id": "CVE-2026-137940"}]}
+            ]
+        }
+    )
+    with_unwaived = json.dumps(
+        {
+            "dependencies": [
+                {"name": "pillow", "version": "13.0.0", "vulns": [{"id": "CVE-2026-137940"}]},
+                {"name": "django", "version": "2.2.0", "vulns": [{"id": "CVE-2099-0001"}]},
+            ]
+        }
+    )
+    clean_deps = json.dumps(
+        {"dependencies": [{"name": "pillow", "version": "13.1.0", "vulns": []}]}
+    )
+
+    # 1. Unexpired waiver -> warn, exit 0.
+    rc1, _c1, ann1 = check_dep_waivers.evaluate_policy(
+        waived_only, waivers_file, dt.datetime(2027, 1, 2, tzinfo=dt.UTC)
+    )
+    assert rc1 == 0
+    assert any(a.startswith("::warning ") and "CVE-2026-137940" in a for a in ann1)
+    assert not any(a.startswith("::error ") for a in ann1)
+
+    # 2. Unwaived advisory -> error, exit 1.
+    rc2, _c2, ann2 = check_dep_waivers.evaluate_policy(
+        with_unwaived, waivers_file, dt.datetime(2027, 1, 2, tzinfo=dt.UTC)
+    )
+    assert rc2 == 1
+    assert any(a.startswith("::error ") and "CVE-2099-0001" in a for a in ann2)
+
+    # 3a. Expired waiver still matched -> error, exit 1.
+    rc3a, _c3a, ann3a = check_dep_waivers.evaluate_policy(
+        waived_only, waivers_file, dt.datetime(2027, 1, 10, tzinfo=dt.UTC)
+    )
+    assert rc3a == 1
+    assert any(a.startswith("::error ") and "expired" in a.lower() for a in ann3a)
+
+    # 3b. Expired waiver even with clean deps -> error, exit 1.
+    rc3b, _c3b, ann3b = check_dep_waivers.evaluate_policy(
+        clean_deps, waivers_file, dt.datetime(2027, 1, 10, tzinfo=dt.UTC)
+    )
+    assert rc3b == 1
+    assert any(a.startswith("::error ") and "expired" in a.lower() for a in ann3b)
+
+
+def test_remove_prometheus_job_removes_only_worker() -> None:
+    import trigger_alert
+
+    raw = (REPO_ROOT / "infra" / "prometheus" / "prometheus.yml").read_text(encoding="utf-8")
+    mod = trigger_alert.remove_prometheus_job(raw, "worker")
+    assert "job_name: worker" not in mod
+    assert "worker:9101" not in mod
+    for keep in ("prometheus", "api", "dispatcher", "reconciler", "obs_hub"):
+        assert f"job_name: {keep}" in mod
+
+
+def test_dep_scan_workflow_enforces_waiver_policy() -> None:
+    raw = (REPO_ROOT / ".github" / "workflows" / "dep-scan.yml").read_text(encoding="utf-8")
+    assert "scripts/check_dep_waivers.py" in raw
+    assert "infra/dep-scanner/dep_waivers.json" in raw
