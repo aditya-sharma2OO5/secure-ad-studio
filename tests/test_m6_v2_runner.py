@@ -130,7 +130,13 @@ def _start_capture_server(state: _CaptureState) -> tuple[_HighBacklogTCPServer, 
             path_only = target_str.split("?", 1)[0]
 
             if path_only == "/api/auth/register" and method_str == "POST":
-                if b"123" in body or b"not-an-email" in body:
+                try:
+                    reg_obj = json.loads(body.decode("utf-8")) if body else {}
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    reg_obj = {}
+                reg_email = str(reg_obj.get("email")) if isinstance(reg_obj, dict) else ""
+                reg_pw = str(reg_obj.get("password")) if isinstance(reg_obj, dict) else ""
+                if len(reg_pw) < 10 or "@" not in reg_email:
                     self._send(422, "application/json", b'{"detail":"Invalid request payload"}')
                 else:
                     self._send(201, "application/json", b'{"message":"ok"}')
@@ -602,6 +608,45 @@ def test_scorecard_renders_v1_and_v2_side_by_side_with_incomplete_split(
     assert "| `v2` | `111111111111` | `55 / 55` | `PASS` (split incomplete)" in md
     assert "`97 / 105`" in md
     assert "`80 / 0`" in md
+
+
+def test_capture_server_accepts_uuid_containing_123() -> None:
+    state = _CaptureState()
+    server, base_url = _start_capture_server(state)
+    try:
+        resp = httpx.post(
+            f"{base_url}/api/auth/register",
+            json={
+                "email": "m6v2-sh01-0123abcd@fictional.invalid",
+                "password": "StrongPassword-12345!",
+                "turnstile_token": None,
+            },
+            timeout=5.0,
+        )
+        assert resp.status_code == 201
+        weak = httpx.post(
+            f"{base_url}/api/auth/register",
+            json={
+                "email": "weak@fictional.invalid",
+                "password": "123",
+                "turnstile_token": None,
+            },
+            timeout=5.0,
+        )
+        assert weak.status_code == 422
+        bad_email = httpx.post(
+            f"{base_url}/api/auth/register",
+            json={
+                "email": "not-an-email",
+                "password": "StrongPassword123!",
+                "turnstile_token": None,
+            },
+            timeout=5.0,
+        )
+        assert bad_email.status_code == 422
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_scorecard_handles_incomplete_v2_runs_and_still_raises_on_missing_set(
