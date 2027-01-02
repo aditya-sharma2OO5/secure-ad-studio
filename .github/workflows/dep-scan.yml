@@ -20,10 +20,11 @@ jobs:
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
-      - name: Run pip-audit on backend/requirements.txt
+      - name: Run pip-audit on backend/requirements.txt with waiver policy
         run: |
           python -m pip install --no-cache-dir pip-audit==2.10.1
-          pip-audit -r backend/requirements.txt --format json --progress-spinner off
+          python -c "import pathlib, subprocess, sys; p = subprocess.run([sys.executable, '-m', 'pip_audit', '-r', 'backend/requirements.txt', '--format', 'json', '--progress-spinner', 'off'], capture_output=True, text=True); sys.stderr.write(p.stderr); pathlib.Path('pip-audit-runtime.json').write_text(p.stdout, encoding='utf-8'); sys.exit(0 if p.returncode in (0, 1) and p.stdout.strip() else 2)"
+          python scripts/check_dep_waivers.py --pip-audit-json pip-audit-runtime.json --waivers-file infra/dep-scanner/dep_waivers.json
 
   npm-audit-runtime:
     name: Audit frontend runtime npm dependencies
