@@ -60,6 +60,7 @@ class ReconcilerMetrics:
     outstanding_reservations: Gauge
     outstanding_reserved_credits: Gauge
     credit_ledger_drift_accounts: Gauge
+    active_sessions_count: Gauge
     reconciler_actions_total: Counter
     reconciler_last_run_ts: Gauge
 
@@ -81,7 +82,7 @@ def get_api_metrics() -> ApiMetrics:
         http_requests_total=Counter(
             "sas_http_requests_total",
             "Total HTTP requests handled by the API.",
-            labelnames=("service", "method", "path", "status"),
+            labelnames=("service", "method", "path", "status", "traffic_class"),
             registry=reg,
         ),
         http_request_duration_seconds=Histogram(
@@ -130,6 +131,7 @@ def get_api_metrics() -> ApiMetrics:
         jobs_created_total=Counter(
             "sas_jobs_created_total",
             "Jobs accepted with HTTP 202.",
+            labelnames=("traffic_class",),
             registry=reg,
         ),
         idempotent_replays_total=Counter(
@@ -138,6 +140,32 @@ def get_api_metrics() -> ApiMetrics:
             registry=reg,
         ),
     )
+    # Pre-initialize known low-cardinality label series to 0 so Prometheus increase()/rate()
+    # observes the first 0 -> N transition instead of missing absent -> N after startup/restart.
+    for action, reason in (
+        ("register", "bot_challenge"),
+        ("login", "bot_challenge"),
+        ("login", "invalid_credentials"),
+    ):
+        _API_METRICS.auth_failures_total.labels(action=action, reason=reason).inc(0)
+    for reason in ("origin", "unauthenticated", "csrf", "rbac"):
+        _API_METRICS.authz_denials_total.labels(reason=reason).inc(0)
+    for action in ("list_users", "list_jobs", "credits_adjust"):
+        _API_METRICS.admin_actions_total.labels(action=action).inc(0)
+    for action in ("register", "login", "logout", "read", "write", "admin"):
+        _API_METRICS.rate_limit_hits_total.labels(action=action).inc(0)
+    for action, mode in (
+        ("register", "fail_closed"),
+        ("login", "fail_closed"),
+        ("read", "fail_closed"),
+        ("write", "fail_closed"),
+        ("write", "degraded_allow_outbox"),
+        ("logout", "degraded_allow_logout"),
+        ("admin", "fail_closed"),
+    ):
+        _API_METRICS.rate_limit_unavailable_total.labels(action=action, mode=mode).inc(0)
+    for traffic_class in ("user", "synthetic"):
+        _API_METRICS.jobs_created_total.labels(traffic_class=traffic_class).inc(0)
     return _API_METRICS
 
 
@@ -246,6 +274,11 @@ def get_reconciler_metrics() -> ReconcilerMetrics:
             "Accounts whose cached balance differs from SUM(credit_ledger) or is negative.",
             registry=reg,
         ),
+        active_sessions_count=Gauge(
+            "sas_active_sessions_count",
+            "Count of non-revoked, unexpired user sessions (for traffic-absence alerts, O-4).",
+            registry=reg,
+        ),
         reconciler_actions_total=Counter(
             "sas_reconciler_actions_total",
             "Reconciler corrective actions by type.",
@@ -269,6 +302,15 @@ def status_class_label(status_code: int) -> str:
 def render_api_metrics_bytes() -> tuple[bytes, str]:
     """Serialize API-only metrics registry."""
     return generate_latest(get_api_metrics().registry), CONTENT_TYPE_LATEST
+
+
+def init_worker_metric_labels() -> None:
+    """Pre-initialize known worker Counter labels to 0 in multiprocess storage."""
+    w_metrics = get_worker_metrics()
+    for state in ("succeeded", "failed", "skipped", "stale_fence", "lease_lost"):
+        w_metrics.job_completed_total.labels(state=state).inc(0)
+    for reason in ("retryable", "retries_exhausted", "non_retryable"):
+        w_metrics.job_failures_total.labels(reason=reason).inc(0)
 
 
 def start_worker_metrics_server(port: int, addr: str = "0.0.0.0") -> threading.Thread:  # noqa: S104

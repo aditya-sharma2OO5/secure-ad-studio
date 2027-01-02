@@ -28,6 +28,7 @@ class AuthenticatedUser:
     role: str
     csrf_token: str
     is_fictional: bool
+    is_synthetic: bool
 
 
 def get_settings(request: Request) -> Settings:
@@ -69,8 +70,9 @@ def get_current_user(
         row = (
             db.execute(
                 text(
-                    "SELECT session_id, user_id, csrf_token, email, role, is_fictional "
-                    "FROM auth_lookup_session(:token_hash)"
+                    "SELECT session_id, user_id, csrf_token, email, role, "
+                    "is_fictional, is_synthetic "
+                    "FROM auth_lookup_session_v2(:token_hash)"
                 ),
                 {"token_hash": token_hash},
             )
@@ -86,6 +88,8 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required",
         )
+    is_synth = bool(row["is_synthetic"])
+    request.state.is_synthetic = is_synth
     return AuthenticatedUser(
         session_id=row["session_id"],
         user_id=row["user_id"],
@@ -93,6 +97,7 @@ def get_current_user(
         role=row["role"],
         csrf_token=row["csrf_token"],
         is_fictional=bool(row["is_fictional"]),
+        is_synthetic=is_synth,
     )
 
 

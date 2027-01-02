@@ -138,6 +138,7 @@ def create_app() -> FastAPI:
         else:
             req_id = uuid.uuid4().hex
         tok = request_id_var.set(req_id)
+        request.state.is_synthetic = False
         t_start = time.monotonic()
         try:
             content_length = request.headers.get("content-length")
@@ -165,11 +166,13 @@ def create_app() -> FastAPI:
                 route_path = "unmatched"
             if route_path != "/metrics":
                 elapsed = max(0.0, time.monotonic() - t_start)
+                traffic_class = "synthetic" if request.state.is_synthetic else "user"
                 api_metrics.http_requests_total.labels(
                     service=settings.SERVICE_NAME,
                     method=request.method,
                     path=route_path,
                     status=status_class_label(response.status_code),
+                    traffic_class=traffic_class,
                 ).inc()
                 api_metrics.http_request_duration_seconds.labels(
                     service=settings.SERVICE_NAME,
@@ -778,14 +781,22 @@ def create_app() -> FastAPI:
                     ),
                     {"uid": user.user_id, "key": idem_key, "rhash": request_hash, "jid": job_id},
                 )
+                outbox_delay_s = 60 if user.is_synthetic else 0
                 db.execute(
                     text(
                         """
                         INSERT INTO outbox (id, job_id, request_id, available_at)
-                        VALUES (:id, :jid, :rid, now())
+                        VALUES (
+                            :id, :jid, :rid, now() + make_interval(secs => :delay_s)
+                        )
                         """
                     ),
-                    {"id": uuid.uuid4(), "jid": job_id, "rid": effective_req_id},
+                    {
+                        "id": uuid.uuid4(),
+                        "jid": job_id,
+                        "rid": effective_req_id,
+                        "delay_s": outbox_delay_s,
+                    },
                 )
                 db.execute(
                     text(
@@ -818,7 +829,8 @@ def create_app() -> FastAPI:
 
         j_tok = job_id_var.set(str(job_id))
         try:
-            api_metrics.jobs_created_total.inc()
+            traffic_class = "synthetic" if user.is_synthetic else "user"
+            api_metrics.jobs_created_total.labels(traffic_class=traffic_class).inc()
             logger.info(
                 "job accepted and credits reserved", extra={"extra_fields": {"credit_cost": cost}}
             )
@@ -957,6 +969,10 @@ def create_app() -> FastAPI:
                     """
                 ),
                 {"uid": user.user_id, "cost": cost},
+            )
+            db.execute(
+                text("SELECT api_cancel_outbox(:jid, :uid)"),
+                {"jid": job_id, "uid": user.user_id},
             )
             db.execute(
                 text(

@@ -21,6 +21,7 @@ from app.metrics import (
 )
 
 STUCK_OUTBOX_GRACE_SECONDS = 10
+ACTIVE_SESSION_WINDOW_SECONDS = 300
 RECONCILER_METRICS_PORT = 9103
 
 
@@ -210,6 +211,12 @@ def run_reconcile_cycle(session_factory, logger: logging.Logger) -> dict[str, in
         )
         r_metrics.outstanding_reservations.set(int(res_row["res_accts"]))
         r_metrics.outstanding_reserved_credits.set(int(res_row["res_credits"]))
+
+        active_sessions = db.execute(
+            text("SELECT reconciler_active_user_sessions_count(:window_s)"),
+            {"window_s": ACTIVE_SESSION_WINDOW_SECONDS},
+        ).scalar_one()
+        r_metrics.active_sessions_count.set(int(active_sessions))
 
         for action_key in (
             "expired_requeued",

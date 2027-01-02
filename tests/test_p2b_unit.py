@@ -237,6 +237,7 @@ def test_logout_uses_own_bucket_and_revokes_on_redis_outage(
         role="user",
         csrf_token=uuid.uuid4().hex,
         is_fictional=True,
+        is_synthetic=False,
     )
     app.dependency_overrides[require_csrf] = lambda: fake_user
 

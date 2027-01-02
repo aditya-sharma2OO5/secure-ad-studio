@@ -26,26 +26,37 @@ def _upsert_fictional_user(
     password: str,
     role: str,
     initial_credits: int,
+    *,
+    is_synthetic: bool = False,
 ) -> None:
     norm = email.strip().lower()
     with transaction_scope(session_factory) as db:
         existing = db.execute(
-            text("SELECT id FROM users WHERE email = :email"),
+            text("SELECT id, is_synthetic FROM users WHERE email = :email"),
             {"email": norm},
         ).first()
         if existing is not None:
-            print(f"SEED_EXISTS  {norm} ({role})")
+            if bool(existing[1]) != is_synthetic:
+                db.execute(
+                    text("UPDATE users SET is_synthetic = :synth WHERE id = :id"),
+                    {"synth": is_synthetic, "id": existing[0]},
+                )
+                print(f"SEED_UPDATED {norm} (is_synthetic={is_synthetic})")
+            else:
+                print(f"SEED_EXISTS  {norm} ({role}, is_synthetic={is_synthetic})")
             return
         uid = uuid.uuid4()
         pw_hash = hash_password(password)
         db.execute(
             text(
                 """
-                INSERT INTO users (id, email, password_hash, role, is_fictional, is_active)
-                VALUES (:id, :email, :pw, :role, true, true)
+                INSERT INTO users (
+                    id, email, password_hash, role, is_fictional, is_synthetic, is_active
+                )
+                VALUES (:id, :email, :pw, :role, true, :synth, true)
                 """
             ),
-            {"id": uid, "email": norm, "pw": pw_hash, "role": role},
+            {"id": uid, "email": norm, "pw": pw_hash, "role": role, "synth": is_synthetic},
         )
         db.execute(
             text(
@@ -92,8 +103,12 @@ def main() -> int:
     engine = create_db_engine(settings)
     session_factory = create_session_factory(engine)
     try:
-        _upsert_fictional_user(session_factory, admin_email, admin_password, "admin", 500)
-        _upsert_fictional_user(session_factory, synth_email, synth_password, "user", 100)
+        _upsert_fictional_user(
+            session_factory, admin_email, admin_password, "admin", 500, is_synthetic=False
+        )
+        _upsert_fictional_user(
+            session_factory, synth_email, synth_password, "user", 100, is_synthetic=True
+        )
     finally:
         engine.dispose()
     return 0
