@@ -1,0 +1,240 @@
+{
+  "declared_before_rule_edits_and_execution": true,
+  "declared_utc": "2027-01-02T10:59:37Z",
+  "task": "P2c-FIX",
+  "supersedes_for_changed_rules": "evidence/p2c/alert_thresholds_declared.json (kept untouched as P2c record)",
+  "prometheus_scrape_interval_seconds": 10,
+  "prometheus_evaluation_interval_seconds": 10,
+  "alertmanager_group_wait_seconds": 5,
+  "alertmanager_group_interval_seconds": 15,
+  "active_session_definition": {
+    "table_join": "public.sessions s JOIN public.users u ON u.id = s.user_id",
+    "conditions": [
+      "s.revoked_at IS NULL",
+      "s.expires_at > now()",
+      "s.last_seen_at > now() - make_interval(secs => 300)",
+      "u.is_active = true",
+      "u.is_synthetic = false"
+    ],
+    "active_window_seconds": 300,
+    "reason": "Idle 8-hour (28800s) sessions stop counting after 5m without API activity; server-side users.is_synthetic excludes synthetic monitor sessions without trusting any client header."
+  },
+  "synthetic_job_isolation": {
+    "outbox_delay_seconds": 60,
+    "cancel_clears_outbox": true,
+    "reason": "Synthetic journey clicks Generate -> verifies 202 -> cancels immediately -> verifies reserved_balance returns to 0. 60s outbox delay + api_cancel_outbox prevents dispatcher/worker from claiming the synthetic job."
+  },
+  "abnormal_api_volume_justification": {
+    "previous_threshold_rps": 15,
+    "new_threshold_rps": 6,
+    "measured_3tab_active_user_60s_api": 43,
+    "measured_3tab_active_user_rps": 0.72,
+    "measured_source": "evidence/p2b-fe-fix/browser-run/stdout.txt (job_submit_to_terminal_3t)",
+    "edge_api_data_zone_limit_rps": 10,
+    "edge_api_data_zone_burst": 20,
+    "reason": "6 r/s sustained over 30s is ~8.3x the measured 3-tab active user peak (0.72 r/s) and strictly below the 10 r/s edge limit so one source can genuinely trigger AbnormalApiVolume through the edge."
+  },
+  "no_vector_zero_rule": "Zero uses of 'or vector(0)' anywhere in alert rules or dashboards (AGENTS.md HR-A2).",
+  "alerts": [
+    {
+      "name": "SyntheticJourneyFailing",
+      "category": "operational",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#syntheticjourneyfailing",
+      "expr": "sas_synthetic_journey_success{job=\"obs_hub\"} == 0",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 30-90s (interval 30s + eval 10s + group_wait 5s; SLO-6 <= 300s)"
+    },
+    {
+      "name": "SyntheticJourneyMissing",
+      "category": "operational",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#syntheticjourneymissing",
+      "expr": "absent(sas_synthetic_journey_success{job=\"obs_hub\"}) or (time() - sas_synthetic_journey_last_run_timestamp_seconds{job=\"obs_hub\"} > 180)",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-225s"
+    },
+    {
+      "name": "JobFailureRatioHigh",
+      "category": "operational",
+      "severity": "warning",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#jobfailureratiohigh",
+      "expr": "sum(increase(sas_job_failures_total{job=\"worker\"}[5m])) / clamp_min(sum(increase(sas_job_completed_total{job=\"worker\"}[5m])), 1e-9) > 0.10 and sum(increase(sas_job_completed_total{job=\"worker\"}[5m])) > 0",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-75s after failing job completes"
+    },
+    {
+      "name": "QueueAgeHigh",
+      "category": "operational",
+      "severity": "warning",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#queueagehigh",
+      "expr": "sas_oldest_queued_job_age_seconds{job=\"reconciler\"} > 120",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 165-195s after oldest queued job reaches 120s"
+    },
+    {
+      "name": "NoHealthyWorker",
+      "category": "operational",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#nohealthyworker",
+      "expr": "up{job=\"worker\"} == 0",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-65s after worker stops"
+    },
+    {
+      "name": "WorkerMetricsAbsent",
+      "category": "operational",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#workermetricsabsent",
+      "expr": "absent(up{job=\"worker\"})",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-65s after worker scrape series disappears"
+    },
+    {
+      "name": "CreditInvariantViolated",
+      "category": "operational",
+      "severity": "critical",
+      "owner": "billing-oncall",
+      "runbook": "docs/runbooks/alerts.md#creditinvariantviolated",
+      "expr": "sas_credit_ledger_drift_accounts{job=\"reconciler\"} > 0",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after reconciler 5s cycle detects drift"
+    },
+    {
+      "name": "ReconcilerMetricsAbsent",
+      "category": "operational",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#reconcilermetricsabsent",
+      "expr": "absent(sas_credit_ledger_drift_accounts{job=\"reconciler\"})",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-65s after reconciler metrics disappear"
+    },
+    {
+      "name": "ActiveSessionsNoJobsCreated",
+      "category": "operational",
+      "severity": "warning",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#activesessionsnojobscreated",
+      "expr": "(sum(sas_active_sessions_count{job=\"reconciler\"}) > 0) and on() (absent(sas_jobs_created_total{job=\"api\",traffic_class=\"user\"}) or round(sum(increase(sas_jobs_created_total{job=\"api\",traffic_class=\"user\"}[10m]))) == 0)",
+      "for": "1m",
+      "expected_detection_seconds": "ESTIMATE 75-95s once non-synthetic sessions active (last_seen_at <= 300s) and 10m user job creation count is 0"
+    },
+    {
+      "name": "ApiTrafficAbsentWhileSessionsActive",
+      "category": "operational",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#apitrafficabsentwhilesessionsactive",
+      "expr": "(sum(sas_active_sessions_count{job=\"reconciler\"}) > 0) and on() (absent(sas_http_requests_total{job=\"api\",path=\"/api/jobs\",traffic_class=\"user\"}) or round(sum(increase(sas_http_requests_total{job=\"api\",path=\"/api/jobs\",traffic_class=\"user\"}[5m]))) == 0)",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-65s once non-synthetic sessions active (last_seen_at <= 300s) and 5m user /api/jobs count is 0"
+    },
+    {
+      "name": "AuthFailureBurst",
+      "category": "security",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#authfailureburst",
+      "expr": "round(sum(increase(sas_auth_failures_total{job=\"api\"}[2m]))) >= 10",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after 10th auth failure inside 2m"
+    },
+    {
+      "name": "AuthzDenialBurst",
+      "category": "security",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#authzdenialburst",
+      "expr": "round(sum(increase(sas_authz_denials_total{job=\"api\"}[2m]))) >= 10",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after 10th authz denial inside 2m"
+    },
+    {
+      "name": "AbnormalApiVolume",
+      "category": "security",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#abnormalapivolume",
+      "expr": "sum(rate(sas_http_requests_total{job=\"api\"}[1m])) > 6",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-75s of > 6 r/s sustained API volume (reachable from one source under 10 r/s edge limit)"
+    },
+    {
+      "name": "UnexpectedAdminActivity",
+      "category": "security",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#unexpectedadminactivity",
+      "expr": "(round(sum(increase(sas_admin_actions_total{job=\"api\",action=\"credits_adjust\"}[5m]))) >= 2) or (round(sum(increase(sas_admin_actions_total{job=\"api\"}[5m]))) >= 10)",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after 2nd credit adjust or 10th admin action in 5m"
+    },
+    {
+      "name": "RateLimitSpike",
+      "category": "security",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#ratelimitspike",
+      "expr": "round(sum(increase(sas_rate_limit_hits_total{job=\"api\"}[2m]))) >= 10",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after 10th app 429 inside 2m"
+    },
+    {
+      "name": "RateLimiterUnavailable",
+      "category": "security",
+      "severity": "critical",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#ratelimiterunavailable",
+      "expr": "round(sum(increase(sas_rate_limit_unavailable_total{job=\"api\"}[2m]))) >= 1",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after first Redis rate-limiter outage event"
+    },
+    {
+      "name": "CriticalDependencyVulnerability",
+      "category": "security",
+      "severity": "critical",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#criticaldependencyvulnerability",
+      "expr": "sas_dependency_critical_vulns_count{job=\"obs_hub\"} > 0",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after dependency scan reports > 0 unwaived advisories (or waiver expires)"
+    },
+    {
+      "name": "DependencyVulnerabilityWaived",
+      "category": "security",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#dependencyvulnerabilitywaived",
+      "expr": "sas_dependency_waiver_info{job=\"obs_hub\"} == 1",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after dependency scan matches an active waiver (carries advisory_id, package, owner, expires labels)"
+    },
+    {
+      "name": "DependencyWaiverExpiringSoon",
+      "category": "security",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#dependencywaiverexpiringsoon",
+      "expr": "sas_dependency_waived_earliest_expiry_timestamp_seconds{job=\"obs_hub\"} - time() < 604800",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s once earliest active waiver is within 7 days of expiry"
+    },
+    {
+      "name": "DependencyScanStaleOrAbsent",
+      "category": "security",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#dependencyscanstaleorabsent",
+      "expr": "absent(sas_dependency_critical_vulns_count{job=\"obs_hub\"}) or (time() - sas_dependency_scan_last_run_timestamp_seconds{job=\"obs_hub\"} > 93600)",
+      "for": "1m",
+      "expected_detection_seconds": "ESTIMATE 75-95s if absent, or 26h+75s if scan becomes stale"
+    }
+  ]
+}

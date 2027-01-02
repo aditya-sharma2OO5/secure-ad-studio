@@ -1,0 +1,22 @@
+{
+  "label": "DRILL_REHEARSAL",
+  "fault_mode": "generate-only",
+  "good_tag": "p2c-fix-dev",
+  "drill_tag": "p2c-fix-drill-genonly",
+  "gate_rejected_localhost_build": true,
+  "production_refused_drill_override": true,
+  "normal_deploy_rejected_drill_image": true,
+  "journey_failure_reason": "off_origin_request:http://localhost:8000/api/generate",
+  "journey_fault_matched_expected": true,
+  "expanded_alert_screenshot_rc": 0,
+  "deploy_started_utc": "2027-01-02T11:44:35.285795+00:00",
+  "deploy_completed_utc": "2027-01-02T11:44:53.481630+00:00",
+  "alert_firing_received_utc": "2027-01-02T11:45:24.242783+00:00",
+  "alert_starts_at": "2027-01-02T11:45:19.233Z",
+  "detection_seconds_after_deploy": 30.76,
+  "slo6_within_300s": true,
+  "rollback_started_utc": "2027-01-02T11:45:32.350070+00:00",
+  "rollback_completed_utc": "2027-01-02T11:45:48.832351+00:00",
+  "alert_resolved_received_utc": "2027-01-02T11:46:24.243125+00:00",
+  "recovery_seconds_after_rollback": 35.41
+}

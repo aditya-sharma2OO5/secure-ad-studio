@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "<REPO_ROOT>\outputs\P2c-FIX\run_o7_genonly_and_shot.py", line 181, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "<REPO_ROOT>\outputs\P2c-FIX\run_o7_genonly_and_shot.py", line 121, in main
+    latest_failure = o7._wait_journey_fault(
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO_ROOT>\scripts\o7_incident_drill.py", line 95, in _wait_journey_fault
+    raise TimeoutError(
+TimeoutError: Synthetic journey did not report 'http://localhost:8000/api/generate' after 2027-01-02T11:31:45.273123+00:00 within 180s

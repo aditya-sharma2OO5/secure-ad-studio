@@ -1,0 +1,140 @@
+{
+  "request_rate": {
+    "expr": "sum(rate(sas_http_requests_total{job=\"api\"}[5m]))",
+    "series_count": 1,
+    "value": "0.9354791524218705",
+    "present": true
+  },
+  "error_rate": {
+    "expr": "sum(rate(sas_http_requests_total{job=\"api\",status=~\"[45]..\"}[5m]))",
+    "series_count": 1,
+    "value": "0.06463310507642014",
+    "present": true
+  },
+  "latency_count": {
+    "expr": "sum(sas_http_request_duration_seconds_count{job=\"api\"})",
+    "series_count": 1,
+    "value": "289",
+    "present": true
+  },
+  "queue_length": {
+    "expr": "sas_queue_length{job=\"reconciler\"}",
+    "series_count": 1,
+    "value": "0",
+    "present": true
+  },
+  "oldest_queued_job_age": {
+    "expr": "sas_oldest_queued_job_age_seconds{job=\"reconciler\"}",
+    "series_count": 1,
+    "value": "0",
+    "present": true
+  },
+  "queued_jobs_count": {
+    "expr": "sas_queued_jobs_count{job=\"reconciler\"}",
+    "series_count": 1,
+    "value": "0",
+    "present": true
+  },
+  "running_jobs_count": {
+    "expr": "sas_running_jobs_count{job=\"reconciler\"}",
+    "series_count": 1,
+    "value": "0",
+    "present": true
+  },
+  "job_completed_total": {
+    "expr": "sum(sas_job_completed_total{job=\"worker\"})",
+    "series_count": 1,
+    "value": "1",
+    "present": true
+  },
+  "job_failures_total": {
+    "expr": "sum(sas_job_failures_total{job=\"worker\"})",
+    "series_count": 0,
+    "value": null,
+    "present": false
+  },
+  "worker_health_up": {
+    "expr": "up{job=\"worker\"}",
+    "series_count": 1,
+    "value": "1",
+    "present": true
+  },
+  "outstanding_reservations": {
+    "expr": "sas_outstanding_reservations{job=\"reconciler\"}",
+    "series_count": 1,
+    "value": "0",
+    "present": true
+  },
+  "ledger_drift": {
+    "expr": "sas_credit_ledger_drift_accounts{job=\"reconciler\"}",
+    "series_count": 1,
+    "value": "0",
+    "present": true
+  },
+  "reconciler_actions_total": {
+    "expr": "sum(sas_reconciler_actions_total{job=\"reconciler\"})",
+    "series_count": 1,
+    "value": "1",
+    "present": true
+  },
+  "active_sessions_count": {
+    "expr": "sas_active_sessions_count{job=\"reconciler\"}",
+    "series_count": 1,
+    "value": "27",
+    "present": true
+  },
+  "auth_failures_total": {
+    "expr": "sum(sas_auth_failures_total{job=\"api\"})",
+    "series_count": 1,
+    "value": "2",
+    "present": true
+  },
+  "authz_denials_total": {
+    "expr": "sum(sas_authz_denials_total{job=\"api\"})",
+    "series_count": 1,
+    "value": "15",
+    "present": true
+  },
+  "admin_actions_total": {
+    "expr": "sum(sas_admin_actions_total{job=\"api\"})",
+    "series_count": 1,
+    "value": "1",
+    "present": true
+  },
+  "rate_limit_hits_total": {
+    "expr": "sum(sas_rate_limit_hits_total{job=\"api\"})",
+    "series_count": 0,
+    "value": null,
+    "present": false
+  },
+  "rate_limit_unavailable_total": {
+    "expr": "sum(sas_rate_limit_unavailable_total{job=\"api\"})",
+    "series_count": 1,
+    "value": "1",
+    "present": true
+  },
+  "synthetic_journey_success": {
+    "expr": "sas_synthetic_journey_success{job=\"obs_hub\"}",
+    "series_count": 1,
+    "value": "1",
+    "present": true
+  },
+  "synthetic_journey_duration": {
+    "expr": "sas_synthetic_journey_duration_seconds{job=\"obs_hub\"}",
+    "series_count": 1,
+    "value": "3.643",
+    "present": true
+  },
+  "dependency_critical_vulns": {
+    "expr": "sas_dependency_critical_vulns_count{job=\"obs_hub\"}",
+    "series_count": 1,
+    "value": "1",
+    "present": true
+  },
+  "alerts_received_total": {
+    "expr": "sum(sas_alerts_received_total{job=\"obs_hub\"})",
+    "series_count": 1,
+    "value": "1",
+    "present": true
+  }
+}

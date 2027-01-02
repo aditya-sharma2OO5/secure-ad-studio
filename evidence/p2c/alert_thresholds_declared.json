@@ -1,0 +1,210 @@
+{
+  "declared_before_alert_config_and_execution": true,
+  "declared_utc": "2027-01-01T21:40:00Z",
+  "task": "P2c",
+  "prometheus_scrape_interval_seconds": 10,
+  "prometheus_evaluation_interval_seconds": 10,
+  "alertmanager_group_wait_seconds": 5,
+  "alertmanager_group_interval_seconds": 15,
+  "no_vector_zero_rule": "Zero uses of 'or vector(0)' anywhere in alert rules or dashboards; missing series trigger explicit absent(...) alerts (AGENTS.md HR-A2).",
+  "alerts": [
+    {
+      "name": "SyntheticJourneyFailing",
+      "category": "operational",
+      "brief_id": "O-4, O-7, M-4",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#syntheticjourneyfailing",
+      "threshold": "sas_synthetic_journey_success{job=\"obs_hub\"} == 0",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 30-90s (journey interval 30s + eval 10s + group_wait 5s; SLO-6 <= 300s)"
+    },
+    {
+      "name": "SyntheticJourneyMissing",
+      "category": "operational",
+      "brief_id": "O-4",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#syntheticjourneymissing",
+      "threshold": "absent(sas_synthetic_journey_success{job=\"obs_hub\"}) or (time() - sas_synthetic_journey_last_run_timestamp_seconds{job=\"obs_hub\"} > 180)",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-225s (30s for missing, 180s+30s+15s for stale)"
+    },
+    {
+      "name": "JobFailureRatioHigh",
+      "category": "operational",
+      "brief_id": "O-4, M-4",
+      "severity": "warning",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#jobfailureratiohigh",
+      "threshold": "sum(rate(sas_job_failures_total{job=\"worker\"}[5m])) / clamp_min(sum(rate(sas_job_completed_total{job=\"worker\"}[5m])), 1e-9) > 0.10 and sum(rate(sas_job_completed_total{job=\"worker\"}[5m])) > 0",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-75s after failing job completes"
+    },
+    {
+      "name": "QueueAgeHigh",
+      "category": "operational",
+      "brief_id": "O-4",
+      "severity": "warning",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#queueagehigh",
+      "threshold": "sas_oldest_queued_job_age_seconds{job=\"reconciler\"} > 120",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 165-195s after oldest queued job reaches 120s"
+    },
+    {
+      "name": "NoHealthyWorker",
+      "category": "operational",
+      "brief_id": "O-4, M-4",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#nohealthyworker",
+      "threshold": "up{job=\"worker\"} == 0",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-65s after worker stops"
+    },
+    {
+      "name": "WorkerMetricsAbsent",
+      "category": "operational",
+      "brief_id": "O-4",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#workermetricsabsent",
+      "threshold": "absent(up{job=\"worker\"})",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-65s after worker scrape series disappears"
+    },
+    {
+      "name": "CreditInvariantViolated",
+      "category": "operational",
+      "brief_id": "O-4, INV-4, M-4",
+      "severity": "critical",
+      "owner": "billing-oncall",
+      "runbook": "docs/runbooks/alerts.md#creditinvariantviolated",
+      "threshold": "sas_credit_ledger_drift_accounts{job=\"reconciler\"} > 0",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after reconciler 5s cycle detects drift"
+    },
+    {
+      "name": "ReconcilerMetricsAbsent",
+      "category": "operational",
+      "brief_id": "O-4",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#reconcilermetricsabsent",
+      "threshold": "absent(sas_credit_ledger_drift_accounts{job=\"reconciler\"})",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-65s after reconciler metrics disappear"
+    },
+    {
+      "name": "ActiveSessionsNoJobsCreated",
+      "category": "operational",
+      "brief_id": "O-4",
+      "severity": "warning",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#activesessionsnojobscreated",
+      "threshold": "sas_active_sessions_count{job=\"reconciler\"} > 0 and (absent(sas_jobs_created_total{job=\"api\"}) or increase(sas_jobs_created_total{job=\"api\"}[10m]) == 0)",
+      "for": "1m",
+      "expected_detection_seconds": "ESTIMATE 75-95s once sessions active and 10m job creation count is 0"
+    },
+    {
+      "name": "ApiTrafficAbsentWhileSessionsActive",
+      "category": "operational",
+      "brief_id": "O-4, ref-incident",
+      "severity": "critical",
+      "owner": "platform-oncall",
+      "runbook": "docs/runbooks/alerts.md#apitrafficabsentwhilesessionsactive",
+      "threshold": "sas_active_sessions_count{job=\"reconciler\"} > 0 and (absent(sas_http_requests_total{job=\"api\",path=\"/api/jobs\"}) or increase(sas_http_requests_total{job=\"api\",path=\"/api/jobs\"}[5m]) == 0)",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-65s once sessions active and 5m /api/jobs count is 0"
+    },
+    {
+      "name": "AuthFailureBurst",
+      "category": "security",
+      "brief_id": "O-5, M-4",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#authfailureburst",
+      "threshold": "sum(increase(sas_auth_failures_total{job=\"api\"}[2m])) >= 10",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after 10th auth failure inside 2m"
+    },
+    {
+      "name": "AuthzDenialBurst",
+      "category": "security",
+      "brief_id": "O-5",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#authzdenialburst",
+      "threshold": "sum(increase(sas_authz_denials_total{job=\"api\"}[2m])) >= 10",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after 10th authz denial inside 2m"
+    },
+    {
+      "name": "AbnormalApiVolume",
+      "category": "security",
+      "brief_id": "O-5",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#abnormalapivolume",
+      "threshold": "sum(rate(sas_http_requests_total{job=\"api\"}[1m])) > 15",
+      "for": "30s",
+      "expected_detection_seconds": "ESTIMATE 45-75s of > 15 r/s sustained API volume"
+    },
+    {
+      "name": "UnexpectedAdminActivity",
+      "category": "security",
+      "brief_id": "O-5",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#unexpectedadminactivity",
+      "threshold": "(sum(increase(sas_admin_actions_total{job=\"api\",action=\"credits_adjust\"}[5m])) >= 2) or (sum(increase(sas_admin_actions_total{job=\"api\"}[5m])) >= 10)",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after 2nd credit adjust or 10th admin action in 5m"
+    },
+    {
+      "name": "RateLimitSpike",
+      "category": "security",
+      "brief_id": "O-5, P2c",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#ratelimitspike",
+      "threshold": "sum(increase(sas_rate_limit_hits_total{job=\"api\"}[2m])) >= 10",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after 10th app 429 inside 2m"
+    },
+    {
+      "name": "RateLimiterUnavailable",
+      "category": "security",
+      "brief_id": "P2c",
+      "severity": "critical",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#ratelimiterunavailable",
+      "threshold": "sum(increase(sas_rate_limit_unavailable_total{job=\"api\"}[2m])) >= 1",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after first Redis rate-limiter outage event"
+    },
+    {
+      "name": "CriticalDependencyVulnerability",
+      "category": "security",
+      "brief_id": "O-5",
+      "severity": "critical",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#criticaldependencyvulnerability",
+      "threshold": "sas_dependency_critical_vulns_count{job=\"obs_hub\"} > 0",
+      "for": "0s",
+      "expected_detection_seconds": "ESTIMATE 15-35s after scheduled/triggered dependency scan reports > 0 critical vulns"
+    },
+    {
+      "name": "DependencyScanStaleOrAbsent",
+      "category": "security",
+      "brief_id": "O-5",
+      "severity": "warning",
+      "owner": "security-oncall",
+      "runbook": "docs/runbooks/alerts.md#dependencyscanstaleorabsent",
+      "threshold": "absent(sas_dependency_critical_vulns_count{job=\"obs_hub\"}) or (time() - sas_dependency_scan_last_run_timestamp_seconds{job=\"obs_hub\"} > 93600)",
+      "for": "1m",
+      "expected_detection_seconds": "ESTIMATE 75-95s if absent, or 26h+75s if scan becomes stale"
+    }
+  ]
+}

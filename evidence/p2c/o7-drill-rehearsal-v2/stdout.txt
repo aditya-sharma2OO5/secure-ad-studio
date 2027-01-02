@@ -1,0 +1,18 @@
+{
+  "label": "DRILL_REHEARSAL",
+  "good_tag": "p2c-dev",
+  "drill_tag": "p2c-drill-localhost",
+  "gate_rejected_localhost_build": true,
+  "production_refused_drill_override": true,
+  "normal_deploy_rejected_drill_image": true,
+  "deploy_started_utc": "2027-01-01T21:53:53.956988+00:00",
+  "deploy_completed_utc": "2027-01-01T21:54:12.285681+00:00",
+  "alert_firing_received_utc": "2027-01-01T21:54:44.240397+00:00",
+  "alert_starts_at": "2027-01-01T21:54:39.233Z",
+  "detection_seconds_after_deploy": 31.95,
+  "slo6_within_300s": true,
+  "rollback_started_utc": "2027-01-01T21:54:44.531100+00:00",
+  "rollback_completed_utc": "2027-01-01T21:55:00.039134+00:00",
+  "alert_resolved_received_utc": "2027-01-01T21:55:29.243730+00:00",
+  "recovery_seconds_after_rollback": 29.2
+}

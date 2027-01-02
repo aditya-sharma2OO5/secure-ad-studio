@@ -1,0 +1,18 @@
+{
+  "command": [
+    ".\\.venv\\Scripts\\python.exe",
+    "outputs/P2c-FIX/recreate_all_services.py"
+  ],
+  "cwd": ".",
+  "git_commit": "a182add224eb4c45e93e5241dff2da71f811f04a",
+  "started_utc": "2027-01-02T11:06:35.281510+00:00",
+  "finished_utc": "2027-01-02T11:09:40.236419+00:00",
+  "timeout_seconds": 300,
+  "timed_out": false,
+  "exit_code": 1,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

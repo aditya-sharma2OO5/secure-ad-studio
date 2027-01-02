@@ -1,0 +1,9 @@
+=== 1. Migrate (0003) ===
+=== 2. Seed (set users.is_synthetic=true on synthetic user) ===
+SEED_EXISTS  admin.fictional@fictional.invalid (admin, is_synthetic=False)
+SEED_UPDATED synthetic.fictional@fictional.invalid (is_synthetic=True)
+=== 3. Force-recreate every service (volumes preserved) ===
+=== 4. Wait for API readiness ===
+waiting: ConnectError
+READY: {"status":"ready","db":true,"redis":true,"storage":true}
+=== 5. Wait for fresh synthetic Generate->Cancel run & dep-scanner ingest ===

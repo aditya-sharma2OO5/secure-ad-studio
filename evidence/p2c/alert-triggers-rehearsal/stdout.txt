@@ -1,0 +1,97 @@
+[trigger] AuthFailureBurst ...
+[trigger] FAIL AuthFailureBurst: line 107, in _wait_for_alert
+    raise TimeoutError(f"Alert {alertname} did not reach status={status} within {timeout_s}s")
+TimeoutError: Alert AuthFailureBurst did not reach status=firing within 90s
+
+[trigger] AuthzDenialBurst ...
+[trigger] OK AuthzDenialBurst
+[trigger] RateLimitSpike ...
+[trigger] FAIL RateLimitSpike: , line 107, in _wait_for_alert
+    raise TimeoutError(f"Alert {alertname} did not reach status={status} within {timeout_s}s")
+TimeoutError: Alert RateLimitSpike did not reach status=firing within 90s
+
+[trigger] RateLimiterUnavailable ...
+[trigger] FAIL RateLimiterUnavailable: 07, in _wait_for_alert
+    raise TimeoutError(f"Alert {alertname} did not reach status={status} within {timeout_s}s")
+TimeoutError: Alert RateLimiterUnavailable did not reach status=firing within 90s
+
+[trigger] UnexpectedAdminActivity ...
+[trigger] FAIL UnexpectedAdminActivity: 7, in _wait_for_alert
+    raise TimeoutError(f"Alert {alertname} did not reach status={status} within {timeout_s}s")
+TimeoutError: Alert UnexpectedAdminActivity did not reach status=firing within 90s
+
+[trigger] CreditInvariantViolated ...
+[trigger] OK CreditInvariantViolated
+[trigger] JobFailureRatioHigh ...
+[trigger] FAIL JobFailureRatioHigh:  107, in _wait_for_alert
+    raise TimeoutError(f"Alert {alertname} did not reach status={status} within {timeout_s}s")
+TimeoutError: Alert JobFailureRatioHigh did not reach status=firing within 120s
+
+[trigger] NoHealthyWorker ...
+[trigger] OK NoHealthyWorker
+{
+  "results": [
+    {
+      "alert": "AuthFailureBurst",
+      "ok": false,
+      "stderr": "e_iso=since, timeout_s=90)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<REPO_ROOT>\\scripts\\trigger_alert.py\", line 107, in _wait_for_alert\n    raise TimeoutError(f\"Alert {alertname} did not reach status={status} within {timeout_s}s\")\nTimeoutError: Alert AuthFailureBurst did not reach status=firing within 90s\n"
+    },
+    {
+      "alert": "AuthzDenialBurst",
+      "triggered_since_utc": "2027-01-01T21:57:20.405826+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-01T21:57:34.549956+00:00",
+        "alertname": "AuthzDenialBurst",
+        "state": "active",
+        "startsAt": "2027-01-01T21:57:33.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "RateLimitSpike",
+      "ok": false,
+      "stderr": "since_iso=since, timeout_s=90)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<REPO_ROOT>\\scripts\\trigger_alert.py\", line 107, in _wait_for_alert\n    raise TimeoutError(f\"Alert {alertname} did not reach status={status} within {timeout_s}s\")\nTimeoutError: Alert RateLimitSpike did not reach status=firing within 90s\n"
+    },
+    {
+      "alert": "RateLimiterUnavailable",
+      "ok": false,
+      "stderr": " timeout_s=90)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<REPO_ROOT>\\scripts\\trigger_alert.py\", line 107, in _wait_for_alert\n    raise TimeoutError(f\"Alert {alertname} did not reach status={status} within {timeout_s}s\")\nTimeoutError: Alert RateLimiterUnavailable did not reach status=firing within 90s\n"
+    },
+    {
+      "alert": "UnexpectedAdminActivity",
+      "ok": false,
+      "stderr": "imeout_s=90)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<REPO_ROOT>\\scripts\\trigger_alert.py\", line 107, in _wait_for_alert\n    raise TimeoutError(f\"Alert {alertname} did not reach status={status} within {timeout_s}s\")\nTimeoutError: Alert UnexpectedAdminActivity did not reach status=firing within 90s\n"
+    },
+    {
+      "alert": "CreditInvariantViolated",
+      "label": "DRILL_TEMP_BALANCE_SHIFT",
+      "triggered_since_utc": "2027-01-01T22:02:33.671087+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-01T22:02:40.545962+00:00",
+        "alertname": "CreditInvariantViolated",
+        "state": "active",
+        "startsAt": "2027-01-01T22:02:39.233Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "JobFailureRatioHigh",
+      "ok": false,
+      "stderr": "ce, timeout_s=120)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<REPO_ROOT>\\scripts\\trigger_alert.py\", line 107, in _wait_for_alert\n    raise TimeoutError(f\"Alert {alertname} did not reach status={status} within {timeout_s}s\")\nTimeoutError: Alert JobFailureRatioHigh did not reach status=firing within 120s\n"
+    },
+    {
+      "alert": "NoHealthyWorker",
+      "triggered_since_utc": "2027-01-01T22:04:43.560399+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-01T22:05:20.379066+00:00",
+        "alertname": "NoHealthyWorker",
+        "state": "active",
+        "startsAt": "2027-01-01T22:05:19.233Z"
+      },
+      "ok": true
+    }
+  ]
+}

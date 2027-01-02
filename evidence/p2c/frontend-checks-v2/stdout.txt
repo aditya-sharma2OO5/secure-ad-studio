@@ -1,0 +1,26 @@
+{
+  "manual_refresh_clears_initial_banner": {
+    "before_refresh": {
+      "alert_text": "Too many requests \u2014 retrying in 30s.",
+      "on_signin": false,
+      "on_dashboard": true
+    },
+    "after_refresh": {
+      "alert_text": null,
+      "on_signin": false,
+      "on_dashboard": true
+    },
+    "pass": true
+  },
+  "poll_401_stops_polling_and_returns_signin": {
+    "poll_401_sent": true,
+    "at_401_redirect": {
+      "alert_text": "Your session expired. Please sign in again.",
+      "on_signin": true,
+      "on_dashboard": false
+    },
+    "polls_in_8s_after_401": 0,
+    "pass": true
+  },
+  "overall_pass": true
+}

@@ -1,0 +1,7 @@
+{
+  "fresh_non_synth_active_count": 1,
+  "unrevoked_synth_sessions_present": 0,
+  "after_6h_idle_active_count": 0,
+  "disposable_session_still_valid_in_8h_ttl": 1,
+  "idle_session_dropped_from_active_count": true
+}

@@ -1,0 +1,18 @@
+{
+  "command": [
+    ".\\.venv\\Scripts\\python.exe",
+    "outputs/P2c-FIX/run_o7_genonly_and_shot.py"
+  ],
+  "cwd": ".",
+  "git_commit": "a182add224eb4c45e93e5241dff2da71f811f04a",
+  "started_utc": "2027-01-02T11:31:03.775656+00:00",
+  "finished_utc": "2027-01-02T11:35:03.150189+00:00",
+  "timeout_seconds": 600,
+  "timed_out": false,
+  "exit_code": 1,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

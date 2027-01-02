@@ -1,0 +1,18 @@
+{
+  "command": [
+    ".\\.venv\\Scripts\\python.exe",
+    "outputs/P2c/run_p2c_fe_checks.py"
+  ],
+  "cwd": ".",
+  "git_commit": "a182add224eb4c45e93e5241dff2da71f811f04a",
+  "started_utc": "2027-01-01T21:51:58.168503+00:00",
+  "finished_utc": "2027-01-01T21:52:17.751190+00:00",
+  "timeout_seconds": 210,
+  "timed_out": false,
+  "exit_code": 0,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

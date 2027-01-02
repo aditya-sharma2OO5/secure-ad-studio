@@ -1,0 +1,27 @@
+{
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--entrypoint",
+    "promtool",
+    "-v",
+    "<REPO_ROOT>\\infra\\prometheus:/etc/prometheus:ro",
+    "prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c",
+    "test",
+    "rules",
+    "/etc/prometheus/tests/alerts_test.yml"
+  ],
+  "cwd": ".",
+  "git_commit": "a182add224eb4c45e93e5241dff2da71f811f04a",
+  "started_utc": "2027-01-02T11:04:47.722173+00:00",
+  "finished_utc": "2027-01-02T11:04:50.656421+00:00",
+  "timeout_seconds": 60,
+  "timed_out": false,
+  "exit_code": 0,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

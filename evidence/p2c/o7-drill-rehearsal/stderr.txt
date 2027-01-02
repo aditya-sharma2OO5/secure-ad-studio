@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "<REPO_ROOT>\scripts\o7_incident_drill.py", line 255, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "<REPO_ROOT>\scripts\o7_incident_drill.py", line 108, in main
+    _make_localhost_drill_context(work_dir)
+  File "<REPO_ROOT>\scripts\o7_incident_drill.py", line 58, in _make_localhost_drill_context
+    raise RuntimeError("Could not locate fetch(path, ...) in temporary frontend/src/api.ts")
+RuntimeError: Could not locate fetch(path, ...) in temporary frontend/src/api.ts

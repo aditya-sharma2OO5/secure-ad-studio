@@ -1,0 +1,26 @@
+ Container secure-ad-studio-obs-hub-1 Recreate 
+ Container secure-ad-studio-obs-hub-1 Recreated 
+ Container secure-ad-studio-dep-scanner-1 Recreate 
+ Container secure-ad-studio-dep-scanner-1 Recreated 
+ Container secure-ad-studio-obs-hub-1 Starting 
+ Container secure-ad-studio-obs-hub-1 Started 
+ Container secure-ad-studio-dep-scanner-1 Starting 
+ Container secure-ad-studio-dep-scanner-1 Started 
+Traceback (most recent call last):
+  File "<REPO_ROOT>\outputs\P2c-FIX\verify_synth_and_depscan.py", line 102, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "<REPO_ROOT>\outputs\P2c-FIX\verify_synth_and_depscan.py", line 50, in main
+    j = _get_json(9104, "/api/journey")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO_ROOT>\outputs\P2c-FIX\verify_synth_and_depscan.py", line 23, in _get_json
+    resp = conn.getresponse()
+           ^^^^^^^^^^^^^^^^^^
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\http\client.py", line 1430, in getresponse
+    response.begin()
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\http\client.py", line 331, in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\http\client.py", line 300, in _read_status
+    raise RemoteDisconnected("Remote end closed connection without"
+http.client.RemoteDisconnected: Remote end closed connection without response

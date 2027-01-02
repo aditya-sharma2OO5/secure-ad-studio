@@ -1,0 +1,86 @@
+ Container secure-ad-studio-postgres-1 Running 
+ Container secure-ad-studio-postgres-1 Waiting 
+ Container secure-ad-studio-postgres-1 Healthy 
+ Container secure-ad-studio-migrator-run-71d9a55ca9f3 Creating 
+ Container secure-ad-studio-migrator-run-71d9a55ca9f3 Created 
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade 0002_reconciler_active_sessions -> 0003_synthetic_active_sessions, Add users.is_synthetic flag, v2 session lookup, outbox cancel helper, and active-session window.
+ Container secure-ad-studio-postgres-1 Running 
+ Container secure-ad-studio-postgres-1 Waiting 
+ Container secure-ad-studio-postgres-1 Healthy 
+ Container secure-ad-studio-seeder-run-16c6480a22a9 Creating 
+ Container secure-ad-studio-seeder-run-16c6480a22a9 Created 
+ Container secure-ad-studio-garage-1 Recreate 
+ Container secure-ad-studio-prometheus-1 Recreate 
+ Container secure-ad-studio-frontend-1 Recreate 
+ Container secure-ad-studio-redis-1 Recreate 
+ Container secure-ad-studio-obs-hub-1 Recreate 
+ Container secure-ad-studio-postgres-1 Recreate 
+ Container secure-ad-studio-postgres-1 Recreated 
+ Container secure-ad-studio-reconciler-1 Recreate 
+ Container secure-ad-studio-frontend-1 Recreated 
+ Container secure-ad-studio-prometheus-1 Recreated 
+ Container secure-ad-studio-grafana-1 Recreate 
+ Container secure-ad-studio-redis-1 Recreated 
+ Container secure-ad-studio-dispatcher-1 Recreate 
+ Container secure-ad-studio-garage-1 Recreated 
+ Container secure-ad-studio-api-1 Recreate 
+ Container secure-ad-studio-worker-1 Recreate 
+ Container secure-ad-studio-reconciler-1 Recreated 
+ Container secure-ad-studio-grafana-1 Recreated 
+ Container secure-ad-studio-api-1 Recreated 
+ Container secure-ad-studio-edge-1 Recreate 
+ Container secure-ad-studio-obs-hub-1 Recreated 
+ Container secure-ad-studio-synthetic-monitor-1 Recreate 
+ Container secure-ad-studio-dep-scanner-1 Creating 
+ Container secure-ad-studio-alertmanager-1 Recreate 
+ Container secure-ad-studio-dep-scanner-1 Created 
+ Container secure-ad-studio-alertmanager-1 Recreated 
+ Container secure-ad-studio-synthetic-monitor-1 Recreated 
+ Container secure-ad-studio-edge-1 Recreated 
+ Container secure-ad-studio-dispatcher-1 Recreated 
+ Container secure-ad-studio-worker-1 Recreated 
+ Container secure-ad-studio-frontend-1 Starting 
+ Container secure-ad-studio-garage-1 Starting 
+ Container secure-ad-studio-obs-hub-1 Starting 
+ Container secure-ad-studio-postgres-1 Starting 
+ Container secure-ad-studio-prometheus-1 Starting 
+ Container secure-ad-studio-redis-1 Starting 
+ Container secure-ad-studio-frontend-1 Started 
+ Container secure-ad-studio-garage-1 Started 
+ Container secure-ad-studio-postgres-1 Started 
+ Container secure-ad-studio-postgres-1 Waiting 
+ Container secure-ad-studio-prometheus-1 Started 
+ Container secure-ad-studio-grafana-1 Starting 
+ Container secure-ad-studio-obs-hub-1 Started 
+ Container secure-ad-studio-synthetic-monitor-1 Starting 
+ Container secure-ad-studio-alertmanager-1 Starting 
+ Container secure-ad-studio-dep-scanner-1 Starting 
+ Container secure-ad-studio-redis-1 Started 
+ Container secure-ad-studio-redis-1 Waiting 
+ Container secure-ad-studio-grafana-1 Started 
+ Container secure-ad-studio-synthetic-monitor-1 Started 
+ Container secure-ad-studio-alertmanager-1 Started 
+ Container secure-ad-studio-dep-scanner-1 Started 
+ Container secure-ad-studio-postgres-1 Healthy 
+ Container secure-ad-studio-reconciler-1 Starting 
+ Container secure-ad-studio-reconciler-1 Started 
+ Container secure-ad-studio-redis-1 Healthy 
+ Container secure-ad-studio-worker-1 Starting 
+ Container secure-ad-studio-dispatcher-1 Starting 
+ Container secure-ad-studio-api-1 Starting 
+ Container secure-ad-studio-worker-1 Started 
+ Container secure-ad-studio-dispatcher-1 Started 
+ Container secure-ad-studio-api-1 Started 
+ Container secure-ad-studio-api-1 Waiting 
+ Container secure-ad-studio-api-1 Healthy 
+ Container secure-ad-studio-edge-1 Starting 
+ Container secure-ad-studio-edge-1 Started 
+Traceback (most recent call last):
+  File "<REPO_ROOT>\outputs\P2c-FIX\recreate_all_services.py", line 127, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "<REPO_ROOT>\outputs\P2c-FIX\recreate_all_services.py", line 106, in main
+    raise RuntimeError("Synthetic journey with Generate->Cancel did not pass in window")
+RuntimeError: Synthetic journey with Generate->Cancel did not pass in window

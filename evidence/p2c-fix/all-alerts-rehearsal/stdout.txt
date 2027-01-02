@@ -1,0 +1,278 @@
+[trigger] DependencyVulnerabilityWaived ...
+[trigger] OK DependencyVulnerabilityWaived
+[trigger] ApiTrafficAbsentWhileSessionsActive ...
+[trigger] OK ApiTrafficAbsentWhileSessionsActive
+[trigger] ActiveSessionsNoJobsCreated ...
+[trigger] OK ActiveSessionsNoJobsCreated
+[trigger] AuthFailureBurst ...
+[trigger] OK AuthFailureBurst
+[trigger] AuthzDenialBurst ...
+[trigger] OK AuthzDenialBurst
+[trigger] AbnormalApiVolume ...
+[trigger] OK AbnormalApiVolume
+[trigger] RateLimitSpike ...
+[trigger] OK RateLimitSpike
+[trigger] RateLimiterUnavailable ...
+[trigger] OK RateLimiterUnavailable
+[trigger] UnexpectedAdminActivity ...
+[trigger] OK UnexpectedAdminActivity
+[trigger] CreditInvariantViolated ...
+[trigger] OK CreditInvariantViolated
+[trigger] JobFailureRatioHigh ...
+[trigger] OK JobFailureRatioHigh
+[trigger] QueueAgeHigh ...
+[trigger] OK QueueAgeHigh
+[trigger] NoHealthyWorker ...
+[trigger] FAIL NoHealthyWorker: \DockerDesktop\\resources\\bin\\docker.EXE', 'compose', '-f', '<REPO_ROOT>\\infra\\compose.yml', '--env-file', '<REPO_ROOT>\\.env', 'stop', 'worker']' timed out after 30 seconds
+
+[trigger] ReconcilerMetricsAbsent ...
+[trigger] OK ReconcilerMetricsAbsent
+[trigger] SyntheticJourneyMissing ...
+[trigger] OK SyntheticJourneyMissing
+[trigger] SyntheticJourneyFailing ...
+[trigger] OK SyntheticJourneyFailing
+[trigger] DependencyWaiverExpiringSoon ...
+[trigger] OK DependencyWaiverExpiringSoon
+[trigger] CriticalDependencyVulnerability ...
+[trigger] OK CriticalDependencyVulnerability
+[trigger] WorkerMetricsAbsent ...
+[trigger] MANUAL WorkerMetricsAbsent
+[trigger] DependencyScanStaleOrAbsent ...
+[trigger] SKIP DependencyScanStaleOrAbsent (26h stale/absent covered by promtool)
+[restore] Running clean in-stack runtime dep scan ...
+{
+  "results": [
+    {
+      "alert": "DependencyVulnerabilityWaived",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:13:00.251360+00:00",
+        "alertname": "DependencyVulnerabilityWaived",
+        "state": "active",
+        "startsAt": "2027-01-02T11:12:13.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "ApiTrafficAbsentWhileSessionsActive",
+      "synthetic_monitor_kept_running": true,
+      "triggered_since_utc": "2027-01-02T11:13:00.427519+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:13:49.676636+00:00",
+        "alertname": "ApiTrafficAbsentWhileSessionsActive",
+        "state": "active",
+        "startsAt": "2027-01-02T11:13:49.233Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "ActiveSessionsNoJobsCreated",
+      "synthetic_monitor_kept_running": true,
+      "triggered_since_utc": "2027-01-02T11:13:49.859057+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:14:20.745931+00:00",
+        "alertname": "ActiveSessionsNoJobsCreated",
+        "state": "active",
+        "startsAt": "2027-01-02T11:14:19.233Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "AuthFailureBurst",
+      "triggered_since_utc": "2027-01-02T11:14:20.924697+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:14:34.716904+00:00",
+        "alertname": "AuthFailureBurst",
+        "state": "active",
+        "startsAt": "2027-01-02T11:14:33.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "AuthzDenialBurst",
+      "triggered_since_utc": "2027-01-02T11:14:34.915021+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:14:44.996859+00:00",
+        "alertname": "AuthzDenialBurst",
+        "state": "active",
+        "startsAt": "2027-01-02T11:14:43.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "AbnormalApiVolume",
+      "via_edge": true,
+      "requests_sent": 564,
+      "statuses": {
+        "200": 564
+      },
+      "triggered_since_utc": "2027-01-02T11:14:45.171631+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:15:54.343269+00:00",
+        "alertname": "AbnormalApiVolume",
+        "state": "active",
+        "startsAt": "2027-01-02T11:15:53.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "RateLimitSpike",
+      "triggered_since_utc": "2027-01-02T11:16:00.528660+00:00",
+      "app_429_observed": 16,
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:16:23.331404+00:00",
+        "alertname": "RateLimitSpike",
+        "state": "active",
+        "startsAt": "2027-01-02T11:16:23.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "RateLimiterUnavailable",
+      "triggered_since_utc": "2027-01-02T11:16:23.511853+00:00",
+      "probe_status_during_outage": 503,
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:16:44.778233+00:00",
+        "alertname": "RateLimiterUnavailable",
+        "state": "active",
+        "startsAt": "2027-01-02T11:16:43.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "UnexpectedAdminActivity",
+      "triggered_since_utc": "2027-01-02T11:16:44.976299+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:16:53.711270+00:00",
+        "alertname": "UnexpectedAdminActivity",
+        "state": "active",
+        "startsAt": "2027-01-02T11:16:53.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "CreditInvariantViolated",
+      "label": "DRILL_TEMP_BALANCE_SHIFT",
+      "triggered_since_utc": "2027-01-02T11:16:53.893109+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:17:10.835375+00:00",
+        "alertname": "CreditInvariantViolated",
+        "state": "active",
+        "startsAt": "2027-01-02T11:17:09.233Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "JobFailureRatioHigh",
+      "triggered_since_utc": "2027-01-02T11:17:11.224002+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:17:50.364880+00:00",
+        "alertname": "JobFailureRatioHigh",
+        "state": "active",
+        "startsAt": "2027-01-02T11:17:49.233Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "QueueAgeHigh",
+      "triggered_since_utc": "2027-01-02T11:17:50.556932+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:20:40.010204+00:00",
+        "alertname": "QueueAgeHigh",
+        "state": "active",
+        "startsAt": "2027-01-02T11:20:39.233Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "NoHealthyWorker",
+      "ok": false,
+      "stderr": "^^^^^^^^\n  File \"<HOME>\\AppData\\Local\\Python\\pythoncore-3.12-64\\Lib\\subprocess.py\", line 1630, in _communicate\n    raise TimeoutExpired(self.args, orig_timeout)\nsubprocess.TimeoutExpired: Command '['C:\\\\Users\\\\<USER>\\\\AppData\\\\Local\\\\Programs\\\\DockerDesktop\\\\resources\\\\bin\\\\docker.EXE', 'compose', '-f', 'C:\\\\Users\\\\<USER>\\\\Github Repo\\\\secure-ad-studio\\\\infra\\\\compose.yml', '--env-file', 'C:\\\\Users\\\\<USER>\\\\Github Repo\\\\secure-ad-studio\\\\.env', 'stop', 'worker']' timed out after 30 seconds\n"
+    },
+    {
+      "alert": "ReconcilerMetricsAbsent",
+      "triggered_since_utc": "2027-01-02T11:21:11.295923+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:21:50.993246+00:00",
+        "alertname": "ReconcilerMetricsAbsent",
+        "state": "active",
+        "startsAt": "2027-01-02T11:21:49.233Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "SyntheticJourneyMissing",
+      "triggered_since_utc": "2027-01-02T11:21:51.623581+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:25:21.186743+00:00",
+        "alertname": "SyntheticJourneyMissing",
+        "state": "active",
+        "startsAt": "2027-01-02T11:25:19.233Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "SyntheticJourneyFailing",
+      "triggered_since_utc": "2027-01-02T11:25:21.800033+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:25:50.902477+00:00",
+        "alertname": "SyntheticJourneyFailing",
+        "state": "active",
+        "startsAt": "2027-01-02T11:25:49.233Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "DependencyWaiverExpiringSoon",
+      "label": "DRILL_EXPIRING_WAIVER",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:26:14.646880+00:00",
+        "alertname": "DependencyWaiverExpiringSoon",
+        "state": "active",
+        "startsAt": "2027-01-02T11:26:13.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "CriticalDependencyVulnerability",
+      "label": "DRILL_CRITICAL_FIXTURE",
+      "triggered_since_utc": "2027-01-02T11:26:14.824242+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-02T11:26:34.202372+00:00",
+        "alertname": "CriticalDependencyVulnerability",
+        "state": "active",
+        "startsAt": "2027-01-02T11:26:33.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "WorkerMetricsAbsent",
+      "status": "MANUAL_CONFIG_DRILL",
+      "note": "Stopping worker produces up{job='worker'} == 0 (NoHealthyWorker). To make absent(up{job='worker'}) fire, temporarily remove the worker job from infra/prometheus/prometheus.yml and restart prometheus for 60s.",
+      "ok": false
+    },
+    {
+      "alert": "DependencyScanStaleOrAbsent",
+      "ok": false,
+      "status": "NOT_TRIGGERED_LIVE",
+      "reason": "Requires > 26h since last scan or deleting dep_scan_state.json; covered by promtool test rules."
+    }
+  ]
+}
+SUMMARY: 17/20 fired live

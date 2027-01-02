@@ -1,0 +1,114 @@
+[trigger] AuthFailureBurst ...
+[trigger] OK AuthFailureBurst
+[trigger] AuthzDenialBurst ...
+[trigger] OK AuthzDenialBurst
+[trigger] RateLimitSpike ...
+[trigger] FAIL RateLimitSpike: , line 107, in _wait_for_alert
+    raise TimeoutError(f"Alert {alertname} did not reach status={status} within {timeout_s}s")
+TimeoutError: Alert RateLimitSpike did not reach status=firing within 90s
+
+[trigger] RateLimiterUnavailable ...
+[trigger] OK RateLimiterUnavailable
+[trigger] UnexpectedAdminActivity ...
+[trigger] OK UnexpectedAdminActivity
+[trigger] CreditInvariantViolated ...
+[trigger] OK CreditInvariantViolated
+[trigger] JobFailureRatioHigh ...
+[trigger] OK JobFailureRatioHigh
+[trigger] NoHealthyWorker ...
+[trigger] OK NoHealthyWorker
+{
+  "results": [
+    {
+      "alert": "AuthFailureBurst",
+      "triggered_since_utc": "2027-01-01T22:14:22.662203+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-01T22:14:44.602387+00:00",
+        "alertname": "AuthFailureBurst",
+        "state": "active",
+        "startsAt": "2027-01-01T22:14:43.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "AuthzDenialBurst",
+      "triggered_since_utc": "2027-01-01T22:14:44.776584+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-01T22:14:54.874981+00:00",
+        "alertname": "AuthzDenialBurst",
+        "state": "active",
+        "startsAt": "2027-01-01T22:14:53.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "RateLimitSpike",
+      "ok": false,
+      "stderr": "since_iso=since, timeout_s=90)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<REPO_ROOT>\\scripts\\trigger_alert.py\", line 107, in _wait_for_alert\n    raise TimeoutError(f\"Alert {alertname} did not reach status={status} within {timeout_s}s\")\nTimeoutError: Alert RateLimitSpike did not reach status=firing within 90s\n"
+    },
+    {
+      "alert": "RateLimiterUnavailable",
+      "triggered_since_utc": "2027-01-01T22:16:41.314483+00:00",
+      "probe_status_during_outage": 503,
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-01T22:16:54.711451+00:00",
+        "alertname": "RateLimiterUnavailable",
+        "state": "active",
+        "startsAt": "2027-01-01T22:16:53.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "UnexpectedAdminActivity",
+      "triggered_since_utc": "2027-01-01T22:16:55.012876+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-01T22:17:14.251851+00:00",
+        "alertname": "UnexpectedAdminActivity",
+        "state": "active",
+        "startsAt": "2027-01-01T22:17:13.179Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "CreditInvariantViolated",
+      "label": "DRILL_TEMP_BALANCE_SHIFT",
+      "triggered_since_utc": "2027-01-01T22:17:14.541077+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-01T22:17:19.530561+00:00",
+        "alertname": "CreditInvariantViolated",
+        "state": "active",
+        "startsAt": "2027-01-01T22:17:19.233Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "JobFailureRatioHigh",
+      "triggered_since_utc": "2027-01-01T22:17:20.109360+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-01T22:17:59.271948+00:00",
+        "alertname": "JobFailureRatioHigh",
+        "state": "active",
+        "startsAt": "2027-01-01T22:17:59.233Z"
+      },
+      "ok": true
+    },
+    {
+      "alert": "NoHealthyWorker",
+      "triggered_since_utc": "2027-01-01T22:17:59.587526+00:00",
+      "firing": {
+        "source": "alertmanager_api",
+        "observed_utc": "2027-01-01T22:18:50.634304+00:00",
+        "alertname": "NoHealthyWorker",
+        "state": "active",
+        "startsAt": "2027-01-01T22:18:49.233Z"
+      },
+      "ok": true
+    }
+  ]
+}
