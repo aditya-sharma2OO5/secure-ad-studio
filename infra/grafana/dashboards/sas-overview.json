@@ -4,7 +4,7 @@
   "tags": ["secure-ad-studio", "baseline"],
   "timezone": "utc",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 4,
   "refresh": "10s",
   "time": { "from": "now-1h", "to": "now" },
   "panels": [
@@ -166,6 +166,78 @@
           "refId": "D",
           "expr": "sum by (action) (rate(sas_rate_limit_hits_total{job=\"api\"}[5m])) * 60",
           "legendFormat": "rate_limit {{action}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Synthetic Browser Journey Health & Duration (O-4, O-7)",
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 26 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sas_synthetic_journey_success{job=\"obs_hub\"}",
+          "legendFormat": "journey_ok"
+        },
+        {
+          "refId": "B",
+          "expr": "sas_synthetic_journey_duration_seconds{job=\"obs_hub\"}",
+          "legendFormat": "duration_s"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Traffic-Absence Signal: Active Sessions vs Jobs & /api/jobs",
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 26 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sas_active_sessions_count{job=\"reconciler\"}",
+          "legendFormat": "active_user_sessions_5m"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase(sas_jobs_created_total{job=\"api\",traffic_class=\"user\"}[10m]))",
+          "legendFormat": "user_jobs_created_10m"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(increase(sas_http_requests_total{job=\"api\",path=\"/api/jobs\",traffic_class=\"user\"}[5m]))",
+          "legendFormat": "user_api_jobs_reqs_5m"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Rate-Limiter Outages, Dependency Vulns & Alerts Webhook",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 26 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (action, mode) (increase(sas_rate_limit_unavailable_total{job=\"api\"}[5m]))",
+          "legendFormat": "rl_unavail {{action}}/{{mode}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sas_dependency_critical_vulns_count{job=\"obs_hub\"}",
+          "legendFormat": "dep_unwaived_vulns"
+        },
+        {
+          "refId": "C",
+          "expr": "sas_dependency_waived_vulns_count{job=\"obs_hub\"}",
+          "legendFormat": "dep_waived_vulns"
+        },
+        {
+          "refId": "D",
+          "expr": "sum by (status) (sas_alerts_received_total{job=\"obs_hub\"})",
+          "legendFormat": "alerts_{{status}}"
         }
       ]
     }

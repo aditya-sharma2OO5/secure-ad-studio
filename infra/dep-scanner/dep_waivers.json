@@ -1,0 +1,14 @@
+{
+  "waivers": [
+    {
+      "id": "CVE-2026-137940",
+      "package": "pillow",
+      "version": "13.0.0",
+      "owner": "repo-maintainer",
+      "approved_in": "P1b task header (human approval)",
+      "expires_date": "2027-01-09",
+      "expires_utc": "2027-01-09T23:59:59Z",
+      "reason": "fix_versions is empty upstream; advisory affects ImageMath divide/modulo on signed INT32 mode-I TIFFs, which the app never invokes."
+    }
+  ]
+}

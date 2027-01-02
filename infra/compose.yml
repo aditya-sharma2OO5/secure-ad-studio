@@ -340,11 +340,114 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - promdata:/prometheus
     tmpfs:
       - /tmp
     networks:
       - obs_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    restart: unless-stopped
+    read_only: true
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.listen-address=:9093
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanagerdata:/alertmanager
+    tmpfs:
+      - /tmp
+    networks:
+      - obs_net
+    depends_on:
+      - obs-hub
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 0.25
+
+  obs-hub:
+    image: sas-obs-hub:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    read_only: true
+    environment:
+      OBS_DATA_DIR: /data
+    ports:
+      - "127.0.0.1:9104:9104"
+    volumes:
+      - obsdata:/data
+    tmpfs:
+      - /tmp
+    networks:
+      - obs_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 0.25
+
+  synthetic-monitor:
+    image: sas-synthetic:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    read_only: true
+    environment:
+      APP_ENV: ${APP_ENV:?APP_ENV is required}
+      APP_ORIGIN: ${APP_ORIGIN:?APP_ORIGIN is required}
+      SYNTHETIC_USER_EMAIL: ${SYNTHETIC_USER_EMAIL:?SYNTHETIC_USER_EMAIL is required}
+      SYNTHETIC_USER_PASSWORD: ${SYNTHETIC_USER_PASSWORD:?SYNTHETIC_USER_PASSWORD is required}
+      OBS_HUB_INGEST_URL: http://obs-hub:9104/ingest/journey
+      EDGE_UPSTREAM_HOST: edge
+      EDGE_UPSTREAM_PORT: "8443"
+      SYNTHETIC_INTERVAL_SECONDS: "30"
+      SYNTHETIC_INSECURE_LOCAL_CA: ${SYNTHETIC_INSECURE_LOCAL_CA:?SYNTHETIC_INSECURE_LOCAL_CA is required}
+    tmpfs:
+      - /tmp
+    networks:
+      - edge_net
+      - obs_net
+    depends_on:
+      - obs-hub
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    cpus: 0.5
+
+  dep-scanner:
+    image: sas-dep-scanner:${IMAGE_TAG:?IMAGE_TAG is required}
+    restart: unless-stopped
+    read_only: true
+    environment:
+      HOME: /tmp
+      XDG_CACHE_HOME: /tmp/cache
+      DEP_SCAN_REQUIREMENTS_PATH: /scan/requirements.txt
+      DEP_SCAN_WAIVERS_PATH: /scan/dep_waivers.json
+      OBS_HUB_DEP_SCAN_URL: http://obs-hub:9104/ingest/dep-scan
+      DEP_SCAN_INTERVAL_SECONDS: ${DEP_SCAN_INTERVAL_SECONDS:?DEP_SCAN_INTERVAL_SECONDS is required}
+    volumes:
+      - ../backend/requirements.txt:/scan/requirements.txt:ro
+      - ./dep-scanner/dep_waivers.json:/scan/dep_waivers.json:ro
+    tmpfs:
+      - /tmp
+    networks:
+      - obs_net
+    depends_on:
+      - obs-hub
     cap_drop:
       - ALL
     security_opt:
@@ -454,3 +557,5 @@ volumes:
   garagedata:
   promdata:
   grafanadata:
+  alertmanagerdata:
+  obsdata:

@@ -1,0 +1,228 @@
+# Prometheus alert rules (O-4, O-5, O-6, O-7, P2c-FIX).
+# Thresholds pre-declared in evidence/p2c-fix/alert_thresholds_declared.json.
+# NO "or vector(0)" anywhere (AGENTS.md HR-A2): missing series trigger explicit absent(...) alerts.
+
+groups:
+  - name: sas_operational
+    rules:
+      - alert: SyntheticJourneyFailing
+        expr: sas_synthetic_journey_success{job="obs_hub"} == 0
+        for: 0s
+        labels:
+          severity: critical
+          owner: platform-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#syntheticjourneyfailing"
+          summary: "Synthetic browser journey failed"
+          description: "Outside-in Playwright journey failed against the live stack (possible frontend localhost regression, edge outage, or API/DB failure)."
+
+      - alert: SyntheticJourneyMissing
+        expr: absent(sas_synthetic_journey_success{job="obs_hub"}) or (time() - sas_synthetic_journey_last_run_timestamp_seconds{job="obs_hub"} > 180)
+        for: 30s
+        labels:
+          severity: critical
+          owner: platform-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#syntheticjourneymissing"
+          summary: "Synthetic browser journey metric is missing or stale"
+          description: "No synthetic journey result has been recorded in > 180s (or metric series is absent)."
+
+      - alert: JobFailureRatioHigh
+        expr: sum(increase(sas_job_failures_total{job="worker"}[5m])) / clamp_min(sum(increase(sas_job_completed_total{job="worker"}[5m])), 1e-9) > 0.10 and sum(increase(sas_job_completed_total{job="worker"}[5m])) > 0
+        for: 30s
+        labels:
+          severity: warning
+          owner: platform-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#jobfailureratiohigh"
+          summary: "Job failure ratio exceeds 10%"
+          description: "Worker job failures exceeded 10% of completed jobs over the last 5m."
+
+      - alert: QueueAgeHigh
+        expr: sas_oldest_queued_job_age_seconds{job="reconciler"} > 120
+        for: 30s
+        labels:
+          severity: warning
+          owner: platform-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#queueagehigh"
+          summary: "Oldest queued job age exceeds 120s"
+          description: "At least one queued job has waited longer than 120s without being claimed by a worker."
+
+      - alert: NoHealthyWorker
+        expr: up{job="worker"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          owner: platform-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#nohealthyworker"
+          summary: "No healthy worker target reachable"
+          description: "Prometheus scrape of worker:9101 is failing (up == 0)."
+
+      - alert: WorkerMetricsAbsent
+        expr: absent(up{job="worker"})
+        for: 30s
+        labels:
+          severity: critical
+          owner: platform-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#workermetricsabsent"
+          summary: "Worker scrape metric series is absent"
+          description: "No up{job='worker'} series exists in Prometheus."
+
+      - alert: CreditInvariantViolated
+        expr: sas_credit_ledger_drift_accounts{job="reconciler"} > 0
+        for: 0s
+        labels:
+          severity: critical
+          owner: billing-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#creditinvariantviolated"
+          summary: "Credit ledger invariant violation detected"
+          description: "Reconciler found one or more accounts whose cached balance differs from SUM(credit_ledger) or is negative (INV-4)."
+
+      - alert: ReconcilerMetricsAbsent
+        expr: absent(sas_credit_ledger_drift_accounts{job="reconciler"})
+        for: 30s
+        labels:
+          severity: critical
+          owner: platform-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#reconcilermetricsabsent"
+          summary: "Reconciler ledger-drift metric is absent"
+          description: "Reconciler stopped exporting sas_credit_ledger_drift_accounts."
+
+      - alert: ActiveSessionsNoJobsCreated
+        expr: (sum(sas_active_sessions_count{job="reconciler"}) > 0) and on() (absent(sas_jobs_created_total{job="api",traffic_class="user"}) or round(sum(increase(sas_jobs_created_total{job="api",traffic_class="user"}[10m]))) == 0)
+        for: 1m
+        labels:
+          severity: warning
+          owner: platform-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#activesessionsnojobscreated"
+          summary: "Sessions are active but zero jobs were created in 10m"
+          description: "Recently active non-synthetic sessions exist (last_seen_at <= 300s) while user sas_jobs_created_total did not increase over 10m."
+
+      - alert: ApiTrafficAbsentWhileSessionsActive
+        expr: (sum(sas_active_sessions_count{job="reconciler"}) > 0) and on() (absent(sas_http_requests_total{job="api",path="/api/jobs",traffic_class="user"}) or round(sum(increase(sas_http_requests_total{job="api",path="/api/jobs",traffic_class="user"}[5m]))) == 0)
+        for: 30s
+        labels:
+          severity: critical
+          owner: platform-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#apitrafficabsentwhilesessionsactive"
+          summary: "API /api/jobs traffic absent while sessions are active"
+          description: "Traffic-absence signal for the reference incident: recently active non-synthetic sessions exist (last_seen_at <= 300s) while user /api/jobs received zero API requests over 5m."
+
+  - name: sas_security
+    rules:
+      - alert: AuthFailureBurst
+        expr: round(sum(increase(sas_auth_failures_total{job="api"}[2m]))) >= 10
+        for: 0s
+        labels:
+          severity: warning
+          owner: security-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#authfailureburst"
+          summary: "Repeated authentication failures detected"
+          description: "At least 10 authentication failures occurred inside a 2m window."
+
+      - alert: AuthzDenialBurst
+        expr: round(sum(increase(sas_authz_denials_total{job="api"}[2m]))) >= 10
+        for: 0s
+        labels:
+          severity: warning
+          owner: security-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#authzdenialburst"
+          summary: "Repeated authorization/CSRF/origin denials detected"
+          description: "At least 10 authorization denials occurred inside a 2m window."
+
+      - alert: AbnormalApiVolume
+        expr: sum(rate(sas_http_requests_total{job="api"}[1m])) > 6
+        for: 30s
+        labels:
+          severity: warning
+          owner: security-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#abnormalapivolume"
+          summary: "Abnormal API request volume"
+          description: "API request rate exceeded 6 req/s sustained over 30s (~8.3x measured 3-tab peak of 0.72 req/s, reachable through the 10 req/s edge limit)."
+
+      - alert: UnexpectedAdminActivity
+        expr: (round(sum(increase(sas_admin_actions_total{job="api",action="credits_adjust"}[5m]))) >= 2) or (round(sum(increase(sas_admin_actions_total{job="api"}[5m]))) >= 10)
+        for: 0s
+        labels:
+          severity: warning
+          owner: security-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#unexpectedadminactivity"
+          summary: "Unexpected admin activity burst"
+          description: "Admin endpoint saw >= 2 credit adjustments or >= 10 total admin operations within 5m."
+
+      - alert: RateLimitSpike
+        expr: round(sum(increase(sas_rate_limit_hits_total{job="api"}[2m]))) >= 10
+        for: 0s
+        labels:
+          severity: warning
+          owner: security-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#ratelimitspike"
+          summary: "Application rate-limit rejection spike"
+          description: "At least 10 application HTTP 429 rejections occurred within 2m."
+
+      - alert: RateLimiterUnavailable
+        expr: round(sum(increase(sas_rate_limit_unavailable_total{job="api"}[2m]))) >= 1
+        for: 0s
+        labels:
+          severity: critical
+          owner: security-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#ratelimiterunavailable"
+          summary: "Redis rate limiter unavailable"
+          description: "API recorded at least 1 rate-limiter backend error (fail-closed 503 or degraded outbox/logout path)."
+
+      - alert: CriticalDependencyVulnerability
+        expr: sas_dependency_critical_vulns_count{job="obs_hub"} > 0
+        for: 0s
+        labels:
+          severity: critical
+          owner: security-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#criticaldependencyvulnerability"
+          summary: "Unwaived dependency vulnerability reported by scheduled scan"
+          description: "Latest dependency scan reported one or more unwaived advisories (or a previously active waiver expired)."
+
+      - alert: DependencyVulnerabilityWaived
+        expr: sas_dependency_waiver_info{job="obs_hub"} == 1
+        for: 0s
+        labels:
+          severity: warning
+          owner: security-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#dependencyvulnerabilitywaived"
+          summary: "Waived dependency advisory active ({{ $labels.advisory_id }} on {{ $labels.package }})"
+          description: "Advisory {{ $labels.advisory_id }} in {{ $labels.package }} is actively waived (owner: {{ $labels.waiver_owner }}) until {{ $labels.expires }}."
+
+      - alert: DependencyWaiverExpiringSoon
+        expr: sas_dependency_waived_earliest_expiry_timestamp_seconds{job="obs_hub"} - time() < 604800
+        for: 0s
+        labels:
+          severity: warning
+          owner: security-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#dependencywaiverexpiringsoon"
+          summary: "Dependency advisory waiver expires within 7 days"
+          description: "The earliest active dependency waiver expires in less than 7 days; renew, patch, or expect CriticalDependencyVulnerability to fire on expiry."
+
+      - alert: DependencyScanStaleOrAbsent
+        expr: absent(sas_dependency_critical_vulns_count{job="obs_hub"}) or (time() - sas_dependency_scan_last_run_timestamp_seconds{job="obs_hub"} > 93600)
+        for: 1m
+        labels:
+          severity: warning
+          owner: security-oncall
+        annotations:
+          runbook: "docs/runbooks/alerts.md#dependencyscanstaleorabsent"
+          summary: "Dependency scan metric missing or older than 26h"
+          description: "No dependency scan result has been reported in the last 26h (or series is absent)."

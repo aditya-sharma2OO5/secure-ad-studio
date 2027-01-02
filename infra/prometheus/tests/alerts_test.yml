@@ -1,0 +1,592 @@
+# promtool unit tests covering EVERY rule in infra/prometheus/alerts.yml (firing + not firing).
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+evaluation_interval: 10s
+
+tests:
+  # 1. SyntheticJourneyFailing
+  - interval: 10s
+    input_series:
+      - series: 'sas_synthetic_journey_success{job="obs_hub",instance="obs-hub:9104"}'
+        values: '1 1 0 0'
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: SyntheticJourneyFailing
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: SyntheticJourneyFailing
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              owner: platform-oncall
+              job: obs_hub
+              instance: obs-hub:9104
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#syntheticjourneyfailing"
+              summary: "Synthetic browser journey failed"
+              description: "Outside-in Playwright journey failed against the live stack (possible frontend localhost regression, edge outage, or API/DB failure)."
+
+  # 2. SyntheticJourneyMissing (absent + stale + healthy)
+  - interval: 10s
+    input_series: []
+    alert_rule_test:
+      - eval_time: 40s
+        alertname: SyntheticJourneyMissing
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              owner: platform-oncall
+              job: obs_hub
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#syntheticjourneymissing"
+              summary: "Synthetic browser journey metric is missing or stale"
+              description: "No synthetic journey result has been recorded in > 180s (or metric series is absent)."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_synthetic_journey_success{job="obs_hub",instance="obs-hub:9104"}'
+        values: '1x30'
+      - series: 'sas_synthetic_journey_last_run_timestamp_seconds{job="obs_hub",instance="obs-hub:9104"}'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 100s
+        alertname: SyntheticJourneyMissing
+        exp_alerts: []
+      - eval_time: 230s
+        alertname: SyntheticJourneyMissing
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              owner: platform-oncall
+              job: obs_hub
+              instance: obs-hub:9104
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#syntheticjourneymissing"
+              summary: "Synthetic browser journey metric is missing or stale"
+              description: "No synthetic journey result has been recorded in > 180s (or metric series is absent)."
+
+  # 3. JobFailureRatioHigh (firing + not firing)
+  - interval: 10s
+    input_series:
+      - series: 'sas_job_failures_total{job="worker",reason="non_retryable"}'
+        values: '0 0 0 1 1 1 1 1'
+      - series: 'sas_job_completed_total{job="worker",state="failed"}'
+        values: '0 0 0 1 1 1 1 1'
+      - series: 'sas_job_completed_total{job="worker",state="succeeded"}'
+        values: '0 0 0 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: JobFailureRatioHigh
+        exp_alerts: []
+      - eval_time: 70s
+        alertname: JobFailureRatioHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: platform-oncall
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#jobfailureratiohigh"
+              summary: "Job failure ratio exceeds 10%"
+              description: "Worker job failures exceeded 10% of completed jobs over the last 5m."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_job_failures_total{job="worker",reason="non_retryable"}'
+        values: '0 0 1x10'
+      - series: 'sas_job_completed_total{job="worker",state="failed"}'
+        values: '0 0 1x10'
+      - series: 'sas_job_completed_total{job="worker",state="succeeded"}'
+        values: '0 0 19x10'
+    alert_rule_test:
+      - eval_time: 100s
+        alertname: JobFailureRatioHigh
+        exp_alerts: []
+
+  # 4. QueueAgeHigh (firing + not firing)
+  - interval: 10s
+    input_series:
+      - series: 'sas_oldest_queued_job_age_seconds{job="reconciler",instance="reconciler:9103"}'
+        values: '60 60 130 130 130 130 130'
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: QueueAgeHigh
+        exp_alerts: []
+      - eval_time: 60s
+        alertname: QueueAgeHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: platform-oncall
+              job: reconciler
+              instance: reconciler:9103
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#queueagehigh"
+              summary: "Oldest queued job age exceeds 120s"
+              description: "At least one queued job has waited longer than 120s without being claimed by a worker."
+
+  # 5. NoHealthyWorker (firing + not firing)
+  - interval: 10s
+    input_series:
+      - series: 'up{job="worker",instance="worker:9101"}'
+        values: '1 1 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: NoHealthyWorker
+        exp_alerts: []
+      - eval_time: 60s
+        alertname: NoHealthyWorker
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              owner: platform-oncall
+              job: worker
+              instance: worker:9101
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#nohealthyworker"
+              summary: "No healthy worker target reachable"
+              description: "Prometheus scrape of worker:9101 is failing (up == 0)."
+
+  # 6. WorkerMetricsAbsent (absent firing + present not firing)
+  - interval: 10s
+    input_series: []
+    alert_rule_test:
+      - eval_time: 40s
+        alertname: WorkerMetricsAbsent
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              owner: platform-oncall
+              job: worker
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#workermetricsabsent"
+              summary: "Worker scrape metric series is absent"
+              description: "No up{job='worker'} series exists in Prometheus."
+
+  - interval: 10s
+    input_series:
+      - series: 'up{job="worker"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 60s
+        alertname: WorkerMetricsAbsent
+        exp_alerts: []
+
+  # 7. CreditInvariantViolated (firing + not firing)
+  - interval: 10s
+    input_series:
+      - series: 'sas_credit_ledger_drift_accounts{job="reconciler",instance="reconciler:9103"}'
+        values: '0 0 1 1'
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: CreditInvariantViolated
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: CreditInvariantViolated
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              owner: billing-oncall
+              job: reconciler
+              instance: reconciler:9103
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#creditinvariantviolated"
+              summary: "Credit ledger invariant violation detected"
+              description: "Reconciler found one or more accounts whose cached balance differs from SUM(credit_ledger) or is negative (INV-4)."
+
+  # 8. ReconcilerMetricsAbsent (absent firing + present not firing)
+  - interval: 10s
+    input_series: []
+    alert_rule_test:
+      - eval_time: 40s
+        alertname: ReconcilerMetricsAbsent
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              owner: platform-oncall
+              job: reconciler
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#reconcilermetricsabsent"
+              summary: "Reconciler ledger-drift metric is absent"
+              description: "Reconciler stopped exporting sas_credit_ledger_drift_accounts."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_credit_ledger_drift_accounts{job="reconciler"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 60s
+        alertname: ReconcilerMetricsAbsent
+        exp_alerts: []
+
+  # 9. ActiveSessionsNoJobsCreated (different label sets! firing when only synthetic creates jobs,
+  #    not firing when user creates job, not firing when active_sessions == 0)
+  - interval: 10s
+    input_series:
+      - series: 'sas_active_sessions_count{job="reconciler",instance="reconciler:9103"}'
+        values: '1x15'
+      - series: 'sas_jobs_created_total{job="api",instance="api:8000",traffic_class="user"}'
+        values: '0x15'
+      - series: 'sas_jobs_created_total{job="api",instance="api:8000",traffic_class="synthetic"}'
+        values: '0+2x15'
+    alert_rule_test:
+      - eval_time: 40s
+        alertname: ActiveSessionsNoJobsCreated
+        exp_alerts: []
+      - eval_time: 80s
+        alertname: ActiveSessionsNoJobsCreated
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: platform-oncall
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#activesessionsnojobscreated"
+              summary: "Sessions are active but zero jobs were created in 10m"
+              description: "Recently active non-synthetic sessions exist (last_seen_at <= 300s) while user sas_jobs_created_total did not increase over 10m."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_active_sessions_count{job="reconciler",instance="reconciler:9103"}'
+        values: '1x15'
+      - series: 'sas_jobs_created_total{job="api",instance="api:8000",traffic_class="user"}'
+        values: '0 0 1x13'
+    alert_rule_test:
+      - eval_time: 100s
+        alertname: ActiveSessionsNoJobsCreated
+        exp_alerts: []
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_active_sessions_count{job="reconciler",instance="reconciler:9103"}'
+        values: '0x15'
+      - series: 'sas_jobs_created_total{job="api",instance="api:8000",traffic_class="user"}'
+        values: '0x15'
+    alert_rule_test:
+      - eval_time: 100s
+        alertname: ActiveSessionsNoJobsCreated
+        exp_alerts: []
+
+  # 10. ApiTrafficAbsentWhileSessionsActive (absent user series + synthetic traffic only = FIRES;
+  #     user traffic = NOT firing; active_sessions == 0 = NOT firing)
+  - interval: 10s
+    input_series:
+      - series: 'sas_active_sessions_count{job="reconciler",instance="reconciler:9103"}'
+        values: '2x10'
+      - series: 'sas_http_requests_total{job="api",instance="api:8000",method="GET",path="/api/jobs",status="200",traffic_class="synthetic"}'
+        values: '0+1x10'
+    alert_rule_test:
+      - eval_time: 50s
+        alertname: ApiTrafficAbsentWhileSessionsActive
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              owner: platform-oncall
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#apitrafficabsentwhilesessionsactive"
+              summary: "API /api/jobs traffic absent while sessions are active"
+              description: "Traffic-absence signal for the reference incident: recently active non-synthetic sessions exist (last_seen_at <= 300s) while user /api/jobs received zero API requests over 5m."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_active_sessions_count{job="reconciler",instance="reconciler:9103"}'
+        values: '2x10'
+      - series: 'sas_http_requests_total{job="api",instance="api:8000",method="GET",path="/api/jobs",status="200",traffic_class="user"}'
+        values: '0 0 1x8'
+    alert_rule_test:
+      - eval_time: 60s
+        alertname: ApiTrafficAbsentWhileSessionsActive
+        exp_alerts: []
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_active_sessions_count{job="reconciler",instance="reconciler:9103"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 60s
+        alertname: ApiTrafficAbsentWhileSessionsActive
+        exp_alerts: []
+
+  # 11. AuthFailureBurst (firing >= 10, not firing at 9)
+  - interval: 10s
+    input_series:
+      - series: 'sas_auth_failures_total{job="api",action="login",reason="invalid_credentials"}'
+        values: '0 0 10 10'
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: AuthFailureBurst
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: AuthFailureBurst
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: security-oncall
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#authfailureburst"
+              summary: "Repeated authentication failures detected"
+              description: "At least 10 authentication failures occurred inside a 2m window."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_auth_failures_total{job="api",action="login",reason="invalid_credentials"}'
+        values: '0 0 5 5 5'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: AuthFailureBurst
+        exp_alerts: []
+
+  # 12. AuthzDenialBurst (firing >= 10, not firing < 10)
+  - interval: 10s
+    input_series:
+      - series: 'sas_authz_denials_total{job="api",reason="unauthenticated"}'
+        values: '0 0 11 11'
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: AuthzDenialBurst
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: AuthzDenialBurst
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: security-oncall
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#authzdenialburst"
+              summary: "Repeated authorization/CSRF/origin denials detected"
+              description: "At least 10 authorization denials occurred inside a 2m window."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_authz_denials_total{job="api",reason="unauthenticated"}'
+        values: '0 0 4 4 4'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: AuthzDenialBurst
+        exp_alerts: []
+
+  # 13. AbnormalApiVolume (> 6 r/s sustained 30s; not firing at 2 r/s)
+  - interval: 10s
+    input_series:
+      - series: 'sas_http_requests_total{job="api",method="GET",path="/api/health/live",status="200",traffic_class="user"}'
+        values: '0+80x15'
+    promql_expr_test:
+      - eval_time: 60s
+        expr: 'sum(rate(sas_http_requests_total{job="api"}[1m]))'
+        exp_samples:
+          - labels: '{}'
+            value: 8
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: AbnormalApiVolume
+        exp_alerts: []
+      - eval_time: 90s
+        alertname: AbnormalApiVolume
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: security-oncall
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#abnormalapivolume"
+              summary: "Abnormal API request volume"
+              description: "API request rate exceeded 6 req/s sustained over 30s (~8.3x measured 3-tab peak of 0.72 req/s, reachable through the 10 req/s edge limit)."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_http_requests_total{job="api",method="GET",path="/api/jobs",status="200",traffic_class="user"}'
+        values: '0+20x15'
+    alert_rule_test:
+      - eval_time: 100s
+        alertname: AbnormalApiVolume
+        exp_alerts: []
+
+  # 14. UnexpectedAdminActivity (firing at 2 credits_adjust; not firing at 1)
+  - interval: 10s
+    input_series:
+      - series: 'sas_admin_actions_total{job="api",action="credits_adjust"}'
+        values: '0 0 2 2'
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: UnexpectedAdminActivity
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: UnexpectedAdminActivity
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: security-oncall
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#unexpectedadminactivity"
+              summary: "Unexpected admin activity burst"
+              description: "Admin endpoint saw >= 2 credit adjustments or >= 10 total admin operations within 5m."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_admin_actions_total{job="api",action="credits_adjust"}'
+        values: '0 0 1 1 1'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: UnexpectedAdminActivity
+        exp_alerts: []
+
+  # 15. RateLimitSpike (firing at 10; not firing at 5)
+  - interval: 10s
+    input_series:
+      - series: 'sas_rate_limit_hits_total{job="api",action="read"}'
+        values: '0 0 12 12'
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: RateLimitSpike
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: RateLimitSpike
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: security-oncall
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#ratelimitspike"
+              summary: "Application rate-limit rejection spike"
+              description: "At least 10 application HTTP 429 rejections occurred within 2m."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_rate_limit_hits_total{job="api",action="read"}'
+        values: '0 0 5 5 5'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: RateLimitSpike
+        exp_alerts: []
+
+  # 16. RateLimiterUnavailable (firing at 1; not firing at 0)
+  - interval: 10s
+    input_series:
+      - series: 'sas_rate_limit_unavailable_total{job="api",action="login",mode="fail_closed"}'
+        values: '0 0 1 1'
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: RateLimiterUnavailable
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: RateLimiterUnavailable
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              owner: security-oncall
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#ratelimiterunavailable"
+              summary: "Redis rate limiter unavailable"
+              description: "API recorded at least 1 rate-limiter backend error (fail-closed 503 or degraded outbox/logout path)."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_rate_limit_unavailable_total{job="api",action="login",mode="fail_closed"}'
+        values: '0x6'
+    alert_rule_test:
+      - eval_time: 40s
+        alertname: RateLimiterUnavailable
+        exp_alerts: []
+
+  # 17. CriticalDependencyVulnerability (firing > 0; not firing at 0)
+  - interval: 10s
+    input_series:
+      - series: 'sas_dependency_critical_vulns_count{job="obs_hub",instance="obs-hub:9104"}'
+        values: '0 1 1'
+    alert_rule_test:
+      - eval_time: 0s
+        alertname: CriticalDependencyVulnerability
+        exp_alerts: []
+      - eval_time: 20s
+        alertname: CriticalDependencyVulnerability
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              owner: security-oncall
+              job: obs_hub
+              instance: obs-hub:9104
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#criticaldependencyvulnerability"
+              summary: "Unwaived dependency vulnerability reported by scheduled scan"
+              description: "Latest dependency scan reported one or more unwaived advisories (or a previously active waiver expired)."
+
+  # 18. DependencyVulnerabilityWaived (firing == 1; not firing absent/0)
+  - interval: 10s
+    input_series:
+      - series: 'sas_dependency_waiver_info{job="obs_hub",advisory_id="CVE-2026-137940",package="pillow",waiver_owner="repo-maintainer",expires="2027-01-09"}'
+        values: '1 1'
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: DependencyVulnerabilityWaived
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: security-oncall
+              job: obs_hub
+              advisory_id: CVE-2026-137940
+              package: pillow
+              waiver_owner: repo-maintainer
+              expires: "2027-01-09"
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#dependencyvulnerabilitywaived"
+              summary: "Waived dependency advisory active (CVE-2026-137940 on pillow)"
+              description: "Advisory CVE-2026-137940 in pillow is actively waived (owner: repo-maintainer) until 2027-01-09."
+
+  - interval: 10s
+    input_series: []
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: DependencyVulnerabilityWaived
+        exp_alerts: []
+
+  # 19. DependencyWaiverExpiringSoon (firing < 7d; not firing > 7d)
+  - interval: 10s
+    input_series:
+      - series: 'sas_dependency_waived_earliest_expiry_timestamp_seconds{job="obs_hub"}'
+        values: '100000 100000'
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: DependencyWaiverExpiringSoon
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: security-oncall
+              job: obs_hub
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#dependencywaiverexpiringsoon"
+              summary: "Dependency advisory waiver expires within 7 days"
+              description: "The earliest active dependency waiver expires in less than 7 days; renew, patch, or expect CriticalDependencyVulnerability to fire on expiry."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_dependency_waived_earliest_expiry_timestamp_seconds{job="obs_hub"}'
+        values: '1000000 1000000'
+    alert_rule_test:
+      - eval_time: 10s
+        alertname: DependencyWaiverExpiringSoon
+        exp_alerts: []
+
+  # 20. DependencyScanStaleOrAbsent (absent firing + fresh not firing)
+  - interval: 10s
+    input_series: []
+    alert_rule_test:
+      - eval_time: 70s
+        alertname: DependencyScanStaleOrAbsent
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: security-oncall
+              job: obs_hub
+            exp_annotations:
+              runbook: "docs/runbooks/alerts.md#dependencyscanstaleorabsent"
+              summary: "Dependency scan metric missing or older than 26h"
+              description: "No dependency scan result has been reported in the last 26h (or series is absent)."
+
+  - interval: 10s
+    input_series:
+      - series: 'sas_dependency_critical_vulns_count{job="obs_hub"}'
+        values: '0x10'
+      - series: 'sas_dependency_scan_last_run_timestamp_seconds{job="obs_hub"}'
+        values: '100x10'
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: DependencyScanStaleOrAbsent
+        exp_alerts: []
