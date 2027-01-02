@@ -11,6 +11,7 @@ Every alert below has a real trigger mode in `scripts/trigger_alert.py <AlertNam
 ### `SyntheticJourneyFailing` {#syntheticjourneyfailing}
 - **Severity / Owner:** `critical` / `platform-oncall`
 - **Trigger:** `sas_synthetic_journey_success{job="obs_hub"} == 0` (`for: 0s`)
+- **Measured `O-7` `generate-only` DRILL (`n=3` on `68adf42338bc`, `evidence/p2c-fix2/o7-drill-measured/`, `evidence/p2c-fix2/o7-drill-measured-2/`, `evidence/p2c-fix2/o7-drill-measured-3/`):** detection median **`42.47s`** (range **`28.47s–43.38s`**, all `<= 300s`); rollback recovery median **`27.77s`** (range **`27.38s–28.66s`**); failure reason `off_origin_request:http://localhost:8000/api/generate` in `3/3` runs.
 - **Action:** Check `http://127.0.0.1:9104/api/journey` for `failure_reason` (the journey logs in, ensures a fictional probe product, clicks `Generate`, verifies HTTP `202`, clicks `Cancel`, verifies `cancelled` and reservation released, then logs out). If `off_origin_request` mentions `localhost` or `127.0.0.1:8000` (even on `POST /api/generate` alone), immediately roll back via `ops.py rollback --to-tag <last-good-tag>`. Check `edge`, `frontend`, `api`, `postgres`, `redis` logs.
 - **Cannot detect:** Subtle visual regressions or defects inside output download/rendering (since synthetic jobs cancel before reaching the worker).
 
@@ -41,6 +42,7 @@ Every alert below has a real trigger mode in `scripts/trigger_alert.py <AlertNam
 ### `WorkerMetricsAbsent` {#workermetricsabsent}
 - **Severity / Owner:** `critical` / `platform-oncall`
 - **Trigger:** `absent(up{job="worker"})` (`for: 30s`)
+- **Measured detection delay:** **`~5m35s`** (`335.42s` from `triggered_since_utc` `2027-01-02T13:26:33.815778+00:00` to `startsAt` `2027-01-02T13:32:09.233Z`, `evidence/p2c-fix2/worker-metrics-absent-v2/stdout.txt`) because removing the `worker` scrape pool leaves Prometheus's default `5m` lookback delta holding the prior `up{job="worker"}` sample with no active scrape to emit a staleness marker, plus `for: 30s`.
 - **Action:** Check `infra/prometheus/prometheus.yml` scrape config and Prometheus target list (`http://127.0.0.1:9090/targets`).
 - **Cannot detect:** Application errors inside a running worker.
 

@@ -16,7 +16,17 @@
 4. **Action pinning & permissions:** All GitHub Actions pinned to full 40-char commit SHAs (enforced by `scripts/check_no_fallbacks.py`). Top-level `permissions: contents: read`. No secrets exposed to untrusted PRs.
 5. **Release-age delay:** `.github/dependabot.yml` sets `cooldown.default-days: 14` across `github-actions`, `pip`, `npm`, and `docker` ecosystems (matching HR-E3). Security advisories bypass cooldown per GitHub Docs.
 
+## P2d Implementation Pins (verified 2027-01-02; HR-E3, HR-G1)
+- **Grype image scanner:** `anchore/grype:v0.124.0-nonroot@sha256:1f1dad752e12491125b49047ad830c58b511b9a1346111d9136e91b52ff71da2` (released `2026-12-16`, `17` days old as of `2027-01-02`; OCI index digest verified via `docker buildx imagetools inspect` in `outputs/P2d/grype_nonroot_digest.txt`; standard variant digest `sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77` matches identically on Docker Hub and GHCR). Runs against read-only `docker save` tarballs with no Docker socket mount via `scripts/scan_images.py`.
+- **SAST:** `bandit==1.9.4` (PyPI upload `2026-02-25T06:44:13.694900Z`), blocking on High severity (`-lll`), alongside `ruff` `S*` rules.
+- **GitHub Actions (all dereferenced commit SHAs verified via `git ls-remote`, release dates via GitHub API, all `>= 14` days old):**
+  - `actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd` (`v6.0.2`)
+  - `actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1` (`v6.3.0`)
+  - `actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f` (`v6.1.0`, `2025-12-03`)
+  - `actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f` (`v6.0.0`, `2025-12-12`)
+  - `actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131` (`v7.0.0`, `2025-12-12`)
+
 ## Consequences & Trade-offs
 - **Benefits:** Avoids March 2026 Trivy blast radius; catches committed secrets, known CVEs, and mutable-tag hijacking early.
-- **Limitations:** The 3 Action SHAs in `.github/workflows/ci.yml` matched human `git ls-remote` checks on 2026-12-29, but the workflow itself has not executed on GitHub yet. Grype DB updates require network access at scan time.
+- **Limitations:** Full `ci.yml` pipeline (including `image-scan`, `integration-and-isolation`, and `release` promotion to GHCR) requires human push + GitHub Environment/Branch Protection setup to execute remotely. Grype DB updates require network access at scan time.
 - **Cannot stop:** Zero-day compromises in upstream packages older than 14 days, or compromised maintainer accounts in trusted registries before advisories publish.
