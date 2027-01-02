@@ -1,4 +1,4 @@
-name: CI (P0 Skeleton Gates)
+name: CI Security Gates and Release Pipeline
 
 on:
   push:
@@ -8,9 +8,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
-  secret-scan:
-    name: Secret scan (gitleaks)
+  governance-and-secrets:
+    name: Secrets, frozen files, and no-fallbacks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -18,7 +22,7 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
-      - name: Run gitleaks over full history (pinned image)
+      - name: Run gitleaks over full history (digest-pinned)
         run: >-
           docker run --rm
           -v "${{ github.workspace }}:/repo:ro"
@@ -27,14 +31,6 @@ jobs:
           -e GIT_CONFIG_VALUE_0=/repo
           zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
           git /repo --redact -v
-
-  no-fallbacks:
-    name: No-fallback pattern check
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Set up Python 3.12
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
@@ -43,3 +39,272 @@ jobs:
         run: python scripts/check_no_fallbacks.py .
       - name: Verify frozen file hashes against baseline
         run: python scripts/ops.py check-frozen
+
+  backend-static:
+    name: Backend lint, format, types, and SAST (Bandit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Install locked dev dependencies and pinned Bandit
+        run: |
+          python -m pip install --no-cache-dir -r backend/requirements-dev.txt
+          python -m pip install --no-cache-dir bandit==1.9.4
+      - name: Run ruff check (incl. flake8-bandit S rules; excludes frozen human-owned check_no_fallbacks.py)
+        run: ruff check --config backend/pyproject.toml --extend-exclude scripts/check_no_fallbacks.py backend/app infra/observability infra/dep-scanner infra/synthetic scripts tests
+      - name: Run ruff format --check (excludes frozen human-owned check_no_fallbacks.py)
+        run: ruff format --check --config backend/pyproject.toml --extend-exclude scripts/check_no_fallbacks.py backend/app infra/observability infra/dep-scanner infra/synthetic scripts tests
+      - name: Run mypy type checker
+        run: >-
+          mypy --config-file backend/pyproject.toml
+          backend/app infra/observability/obs_hub.py infra/dep-scanner/scanner.py
+          infra/synthetic/monitor.py scripts/check_bundle.py scripts/check_dep_waivers.py
+          scripts/ops.py scripts/run_dep_scan_metrics.py scripts/scan_images.py
+          scripts/trigger_alert.py scripts/o7_incident_drill.py tests/test_p2c_unit.py
+      - name: Run Bandit SAST (fail on High severity per CI_POLICY.md)
+        run: bandit -r backend/app infra/observability infra/dep-scanner infra/synthetic scripts -lll -f json -o bandit-high.json
+      - name: Upload Bandit report artifact
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: bandit-high-report
+          path: bandit-high.json
+          retention-days: 7
+
+  backend-deps:
+    name: Backend dependency audit with waiver policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Run pip-audit with dep_waivers.json policy
+        run: |
+          python -m pip install --no-cache-dir pip-audit==2.10.1
+          python -c "import pathlib, subprocess, sys; p = subprocess.run([sys.executable, '-m', 'pip_audit', '-r', 'backend/requirements.txt', '--format', 'json', '--progress-spinner', 'off'], capture_output=True, text=True); sys.stderr.write(p.stderr); pathlib.Path('pip-audit-runtime.json').write_text(p.stdout, encoding='utf-8'); sys.exit(0 if p.returncode in (0, 1) and p.stdout.strip() else 2)"
+          python scripts/check_dep_waivers.py --pip-audit-json pip-audit-runtime.json --waivers-file infra/dep-scanner/dep_waivers.json
+
+  frontend-checks:
+    name: Frontend typecheck, build, and npm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Node.js 22
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Typecheck frontend (tsc --noEmit)
+        working-directory: frontend
+        run: npm run typecheck
+      - name: Build frontend SPA
+        working-directory: frontend
+        run: npm run build
+      - name: Run npm audit (production dependencies, High/Critical block)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+
+  unit-tests:
+    name: Unit tests and promtool alert rule tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Install locked dev dependencies
+        run: python -m pip install --no-cache-dir -r backend/requirements-dev.txt
+      - name: Run pytest unit suite
+        run: pytest tests/test_p1a_unit.py tests/test_p1b_unit.py tests/test_p2b_unit.py tests/test_m6_v2_runner.py tests/test_p2c_unit.py -v
+      - name: Run promtool test rules (digest-pinned Prometheus)
+        run: >-
+          docker run --rm
+          --entrypoint /bin/promtool
+          -v "${{ github.workspace }}/infra/prometheus:/etc/prometheus:ro"
+          prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+          test rules /etc/prometheus/tests/alerts_test.yml
+
+  build-images:
+    name: Build stack images once and run bundle gate (D-4, D-7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs:
+      - governance-and-secrets
+      - backend-static
+      - backend-deps
+      - frontend-checks
+      - unit-tests
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Compute immutable commit tag
+        id: meta
+        run: echo "image_tag=${GITHUB_SHA:0:12}" >> "$GITHUB_OUTPUT"
+      - name: Generate ephemeral CI env and build images once (includes bundle gate)
+        env:
+          IMAGE_TAG: ${{ steps.meta.outputs.image_tag }}
+        run: |
+          python scripts/ops.py init-local --env-file .env --tag "$IMAGE_TAG" --force
+          python scripts/ops.py build --env-file .env --tag "$IMAGE_TAG"
+      - name: Save built images and SHA-256 manifest
+        env:
+          IMAGE_TAG: ${{ steps.meta.outputs.image_tag }}
+        run: |
+          mkdir -p dist-images
+          IMAGES="sas-backend:${IMAGE_TAG} sas-frontend:${IMAGE_TAG} sas-edge:${IMAGE_TAG} sas-obs-hub:${IMAGE_TAG} sas-synthetic:${IMAGE_TAG} sas-dep-scanner:${IMAGE_TAG}"
+          docker save -o "dist-images/images-${IMAGE_TAG}.tar" $IMAGES
+          docker image inspect --format '{{json .RepoTags}} {{.Id}}' $IMAGES > "dist-images/image-manifest.txt"
+          (cd dist-images && sha256sum "images-${IMAGE_TAG}.tar" > images.sha256)
+          rm -rf .env secrets
+      - name: Upload built image artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: sas-images-${{ steps.meta.outputs.image_tag }}
+          path: dist-images/
+          retention-days: 7
+
+  image-scan:
+    name: Container image scan with Grype (C-3, C-5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs:
+      - build-images
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Download built images artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: sas-images-${{ needs.build-images.outputs.image_tag }}
+          path: dist-images
+      - name: Verify image tarball checksum and load images
+        env:
+          IMAGE_TAG: ${{ needs.build-images.outputs.image_tag }}
+        run: |
+          (cd dist-images && sha256sum -c images.sha256)
+          docker load -i "dist-images/images-${IMAGE_TAG}.tar"
+      - name: Scan all 12 stack images with digest-pinned Grype
+        env:
+          IMAGE_TAG: ${{ needs.build-images.outputs.image_tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/grype-cache"
+          chmod 777 "$RUNNER_TEMP/grype-cache"
+          python scripts/scan_images.py --tag "$IMAGE_TAG" --waivers-file infra/dep-scanner/dep_waivers.json --cache-dir "$RUNNER_TEMP/grype-cache" --out-json grype-report.json
+      - name: Upload Grype scan report artifact
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: grype-report-${{ needs.build-images.outputs.image_tag }}
+          path: grype-report.json
+          retention-days: 7
+
+  integration-and-isolation:
+    name: Integration tests and direct-SQL RLS isolation (J-11, S-4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs:
+      - build-images
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Install locked dev dependencies
+        run: python -m pip install --no-cache-dir -r backend/requirements-dev.txt
+      - name: Download built images artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: sas-images-${{ needs.build-images.outputs.image_tag }}
+          path: dist-images
+      - name: Verify image tarball checksum and load exact built images
+        env:
+          IMAGE_TAG: ${{ needs.build-images.outputs.image_tag }}
+        run: |
+          (cd dist-images && sha256sum -c images.sha256)
+          docker load -i "dist-images/images-${IMAGE_TAG}.tar"
+      - name: Start stack with ephemeral CI env (no rebuild) and run integration tests
+        env:
+          IMAGE_TAG: ${{ needs.build-images.outputs.image_tag }}
+        run: |
+          python scripts/ops.py init-local --env-file .env --tag "$IMAGE_TAG" --force
+          python scripts/ops.py up --env-file .env --tag "$IMAGE_TAG" --no-build
+          pytest tests/test_p1a_integration.py -v
+      - name: Stop stack and remove ephemeral CI secrets
+        if: always()
+        run: |
+          if [ -f .env ]; then docker compose --env-file .env -f infra/compose.yml down; fi
+          rm -rf .env secrets
+
+  release:
+    name: Manual approval and promote tested images (D-4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs:
+      - image-scan
+      - integration-and-isolation
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: production-release
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Download exact tested images artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: sas-images-${{ needs.build-images.outputs.image_tag }}
+          path: dist-images
+      - name: Verify checksum and promote tested images to GHCR (no rebuild)
+        env:
+          IMAGE_TAG: ${{ needs.build-images.outputs.image_tag }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          (cd dist-images && sha256sum -c images.sha256)
+          docker load -i "dist-images/images-${IMAGE_TAG}.tar"
+          OWNER_LOWER=$(echo "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          rm -f release-manifest.txt
+          for name in sas-backend sas-frontend sas-edge sas-obs-hub sas-synthetic sas-dep-scanner; do
+            SRC="${name}:${IMAGE_TAG}"
+            DST="ghcr.io/${OWNER_LOWER}/${name}:${IMAGE_TAG}"
+            docker tag "$SRC" "$DST"
+            docker push "$DST"
+            docker image inspect --format '{{index .RepoDigests 0}}' "$DST" >> release-manifest.txt
+          done
+      - name: Upload promoted release digest manifest
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: release-manifest-${{ needs.build-images.outputs.image_tag }}
+          path: release-manifest.txt
+          retention-days: 30
