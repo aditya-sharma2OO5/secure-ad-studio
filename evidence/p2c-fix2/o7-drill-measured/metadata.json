@@ -1,0 +1,30 @@
+{
+  "command": [
+    ".\\.venv\\Scripts\\python.exe",
+    "scripts/o7_incident_drill.py",
+    "--env-file",
+    ".env",
+    "--good-tag",
+    "68adf42338bc",
+    "--drill-tag",
+    "68adf42338bc-drill-o7",
+    "--label",
+    "DRILL",
+    "--fault-mode",
+    "generate-only",
+    "--work-dir",
+    "outputs/P2c-FIX2/drill_frontend_ctx"
+  ],
+  "cwd": ".",
+  "git_commit": "68adf42338bcfd64180c41207396087efec13b8b",
+  "started_utc": "2027-01-02T16:05:08.687767+00:00",
+  "finished_utc": "2027-01-02T16:07:20.877947+00:00",
+  "timeout_seconds": 600,
+  "timed_out": false,
+  "exit_code": 0,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

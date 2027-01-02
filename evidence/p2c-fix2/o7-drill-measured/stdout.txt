@@ -1,0 +1,21 @@
+{
+  "label": "DRILL",
+  "fault_mode": "generate-only",
+  "good_tag": "68adf42338bc",
+  "drill_tag": "68adf42338bc-drill-o7",
+  "gate_rejected_localhost_build": true,
+  "production_refused_drill_override": true,
+  "normal_deploy_rejected_drill_image": true,
+  "journey_failure_reason": "off_origin_request:http://localhost:8000/api/generate",
+  "journey_fault_matched_expected": true,
+  "deploy_started_utc": "2027-01-02T16:05:32.172507+00:00",
+  "deploy_completed_utc": "2027-01-02T16:05:51.768307+00:00",
+  "alert_firing_received_utc": "2027-01-02T16:06:34.242317+00:00",
+  "alert_starts_at": "2027-01-02T16:06:29.233Z",
+  "detection_seconds_after_deploy": 42.47,
+  "slo6_within_300s": true,
+  "rollback_started_utc": "2027-01-02T16:06:34.247235+00:00",
+  "rollback_completed_utc": "2027-01-02T16:06:50.584248+00:00",
+  "alert_resolved_received_utc": "2027-01-02T16:07:19.244654+00:00",
+  "recovery_seconds_after_rollback": 28.66
+}
