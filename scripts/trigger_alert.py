@@ -13,7 +13,9 @@ import datetime as dt
 import http.client
 import json
 import pathlib
+import shutil
 import sys
+import tempfile
 import time
 import urllib.parse
 import uuid
@@ -53,19 +55,113 @@ def _utc_now() -> str:
     return dt.datetime.now(dt.UTC).isoformat()
 
 
-def _get_json(url: str) -> object:
+PROMETHEUS_TARGETS_URL = "http://127.0.0.1:9090/api/v1/targets"
+PROMETHEUS_QUERY_URL = "http://127.0.0.1:9090/api/v1/query"
+OBS_HUB_METRICS_URL = "http://127.0.0.1:9104/metrics"
+
+
+def _get_text(url: str) -> str:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme != "http" or parsed.hostname != "127.0.0.1":
         raise ValueError(f"Refusing non-loopback HTTP URL: {url}")
     port = parsed.port if parsed.port is not None else 80
-    path = parsed.path if parsed.path else "/"
+    target = parsed.path if parsed.path else "/"
+    if parsed.query:
+        target = f"{target}?{parsed.query}"
     conn = http.client.HTTPConnection(parsed.hostname, port, timeout=10)
     try:
-        conn.request("GET", path)
+        conn.request("GET", target)
         resp = conn.getresponse()
-        return json.loads(resp.read().decode("utf-8"))
+        body = resp.read().decode("utf-8")
+        if resp.status != 200:
+            raise RuntimeError(f"GET {target} returned HTTP {resp.status}")
+        return body
     finally:
         conn.close()
+
+
+def _get_json(url: str) -> object:
+    return json.loads(_get_text(url))
+
+
+def remove_prometheus_job(config_text: str, job_name: str) -> str:
+    lines = config_text.splitlines(keepends=True)
+    target_header = f"  - job_name: {job_name}"
+    out: list[str] = []
+    skipping = False
+    removed = False
+    for line in lines:
+        stripped = line.rstrip("\r\n")
+        if skipping:
+            if stripped.startswith("  - job_name:") or (stripped and not stripped.startswith(" ")):
+                skipping = False
+            else:
+                continue
+        if stripped == target_header:
+            skipping = True
+            removed = True
+            continue
+        out.append(line)
+    if not removed:
+        raise ValueError(f"Prometheus scrape job not found: {job_name}")
+    return "".join(out)
+
+
+def _wait_for_prom_target_state(job_name: str, *, present: bool, timeout_s: int) -> None:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            data = _get_json(PROMETHEUS_TARGETS_URL)
+            if isinstance(data, dict) and isinstance(data.get("data"), dict):
+                active = data["data"].get("activeTargets")
+                if isinstance(active, list):
+                    found = any(
+                        isinstance(t, dict)
+                        and isinstance(t.get("labels"), dict)
+                        and t["labels"].get("job") == job_name
+                        for t in active
+                    )
+                    if found == present:
+                        return
+        except (OSError, RuntimeError, json.JSONDecodeError):
+            pass
+        time.sleep(1.5)
+    state_lbl = "present" if present else "absent"
+    raise TimeoutError(f"Prometheus target job={job_name} did not become {state_lbl}")
+
+
+def _wait_for_worker_up(timeout_s: int) -> float:
+    query = urllib.parse.urlencode({"query": 'up{job="worker"}'})
+    url = f"{PROMETHEUS_QUERY_URL}?{query}"
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            data = _get_json(url)
+            if isinstance(data, dict) and isinstance(data.get("data"), dict):
+                results = data["data"].get("result")
+                if isinstance(results, list) and results:
+                    val = results[0].get("value")
+                    if isinstance(val, list) and len(val) == 2 and float(val[1]) == 1.0:
+                        return float(val[1])
+        except (OSError, RuntimeError, json.JSONDecodeError):
+            pass
+        time.sleep(2.0)
+    raise TimeoutError(f'up{{job="worker"}} did not return 1 within {timeout_s}s')
+
+
+def _wait_for_obs_hub_dep_metric(*, present: bool, timeout_s: int) -> None:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            text = _get_text(OBS_HUB_METRICS_URL)
+            found = "sas_dependency_critical_vulns_count" in text
+            if found == present:
+                return
+        except (OSError, RuntimeError):
+            pass
+        time.sleep(1.5)
+    state_lbl = "present" if present else "absent"
+    raise TimeoutError(f"sas_dependency_critical_vulns_count did not become {state_lbl}")
 
 
 def _wait_for_alert(
@@ -379,15 +475,121 @@ def _trigger_reconciler_metrics_absent(env_path: pathlib.Path) -> dict[str, obje
     return {"alert": "ReconcilerMetricsAbsent", "triggered_since_utc": since, "firing": hit}
 
 
-def _trigger_worker_metrics_absent() -> dict[str, object]:
+def _trigger_worker_metrics_absent(env_path: pathlib.Path) -> dict[str, object]:
+    compose_file = REPO_ROOT / "infra" / "compose.yml"
+    prom_src = REPO_ROOT / "infra" / "prometheus" / "prometheus.yml"
+    modified = remove_prometheus_job(prom_src.read_text(encoding="utf-8"), "worker")
+    docker_bin = shutil.which("docker")
+    if docker_bin is None:
+        raise RuntimeError("docker executable not found on PATH")
+
+    since = _utc_now()
+    restored_worker_up: float | None = None
+    with tempfile.TemporaryDirectory(prefix="sas-prom-absent-") as tmp_dir:
+        tmp_path = pathlib.Path(tmp_dir)
+        mod_prom = tmp_path / "prometheus.yml"
+        mod_prom.write_text(modified, encoding="utf-8")
+        override = tmp_path / "override.yml"
+        mount_spec = f"{mod_prom.resolve().as_posix()}:/etc/prometheus/prometheus.yml:ro"
+        override.write_text(
+            f"services:\n  prometheus:\n    volumes:\n      - {json.dumps(mount_spec)}\n",
+            encoding="utf-8",
+        )
+        try:
+            proc = eval_runner._run_argv(
+                [
+                    docker_bin,
+                    "compose",
+                    "--env-file",
+                    str(env_path),
+                    "-f",
+                    str(compose_file),
+                    "-f",
+                    str(override),
+                    "up",
+                    "-d",
+                    "--no-deps",
+                    "--force-recreate",
+                    "prometheus",
+                ],
+                timeout=60,
+            )
+            if proc.returncode != 0:
+                raise RuntimeError(f"Failed to recreate prometheus with override: {proc.stderr}")
+            _wait_for_prom_target_state("worker", present=False, timeout_s=45)
+            hit = _wait_for_alert(
+                "WorkerMetricsAbsent", status="firing", since_iso=since, timeout_s=450
+            )
+        finally:
+            restore_proc = eval_runner._compose(
+                env_path, "up", "-d", "--no-deps", "--force-recreate", "prometheus", timeout=60
+            )
+            if restore_proc.returncode != 0:
+                raise RuntimeError(
+                    f"Failed to restore prometheus container: {restore_proc.stderr.strip()}"
+                )
+            _wait_for_prom_target_state("worker", present=True, timeout_s=60)
+            restored_worker_up = _wait_for_worker_up(timeout_s=60)
+
     return {
         "alert": "WorkerMetricsAbsent",
-        "status": "MANUAL_CONFIG_DRILL",
-        "note": (
-            "Stopping worker produces up{job='worker'} == 0 (NoHealthyWorker). "
-            "To make absent(up{job='worker'}) fire, temporarily remove the worker job "
-            "from infra/prometheus/prometheus.yml and restart prometheus for 60s."
-        ),
+        "label": "DRILL_PROMETHEUS_OVERRIDE",
+        "triggered_since_utc": since,
+        "firing": hit,
+        "restored_worker_up": restored_worker_up,
+    }
+
+
+def _trigger_dependency_scan_stale_or_absent(env_path: pathlib.Path) -> dict[str, object]:
+    state_file = "/data/dep_scan_state.json"
+    backup_file = "/data/dep_scan_state.json.p2cfix2.bak"
+    since = _utc_now()
+    stopped_scanner = False
+    moved_state = False
+    try:
+        stop_proc = eval_runner._compose(env_path, "stop", "dep-scanner", timeout=30)
+        if stop_proc.returncode != 0:
+            raise RuntimeError(f"Failed to stop dep-scanner: {stop_proc.stderr.strip()}")
+        stopped_scanner = True
+        mv_proc = eval_runner._compose(
+            env_path, "exec", "-T", "obs-hub", "mv", state_file, backup_file, timeout=20
+        )
+        if mv_proc.returncode != 0:
+            raise RuntimeError(f"Failed to move {state_file}: {mv_proc.stderr.strip()}")
+        moved_state = True
+        restart_proc = eval_runner._compose(env_path, "restart", "obs-hub", timeout=30)
+        if restart_proc.returncode != 0:
+            raise RuntimeError(f"Failed to restart obs-hub: {restart_proc.stderr.strip()}")
+        _wait_for_obs_hub_dep_metric(present=False, timeout_s=30)
+        hit = _wait_for_alert(
+            "DependencyScanStaleOrAbsent", status="firing", since_iso=since, timeout_s=480
+        )
+    finally:
+        restore_errors: list[str] = []
+        if moved_state:
+            rmv = eval_runner._compose(
+                env_path, "exec", "-T", "obs-hub", "mv", backup_file, state_file, timeout=20
+            )
+            if rmv.returncode != 0:
+                restore_errors.append(f"restore_mv_failed:{rmv.stderr.strip()}")
+            rrs = eval_runner._compose(env_path, "restart", "obs-hub", timeout=30)
+            if rrs.returncode != 0:
+                restore_errors.append(f"restart_obs_hub_failed:{rrs.stderr.strip()}")
+        if stopped_scanner:
+            rst = eval_runner._compose(env_path, "start", "dep-scanner", timeout=30)
+            if rst.returncode != 0:
+                restore_errors.append(f"start_dep_scanner_failed:{rst.stderr.strip()}")
+        if restore_errors:
+            raise RuntimeError(f"DependencyScanStaleOrAbsent restore failed: {restore_errors}")
+        if moved_state:
+            _wait_for_obs_hub_dep_metric(present=True, timeout_s=60)
+
+    return {
+        "alert": "DependencyScanStaleOrAbsent",
+        "label": "DRILL_DEP_SCAN_STATE_ABSENT",
+        "triggered_since_utc": since,
+        "firing": hit,
+        "restored_dep_scan_metric": True,
     }
 
 
@@ -506,15 +708,13 @@ def main() -> int:
     elif name == "ReconcilerMetricsAbsent":
         res = _trigger_reconciler_metrics_absent(env_path)
     elif name == "WorkerMetricsAbsent":
-        res = _trigger_worker_metrics_absent()
+        res = _trigger_worker_metrics_absent(env_path)
     elif name == "AbnormalApiVolume":
         res = _trigger_abnormal_api_volume(env_path, env)
     elif name in ("ActiveSessionsNoJobsCreated", "ApiTrafficAbsentWhileSessionsActive"):
         res = _trigger_sessions_no_traffic(env_path, env, name)
     elif name == "DependencyScanStaleOrAbsent":
-        since = "1970-01-01T00:00:00+00:00"
-        hit = _wait_for_alert(name, status="firing", since_iso=since, timeout_s=120)
-        res = {"alert": name, "firing": hit}
+        res = _trigger_dependency_scan_stale_or_absent(env_path)
     else:
         raise ValueError(f"Unsupported alert: {name}")
     print(json.dumps(res, indent=2))

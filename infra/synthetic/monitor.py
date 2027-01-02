@@ -20,8 +20,10 @@ import threading
 import time
 import urllib.parse
 import uuid
+from typing import TYPE_CHECKING
 
-from playwright.sync_api import ConsoleMessage, Page, Request, Response, sync_playwright
+if TYPE_CHECKING:
+    from playwright.sync_api import ConsoleMessage, Page, Request, Response
 
 # Valid 1x1 RGB PNG (base64) for one-time synthetic product upload (fictional probe asset).
 _SYNTH_PNG_BYTES = base64.b64decode(
@@ -105,13 +107,101 @@ def _post_result(ingest_url: str, payload: dict[str, object]) -> None:
         conn.close()
 
 
-def _read_credits(page: Page) -> tuple[int, int]:
-    text = page.locator("section.card:has(h2:has-text('Credits'))").inner_text(timeout=8000)
+def parse_credits_text(text: str) -> tuple[int, int]:
     avail_m = re.search(r"Available:\s*(\d+)\s*credits", text)
     res_m = re.search(r"Reserved \(in flight\):\s*(\d+)\s*credits", text)
     if avail_m is None or res_m is None:
         raise RuntimeError(f"credits_unreadable:{text[:120]}")
     return int(avail_m.group(1)), int(res_m.group(1))
+
+
+def parse_job_cost_text(text: str) -> int:
+    cost_m = re.search(r"Cost per job:\s*(\d+)\s*credits", text)
+    if cost_m is None:
+        raise RuntimeError(f"job_cost_unreadable:{text[:120]}")
+    return int(cost_m.group(1))
+
+
+def evaluate_credit_state(available: int, reserved: int, job_cost: int) -> str | None:
+    if job_cost <= 0:
+        raise ValueError(f"Invalid job_cost: {job_cost}")
+    if available < job_cost:
+        return f"credits_exhausted:available={available},required={job_cost},reserved={reserved}"
+    return None
+
+
+def _read_credits_and_cost(page: Page) -> tuple[tuple[int, int], int]:
+    text = page.locator("section.card:has(h2:has-text('Credits'))").inner_text(timeout=8000)
+    return parse_credits_text(text), parse_job_cost_text(text)
+
+
+def _read_credits(page: Page) -> tuple[int, int]:
+    text = page.locator("section.card:has(h2:has-text('Credits'))").inner_text(timeout=8000)
+    return parse_credits_text(text)
+
+
+def _cleanup_queued_jobs(page: Page, max_cancel: int = 10) -> tuple[int, list[str]]:
+    cleaned = 0
+    errors: list[str] = []
+    skip_idx = 0
+    for _ in range(max_cancel):
+        buttons = page.locator("tr:has(span.badge-queued) button:has-text('Cancel')")
+        count = buttons.count()
+        if count <= skip_idx:
+            break
+        target_btn = buttons.nth(skip_idx)
+        try:
+            with page.expect_response(
+                lambda r: (
+                    "/api/jobs/" in r.url
+                    and r.url.endswith("/cancel")
+                    and r.request.method == "POST"
+                ),
+                timeout=12000,
+            ) as cancel_info:
+                target_btn.click()
+            status = cancel_info.value.status
+            if status != 200:
+                errors.append(f"leftover_cancel_status:{status}")
+                skip_idx += 1
+                continue
+            cleaned += 1
+            page.wait_for_load_state("networkidle", timeout=10000)
+        except Exception as exc:  # noqa: BLE001 - record leftover cancel failure without looping
+            errors.append(f"leftover_cancel_error:{type(exc).__name__}")
+            skip_idx += 1
+    return cleaned, errors
+
+
+def _retry_cancel_job(page: Page, job_id: str) -> bool:
+    short_id = job_id[:8]
+    cancel_btn = page.locator(f"tr:has-text('{short_id}') button:has-text('Cancel')")
+    if cancel_btn.count() == 0:
+        return False
+    try:
+        with page.expect_response(
+            lambda r: f"/api/jobs/{job_id}/cancel" in r.url and r.request.method == "POST",
+            timeout=10000,
+        ) as cancel_info:
+            cancel_btn.first.click()
+        if cancel_info.value.status != 200:
+            return False
+        page.locator(f"tr:has-text('{short_id}') span.badge-cancelled").wait_for(
+            state="visible", timeout=10000
+        )
+        return True
+    except Exception as exc:  # noqa: BLE001 - log retry error without masking original failure
+        print(
+            json.dumps(
+                {
+                    "event": "synthetic_cleanup_retry_failed",
+                    "job_id": job_id,
+                    "error_type": type(exc).__name__,
+                }
+            ),
+            flush=True,
+        )
+        return False
 
 
 def _ensure_synthetic_product(page: Page) -> str:
@@ -147,6 +237,8 @@ def _ensure_synthetic_product(page: Page) -> str:
 def run_once(
     app_origin: str, email: str, password: str, insecure_local_ca: bool
 ) -> dict[str, object]:
+    from playwright.sync_api import sync_playwright
+
     req_id = f"synth-{uuid.uuid4().hex[:16]}"
     origin_parsed = urllib.parse.urlparse(app_origin)
     expected_origin = f"{origin_parsed.scheme}://{origin_parsed.netloc}".lower()
@@ -158,6 +250,9 @@ def run_once(
     generated_job_id: str | None = None
     credits_before: tuple[int, int] | None = None
     credits_after: tuple[int, int] | None = None
+    leftovers_cleaned = 0
+    cleanup_retry_succeeded: bool | None = None
+    cancel_confirmed = False
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -208,9 +303,16 @@ def run_once(
                 page.wait_for_load_state("networkidle", timeout=10000)
 
                 product_id = _ensure_synthetic_product(page)
-                credits_before = _read_credits(page)
-                if credits_before[1] != 0:
-                    raise RuntimeError(f"unexpected_initial_reserved:{credits_before[1]}")
+                leftovers_cleaned, leftover_errors = _cleanup_queued_jobs(page)
+                if leftovers_cleaned > 0:
+                    page.wait_for_load_state("networkidle", timeout=10000)
+
+                credits_before, job_cost = _read_credits_and_cost(page)
+                credit_err = evaluate_credit_state(credits_before[0], credits_before[1], job_cost)
+                if credit_err is not None:
+                    raise RuntimeError(credit_err)
+                if leftover_errors:
+                    raise RuntimeError(f"leftover_cleanup_failed:{leftover_errors[0]}")
 
                 # Click Generate -> confirm accepted (202) -> cancel -> confirm released.
                 page.select_option("#gen-product", product_id)
@@ -223,6 +325,11 @@ def run_once(
                 gen_resp = gen_info.value
                 if off_origin_urls:
                     raise RuntimeError(f"off_origin_request:{off_origin_urls[0]}")
+                if gen_resp.status == 402:
+                    raise RuntimeError(
+                        f"credits_exhausted:http_402,available={credits_before[0]},"
+                        f"required={job_cost},reserved={credits_before[1]}"
+                    )
                 if gen_resp.status != 202:
                     raise RuntimeError(f"generate_status:{gen_resp.status}")
                 gen_body = gen_resp.json()
@@ -232,8 +339,10 @@ def run_once(
                 cancel_btn = page.locator(f"tr:has-text('{short_id}') button:has-text('Cancel')")
                 cancel_btn.wait_for(state="visible", timeout=10000)
                 with page.expect_response(
-                    lambda r: f"/api/jobs/{generated_job_id}/cancel" in r.url
-                    and r.request.method == "POST",
+                    lambda r: (
+                        f"/api/jobs/{generated_job_id}/cancel" in r.url
+                        and r.request.method == "POST"
+                    ),
                     timeout=12000,
                 ) as cancel_info:
                     cancel_btn.click()
@@ -242,9 +351,15 @@ def run_once(
 
                 cancelled_badge = page.locator(f"tr:has-text('{short_id}') span.badge-cancelled")
                 cancelled_badge.wait_for(state="visible", timeout=10000)
+                cancel_confirmed = True
                 page.wait_for_load_state("networkidle", timeout=10000)
                 credits_after = _read_credits(page)
-                if credits_after != credits_before:
+                if credits_before[1] == 0:
+                    if credits_after != credits_before:
+                        raise RuntimeError(
+                            f"credits_not_released:before={credits_before},after={credits_after}"
+                        )
+                elif credits_after[0] != credits_before[0] or credits_after[1] > credits_before[1]:
                     raise RuntimeError(
                         f"credits_not_released:before={credits_before},after={credits_after}"
                     )
@@ -262,6 +377,8 @@ def run_once(
                     failure_reason = f"off_origin_request:{off_origin_urls[0]}"
                 else:
                     failure_reason = str(exc)[:200]
+                if generated_job_id is not None and not cancel_confirmed:
+                    cleanup_retry_succeeded = _retry_cancel_job(page, generated_job_id)
             finally:
                 ctx.close()
         finally:
@@ -274,6 +391,8 @@ def run_once(
         "failure_reason": failure_reason,
         "request_id": req_id,
         "job_id": generated_job_id,
+        "leftovers_cleaned": leftovers_cleaned,
+        "cleanup_retry_succeeded": cleanup_retry_succeeded,
         "credits_before": list(credits_before) if credits_before is not None else None,
         "credits_after": list(credits_after) if credits_after is not None else None,
     }
