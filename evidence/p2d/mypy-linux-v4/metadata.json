@@ -1,0 +1,18 @@
+{
+  "command": [
+    ".\\.venv\\Scripts\\python.exe",
+    "outputs/P2d/run_mypy_linux.py"
+  ],
+  "cwd": ".",
+  "git_commit": "809cb36c0477d825a086d16d386d3676c1c7b291",
+  "started_utc": "2027-01-02T17:03:58.123461+00:00",
+  "finished_utc": "2027-01-02T17:05:06.752702+00:00",
+  "timeout_seconds": 300,
+  "timed_out": false,
+  "exit_code": 0,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}

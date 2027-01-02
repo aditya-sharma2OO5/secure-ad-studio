@@ -1,0 +1,62 @@
+{
+  "n_runs": 3,
+  "good_tags": [
+    "68adf42338bc"
+  ],
+  "detection_seconds": {
+    "values": [
+      42.47,
+      43.38,
+      28.47
+    ],
+    "median": 42.47,
+    "min": 28.47,
+    "max": 43.38
+  },
+  "recovery_seconds": {
+    "values": [
+      28.66,
+      27.77,
+      27.38
+    ],
+    "median": 27.77,
+    "min": 27.38,
+    "max": 28.66
+  },
+  "all_within_300s": true,
+  "runs": [
+    {
+      "path": "evidence/p2c-fix2/o7-drill-measured",
+      "good_tag": "68adf42338bc",
+      "drill_tag": "68adf42338bc-drill-o7",
+      "label": "DRILL",
+      "fault_mode": "generate-only",
+      "journey_failure_reason": "off_origin_request:http://localhost:8000/api/generate",
+      "detection_seconds_after_deploy": 42.47,
+      "recovery_seconds_after_rollback": 28.66,
+      "slo6_within_300s": true
+    },
+    {
+      "path": "evidence/p2c-fix2/o7-drill-measured-2",
+      "good_tag": "68adf42338bc",
+      "drill_tag": "68adf42338bc-drill-o7",
+      "label": "DRILL",
+      "fault_mode": "generate-only",
+      "journey_failure_reason": "off_origin_request:http://localhost:8000/api/generate",
+      "detection_seconds_after_deploy": 43.38,
+      "recovery_seconds_after_rollback": 27.77,
+      "slo6_within_300s": true
+    },
+    {
+      "path": "evidence/p2c-fix2/o7-drill-measured-3",
+      "good_tag": "68adf42338bc",
+      "drill_tag": "68adf42338bc-drill-o7",
+      "label": "DRILL",
+      "fault_mode": "generate-only",
+      "journey_failure_reason": "off_origin_request:http://localhost:8000/api/generate",
+      "detection_seconds_after_deploy": 28.47,
+      "recovery_seconds_after_rollback": 27.38,
+      "slo6_within_300s": true
+    }
+  ]
+}

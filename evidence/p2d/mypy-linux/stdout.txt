@@ -1,0 +1,2 @@
+repo/scripts/scan_images.py:130: error: Incompatible types in assignment (expression has type "dict[str, str] | None", variable has type "dict[str, str]")  [assignment]
+Found 1 error in 1 file (checked 30 source files)
