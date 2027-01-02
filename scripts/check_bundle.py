@@ -28,7 +28,9 @@ SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 TEXT_SUFFIXES = frozenset({".js", ".mjs", ".css", ".html", ".json", ".txt", ".svg"})
 
 
-def scan_dist(dist_dir: pathlib.Path, canary: str | None) -> list[str]:
+def scan_dist(
+    dist_dir: pathlib.Path, canary: str | None, *, allow_localhost_drill: bool = False
+) -> list[str]:
     if not dist_dir.is_dir():
         raise FileNotFoundError(f"Bundle directory does not exist: {dist_dir}")
     findings: list[str] = []
@@ -45,6 +47,8 @@ def scan_dist(dist_dir: pathlib.Path, canary: str | None) -> list[str]:
         scanned += 1
         text = path.read_text(encoding="utf-8", errors="ignore")
         for label, pattern in SECRET_PATTERNS:
+            if allow_localhost_drill and label == "local_url":
+                continue
             if pattern.search(text):
                 findings.append(f"{rel}: matched forbidden pattern '{label}'")
         if canary is not None and canary in text:
@@ -62,13 +66,27 @@ def main() -> int:
         action="store_true",
         help="Fail if PROMPT_CANARY_TOKEN environment variable is missing",
     )
+    parser.add_argument(
+        "--allow-localhost-drill",
+        action="store_true",
+        help="O-7 DRILL ONLY: skip local_url check (still blocks maps, secrets, canary)",
+    )
     args = parser.parse_args()
 
     canary = os.environ.get("PROMPT_CANARY_TOKEN")
     if args.require_canary_env and (canary is None or not canary.strip()):
         print("FAIL: PROMPT_CANARY_TOKEN env var is required", file=sys.stderr)
         return 2
-    findings = scan_dist(pathlib.Path(args.dist_dir).resolve(), canary)
+    if args.allow_localhost_drill:
+        print(
+            "DRILL OVERRIDE: --allow-localhost-drill enabled (O-7 non-production drill ONLY)",
+            file=sys.stderr,
+        )
+    findings = scan_dist(
+        pathlib.Path(args.dist_dir).resolve(),
+        canary,
+        allow_localhost_drill=bool(args.allow_localhost_drill),
+    )
     if findings:
         for item in findings:
             print(f"FAIL: {item}")

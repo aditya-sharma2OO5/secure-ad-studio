@@ -239,6 +239,8 @@ def validate_env_values(values: dict[str, str]) -> None:
         "SEED_ADMIN_PASSWORD",
         "SYNTHETIC_USER_EMAIL",
         "SYNTHETIC_USER_PASSWORD",
+        "SYNTHETIC_INSECURE_LOCAL_CA",
+        "DEP_SCAN_INTERVAL_SECONDS",
     )
     missing: list[str] = []
     placeholders: list[str] = []
@@ -254,6 +256,11 @@ def validate_env_values(values: dict[str, str]) -> None:
         raise ValueError(f"Placeholder env values rejected: {', '.join(placeholders)}")
     if values["APP_ENV"] == "production" and values["ALLOW_FAILURE_INJECTION"].lower() == "true":
         raise ValueError("ALLOW_FAILURE_INJECTION must be false in production")
+    if (
+        values["APP_ENV"] == "production"
+        and values["SYNTHETIC_INSECURE_LOCAL_CA"].lower() == "true"
+    ):
+        raise ValueError("SYNTHETIC_INSECURE_LOCAL_CA must be false in production")
     if values["GENERATOR_MODE"] != "simulator":
         raise ValueError("GENERATOR_MODE must be explicitly set to 'simulator'")
 
@@ -443,7 +450,9 @@ def init_garage_single_node(env_file: pathlib.Path, values: dict[str, str]) -> N
     print(f"OK: Garage initialized (bucket={bucket}, keys=sas-app[RWO],sas-download-ro[R])")
 
 
-def run_bundle_gate_for_image(image_ref: str, canary_token: str) -> None:
+def run_bundle_gate_for_image(
+    image_ref: str, canary_token: str, *, allow_localhost_drill: bool = False
+) -> None:
     docker_bin = _require_bin("docker")
     tmp_parent = REPO_ROOT / "outputs" / "bundle_check_tmp"
     tmp_parent.mkdir(parents=True, exist_ok=True)
@@ -478,13 +487,16 @@ def run_bundle_gate_for_image(image_ref: str, canary_token: str) -> None:
 
         env = os.environ.copy()
         env["PROMPT_CANARY_TOKEN"] = canary_token
+        scan_argv = [
+            sys.executable,
+            str(REPO_ROOT / "scripts" / "check_bundle.py"),
+            str(pathlib.Path(tmp_dir) / "html"),
+            "--require-canary-env",
+        ]
+        if allow_localhost_drill:
+            scan_argv.append("--allow-localhost-drill")
         scan = subprocess.run(  # noqa: S603 - explicit argv check_bundle.py
-            [
-                sys.executable,
-                str(REPO_ROOT / "scripts" / "check_bundle.py"),
-                str(pathlib.Path(tmp_dir) / "html"),
-                "--require-canary-env",
-            ],
+            scan_argv,
             cwd=REPO_ROOT,
             env=env,
             timeout=60,
@@ -938,6 +950,8 @@ def _generate_local_env(env_path: pathlib.Path, tag: str) -> dict[str, str]:
         "GRAFANA_ADMIN_PASSWORD": secrets.token_hex(16),
         "SYNTHETIC_USER_EMAIL": "synthetic.fictional@fictional.invalid",
         "SYNTHETIC_USER_PASSWORD": secrets.token_hex(16),
+        "SYNTHETIC_INSECURE_LOCAL_CA": "true",
+        "DEP_SCAN_INTERVAL_SECONDS": "86400",
         "SEED_ADMIN_EMAIL": "admin.fictional@fictional.invalid",
         "SEED_ADMIN_PASSWORD": secrets.token_hex(16),
     }
@@ -970,12 +984,22 @@ def cmd_init_local(args: argparse.Namespace) -> int:
     return 0
 
 
-def _build_images(tag: str, canary_token: str) -> None:
+def _build_images(
+    tag: str,
+    canary_token: str,
+    *,
+    frontend_context: pathlib.Path | None = None,
+    allow_localhost_drill: bool = False,
+) -> None:
     docker_bin = _require_bin("docker")
+    fe_ctx = frontend_context if frontend_context is not None else (REPO_ROOT / "frontend")
     targets = (
         (f"sas-backend:{tag}", REPO_ROOT / "backend"),
-        (f"sas-frontend:{tag}", REPO_ROOT / "frontend"),
+        (f"sas-frontend:{tag}", fe_ctx),
         (f"sas-edge:{tag}", REPO_ROOT / "infra" / "edge"),
+        (f"sas-obs-hub:{tag}", REPO_ROOT / "infra" / "observability"),
+        (f"sas-synthetic:{tag}", REPO_ROOT / "infra" / "synthetic"),
+        (f"sas-dep-scanner:{tag}", REPO_ROOT / "infra" / "dep-scanner"),
     )
     for image_ref, context in targets:
         print(f"Building {image_ref} from {context} ...")
@@ -987,15 +1011,30 @@ def _build_images(tag: str, canary_token: str) -> None:
         )
         if proc.returncode != 0:
             raise RuntimeError(f"docker build failed for {image_ref}")
-    run_bundle_gate_for_image(f"sas-frontend:{tag}", canary_token)
+    run_bundle_gate_for_image(
+        f"sas-frontend:{tag}", canary_token, allow_localhost_drill=allow_localhost_drill
+    )
 
 
 def cmd_build(args: argparse.Namespace) -> int:
     env_path = pathlib.Path(args.env_file).resolve()
     values = parse_env_file(env_path)
     validate_env_values(values)
+    allow_drill = bool(args.drill_allow_localhost_bundle)
+    if allow_drill and values["APP_ENV"] == "production":
+        print(
+            "ERROR: --drill-allow-localhost-bundle is forbidden when APP_ENV=production",
+            file=sys.stderr,
+        )
+        return 2
+    fe_ctx = pathlib.Path(args.frontend_context).resolve() if args.frontend_context else None
     tag = args.tag if args.tag is not None else values["IMAGE_TAG"]
-    _build_images(tag, values["PROMPT_CANARY_TOKEN"])
+    _build_images(
+        tag,
+        values["PROMPT_CANARY_TOKEN"],
+        frontend_context=fe_ctx,
+        allow_localhost_drill=allow_drill,
+    )
     print(f"OK: built and verified images tagged '{tag}'")
     return 0
 
@@ -1048,6 +1087,10 @@ def cmd_up(args: argparse.Namespace) -> int:
             "frontend",
             "edge",
             "prometheus",
+            "obs-hub",
+            "alertmanager",
+            "synthetic-monitor",
+            "dep-scanner",
             "grafana",
         ],
         overrides,
@@ -1063,7 +1106,13 @@ def cmd_up(args: argparse.Namespace) -> int:
     return 0
 
 
-def _promote_tag(env_path: pathlib.Path, values: dict[str, str], tag: str) -> None:
+def _promote_tag(
+    env_path: pathlib.Path,
+    values: dict[str, str],
+    tag: str,
+    *,
+    skip_smoke_drill: bool = False,
+) -> None:
     overrides = {"IMAGE_TAG": tag}
     mig = compose_cmd(env_path, ["--profile", "ops", "run", "--rm", "migrator"], overrides)
     if mig.returncode != 0:
@@ -1076,13 +1125,28 @@ def _promote_tag(env_path: pathlib.Path, values: dict[str, str], tag: str) -> No
     if up.returncode != 0:
         raise RuntimeError(f"Start failed for tag={tag}")
     wait_for_readiness(values["APP_ORIGIN"], READINESS_TIMEOUT_SECONDS)
-    run_smoke_journey(values["APP_ORIGIN"], values)
+    if not skip_smoke_drill:
+        run_smoke_journey(values["APP_ORIGIN"], values)
 
 
 def cmd_deploy(args: argparse.Namespace) -> int:
     env_path = pathlib.Path(args.env_file).resolve()
     values = parse_env_file(env_path)
     validate_env_values(values)
+    allow_drill = bool(args.drill_allow_localhost_bundle)
+    skip_smoke = bool(args.drill_skip_smoke)
+    if (allow_drill or skip_smoke) and values["APP_ENV"] == "production":
+        print(
+            "ERROR: DRILL deploy overrides are forbidden when APP_ENV=production",
+            file=sys.stderr,
+        )
+        return 2
+    if skip_smoke and not allow_drill:
+        print(
+            "ERROR: --drill-skip-smoke requires --drill-allow-localhost-bundle",
+            file=sys.stderr,
+        )
+        return 2
     new_tag = args.tag
     if args.previous_tag is not None:
         prev_tag = args.previous_tag
@@ -1096,11 +1160,15 @@ def cmd_deploy(args: argparse.Namespace) -> int:
         return 1
     if cmd_check_no_fallbacks(argparse.Namespace()) != 0:
         return 1
-    run_bundle_gate_for_image(f"sas-frontend:{new_tag}", values["PROMPT_CANARY_TOKEN"])
+    run_bundle_gate_for_image(
+        f"sas-frontend:{new_tag}",
+        values["PROMPT_CANARY_TOKEN"],
+        allow_localhost_drill=allow_drill,
+    )
 
     started = time.monotonic()
     try:
-        _promote_tag(env_path, values, new_tag)
+        _promote_tag(env_path, values, new_tag, skip_smoke_drill=skip_smoke)
     except RuntimeError as exc:
         print(
             f"ERROR: deploy of {new_tag} failed ({exc}); rolling back to {prev_tag}",
@@ -1485,10 +1553,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.set_defaults(func=cmd_init_local)
 
     p_build = sub.add_parser(
-        "build", help="Build backend, frontend, edge images and run D-7 bundle gate"
+        "build", help="Build backend, frontend, edge, obs images and run D-7 bundle gate"
     )
     p_build.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
     p_build.add_argument("--tag", help="Explicit IMAGE_TAG override")
+    p_build.add_argument("--frontend-context", help="Optional frontend build context (DRILL only)")
+    p_build.add_argument(
+        "--drill-allow-localhost-bundle",
+        action="store_true",
+        help="O-7 DRILL ONLY (forbidden in production): allow localhost/127.0.0.1 in bundle",
+    )
     p_build.set_defaults(func=cmd_build)
 
     p_up = sub.add_parser("up", help="Bring up the full stack (D-1)")
@@ -1506,6 +1580,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_dep.add_argument("--env-file", default=str(DEFAULT_ENV_FILE))
     p_dep.add_argument("--tag", required=True)
     p_dep.add_argument("--previous-tag")
+    p_dep.add_argument(
+        "--drill-allow-localhost-bundle",
+        action="store_true",
+        help="O-7 DRILL ONLY (forbidden in production): allow localhost/127.0.0.1 in bundle",
+    )
+    p_dep.add_argument(
+        "--drill-skip-smoke",
+        action="store_true",
+        help="O-7 DRILL ONLY (requires --drill-allow-localhost-bundle): skip smoke auto-rollback",
+    )
     p_dep.set_defaults(func=cmd_deploy)
 
     p_rb = sub.add_parser(
