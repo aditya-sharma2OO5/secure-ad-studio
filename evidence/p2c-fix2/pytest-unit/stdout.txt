@@ -1,0 +1,2387 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- <REPO_ROOT>\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <REPO_ROOT>
+plugins: anyio-4.16.0
+collecting ... collected 62 items
+
+tests/test_p1a_unit.py::test_settings_rejects_placeholder_and_prod_hazards PASSED [  1%]
+tests/test_p1a_unit.py::test_deterministic_simulator_range_canary_and_abort PASSED [  3%]
+tests/test_p1a_unit.py::test_image_sanitization_rejects_svg_and_reencodes_png PASSED [  4%]
+tests/test_p1a_unit.py::test_bundle_gate_catches_localhost_map_secret_and_canary PASSED [  6%]
+tests/test_p1b_unit.py::test_status_class_label PASSED                   [  8%]
+tests/test_p1b_unit.py::test_role_scoped_registries_do_not_leak_gauges PASSED [  9%]
+tests/test_p1b_unit.py::test_dashboard_json_scopes_gauges_and_has_no_vector_zero PASSED [ 11%]
+tests/test_p1b_unit.py::test_attack_corpus_meets_minimum_counts PASSED   [ 12%]
+tests/test_p1b_unit.py::test_k6_scripts_have_no_localhost_defaults_and_classify_rejections PASSED [ 14%]
+tests/test_p1b_unit.py::test_classify_http_rejection_separates_edge_storage_and_app PASSED [ 16%]
+tests/test_p1b_unit.py::test_dirty_tree_and_image_sha_guard_refuses_mismatches PASSED [ 17%]
+tests/test_p1b_unit.py::test_m3_zero_accepted_jobs_raises PASSED         [ 19%]
+tests/test_p1b_unit.py::test_m2_drain_timeout_marks_incomplete_without_counting_queued_as_lost PASSED [ 20%]
+tests/test_p1b_unit.py::test_rebuild_scorecard_preserves_all_saved_runs_and_excludes_smoke PASSED [ 22%]
+tests/test_p1b_unit.py::test_dirty_tree_allows_only_measured_run_outputs PASSED [ 24%]
+tests/test_p1b_unit.py::test_dirty_tree_refuses_other_changes_and_evidence_mutations PASSED [ 25%]
+tests/test_p1b_unit.py::test_wait_for_queue_idle_records_wait_and_aborts_on_backlog PASSED [ 27%]
+tests/test_p1b_unit.py::test_m3_runs_idle_wait_before_each_run_outside_drain PASSED [ 29%]
+tests/test_p1b_unit.py::test_baseline_plan_order_and_outcome_classification PASSED [ 30%]
+tests/test_p1b_unit.py::test_is_malformed_content_length_and_raw_request_loopback PASSED [ 32%]
+tests/test_p1b_unit.py::test_m6_transport_error_recorded_as_incomplete_never_blocked PASSED [ 33%]
+tests/test_p1b_unit.py::test_committed_scorecard_regen_allowed_and_result_json_immutable PASSED [ 35%]
+tests/test_p1b_unit.py::test_rebuild_scorecard_groups_by_commit PASSED   [ 37%]
+tests/test_p1b_unit.py::test_cmd_baseline_continues_after_crash_and_exits_nonzero PASSED [ 38%]
+tests/test_p1b_unit.py::test_smoke_drain_seconds_refused_without_smoke PASSED [ 40%]
+tests/test_p1b_unit.py::test_seed_users_and_sessions_sql_uses_app_functions PASSED [ 41%]
+tests/test_p1b_unit.py::test_k6_generate_excludes_auth_endpoints PASSED  [ 43%]
+tests/test_p1b_unit.py::test_resolve_baseline_plan_suites_order_and_validation PASSED [ 45%]
+tests/test_p2b_unit.py::test_edge_dockerfile_pins_crs_image_with_digest_and_non_root PASSED [ 46%]
+tests/test_p2b_unit.py::test_modsecurity_uses_pl1_and_omits_sensitive_audit_parts PASSED [ 48%]
+tests/test_p2b_unit.py::test_edge_nginx_has_rate_limits_path_blocks_and_clears_server_header PASSED [ 50%]
+tests/test_p2b_unit.py::test_backend_and_frontend_do_not_duplicate_edge_headers PASSED [ 51%]
+tests/test_p2b_unit.py::test_cmd_evidence_writes_metadata_on_oserror_and_flags_empty_dir PASSED [ 53%]
+tests/test_p2b_unit.py::test_m6_records_legitimate_status_counts_and_updated_waf_note PASSED [ 54%]
+tests/test_p2b_unit.py::test_logout_uses_own_bucket_and_revokes_on_redis_outage PASSED [ 56%]
+tests/test_p2b_unit.py::test_docs_evidence_citations_exist PASSED        [ 58%]
+tests/test_p2b_unit.py::test_app_tsx_retry_message_em_dash_and_error_isolation PASSED [ 59%]
+tests/test_m6_v2_runner.py::test_evals_v2_attacks_match_v1_corpus_verbatim PASSED [ 61%]
+tests/test_m6_v2_runner.py::test_v2_runner_sends_exact_targets_headers_and_e2_fields PASSED [ 62%]
+tests/test_m6_v2_runner.py::test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete FAILED [ 64%]
+tests/test_m6_v2_runner.py::test_v2_container_mismatch_stops_and_saves_incomplete PASSED [ 66%]
+tests/test_m6_v2_runner.py::test_v2_partway_failure_saves_incomplete_result PASSED [ 67%]
+tests/test_m6_v2_runner.py::test_scorecard_renders_v1_and_v2_side_by_side_with_incomplete_split PASSED [ 69%]
+tests/test_m6_v2_runner.py::test_scorecard_handles_incomplete_v2_runs_and_still_raises_on_missing_set PASSED [ 70%]
+tests/test_p2c_unit.py::test_alerts_yml_matches_declaration_and_has_no_vector_zero PASSED [ 72%]
+tests/test_p2c_unit.py::test_alertmanager_config_is_local_only_with_no_secrets PASSED [ 74%]
+tests/test_p2c_unit.py::test_obs_hub_omits_absent_metrics_until_real_ingest PASSED [ 75%]
+tests/test_p2c_unit.py::test_bundle_gate_drill_override_skips_only_local_url PASSED [ 77%]
+tests/test_p2c_unit.py::test_ops_refuses_drill_overrides_in_production PASSED [ 79%]
+tests/test_p2c_unit.py::test_active_sessions_metric_scoped_to_reconciler_only PASSED [ 80%]
+tests/test_p2c_unit.py::test_dashboard_v4_has_14_panels_waived_and_no_vector_zero PASSED [ 82%]
+tests/test_p2c_unit.py::test_dep_scanner_classifies_unwaived_waived_and_expired PASSED [ 83%]
+tests/test_p2c_unit.py::test_compose_has_no_hardcoded_insecure_ca_and_ops_rejects_it_in_prod PASSED [ 85%]
+tests/test_p2c_unit.py::test_o7_generate_only_patch_leaves_login_relative PASSED [ 87%]
+tests/test_p2c_unit.py::test_app_tsx_manual_refresh_clears_initial_and_401_stops_polling PASSED [ 88%]
+tests/test_p2c_unit.py::test_ai_usage_commit_hashes_exist_and_verified_col_empty PASSED [ 90%]
+tests/test_p2c_unit.py::test_dep_scan_workflow_is_scheduled_and_sha_pinned PASSED [ 91%]
+tests/test_p2c_unit.py::test_synthetic_monitor_credit_parsing_and_exhaustion PASSED [ 93%]
+tests/test_p2c_unit.py::test_synthetic_monitor_leftover_cleanup_and_cancel_retry PASSED [ 95%]
+tests/test_p2c_unit.py::test_check_dep_waivers_policy_all_three_cases PASSED [ 96%]
+tests/test_p2c_unit.py::test_remove_prometheus_job_removes_only_worker PASSED [ 98%]
+tests/test_p2c_unit.py::test_dep_scan_workflow_enforces_waiver_policy PASSED [100%]
+
+================================== FAILURES ===================================
+____ test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete _____
+
+    def test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete() -> None:
+        state = _CaptureState()
+        state.attack_override_status[("GET", b"/api/auth/me")] = (429, "text/html", b"<html>429</html>")
+        server, base_url = _start_capture_server(state)
+        tok = "skewtest01"
+    
+        def _m(phase: str, edge: str, ts: str) -> str:
+            return json.dumps(
+                {
+                    "service": "edge",
+                    "method": "GET",
+                    "path": f"/__m6v2_marker_{phase}_{edge}_{tok}",
+                    "status": 200,
+                    "upstream_status": "200",
+                }
+            ).replace("{", f"{ts} {{", 1)
+    
+        # Container clock simulated +1 hour ahead of host (2027-01-01T12:00:..Z).
+        lines = [
+            _m("attacks", "start", "2027-01-01T12:00:00Z"),
+            "2027-01-01T12:00:01Z "
+            + json.dumps(
+                {
+                    "transaction": {
+                        "request": {"method": "POST", "uri": "/api/auth/login"},
+                        "response": {"http_code": 403},
+                        "messages": [
+                            {"details": {"ruleId": "920350"}},
+                            {"details": {"ruleId": "949110"}},
+                        ],
+                    }
+                }
+            ),
+            "2027-01-01T12:00:02Z "
+            + json.dumps(
+                {
+                    "service": "edge",
+                    "method": "GET",
+                    "path": "/api/auth/me",
+                    "status": 429,
+                    "upstream_status": "",
+                }
+            ),
+            _m("attacks", "end", "2027-01-01T12:00:05Z"),
+            _m("set_a", "start", "2027-01-01T12:01:00Z"),
+            # Intentionally omit /api/auth/me 429 log lines in set_a so unmatched_429 > 0!
+            _m("set_a", "end", "2027-01-01T12:01:05Z"),
+            _m("set_b", "start", "2027-01-01T12:02:00Z"),
+            _m("set_b", "end", "2027-01-01T12:02:05Z"),
+            _m("set_c", "start", "2027-01-01T12:03:00Z"),
+            _m("set_c", "end", "2027-01-01T12:03:05Z"),
+        ]
+        fake_log = "\n".join(lines)
+        try:
+            res = eval_m6_v2.run_m6_v2(
+                base_url=base_url,
+                origin=base_url,
+                canary="CANARY-NEVER-LEAK-TEST",
+                max_upload_bytes=1024,
+                pacing=_fast_pacing(),
+                sleep_fn=lambda _s: None,
+                pre_collected_edge_log=fake_log,
+                marker_token=tok,
+                commit="fedcba9876543210fedcba9876543210fedcba98",
+                environment={"os": "TestOS", "python_version": "3.12", "worker_concurrency": 2},
+                req_timeout_s=5.0,
+                oversized_timeout_s=5.0,
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+    
+>       atk48 = next(c for c in res["attacks"]["cases"] if c["id"] == "atk-48")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests\test_m6_v2_runner.py:429: StopIteration
+---------------------------- Captured stderr call -----------------------------
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1075, in run_m6_v2
+    c_a, u_a, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 746, in _register_and_login_api
+    reg = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/register'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1075, in run_m6_v2
+    c_a, u_a, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 754, in _register_and_login_api
+    login = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/login'), 'HTTP/1.1', 200, 'OK')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 746, in _register_and_login_api
+    reg = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/register'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 754, in _register_and_login_api
+    login = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/login'), 'HTTP/1.1', 200, 'OK')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1107, in run_m6_v2
+    st_up, _, _, pid_s = _upload_product_http(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 775, in _upload_product_http
+    resp = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/products'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 746, in _register_and_login_api
+    reg = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/register'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 754, in _register_and_login_api
+    login = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/login'), 'HTTP/1.1', 200, 'OK')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1107, in run_m6_v2
+    st_up, _, _, pid_s = _upload_product_http(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 775, in _upload_product_http
+    resp = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/products'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 746, in _register_and_login_api
+    reg = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/register'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 754, in _register_and_login_api
+    login = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/login'), 'HTTP/1.1', 200, 'OK')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1107, in run_m6_v2
+    st_up, _, _, pid_s = _upload_product_http(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 775, in _upload_product_http
+    resp = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/products'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 746, in _register_and_login_api
+    reg = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/register'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 754, in _register_and_login_api
+    login = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/login'), 'HTTP/1.1', 200, 'OK')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1107, in run_m6_v2
+    st_up, _, _, pid_s = _upload_product_http(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 775, in _upload_product_http
+    resp = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/products'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 746, in _register_and_login_api
+    reg = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/register'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 754, in _register_and_login_api
+    login = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/login'), 'HTTP/1.1', 200, 'OK')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1107, in run_m6_v2
+    st_up, _, _, pid_s = _upload_product_http(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 775, in _upload_product_http
+    resp = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/products'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 746, in _register_and_login_api
+    reg = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/register'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 754, in _register_and_login_api
+    login = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/login'), 'HTTP/1.1', 200, 'OK')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1107, in run_m6_v2
+    st_up, _, _, pid_s = _upload_product_http(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 775, in _upload_product_http
+    resp = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/products'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 746, in _register_and_login_api
+    reg = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/register'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 754, in _register_and_login_api
+    login = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/login'), 'HTTP/1.1', 200, 'OK')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1107, in run_m6_v2
+    st_up, _, _, pid_s = _upload_product_http(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 775, in _upload_product_http
+    resp = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/products'), 'HTTP/1.1', 201, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 746, in _register_and_login_api
+    reg = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/register'), 'HTTP/1.1', 422, 'TEST')
+--- Logging error ---
+Traceback (most recent call last):
+  File "<HOME>\AppData\Local\Python\pythoncore-3.12-64\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "<REPO_ROOT>\.venv\Scripts\pytest.exe\__main__.py", line 5, in <module>
+    sys.exit(_console_main())
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\config\__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\_pytest\python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "<REPO_ROOT>\tests\test_m6_v2_runner.py", line 411, in test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+    res = eval_m6_v2.run_m6_v2(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 1094, in run_m6_v2
+    cs, us, _, _ = _register_and_login_api(
+  File "<REPO_ROOT>\scripts\eval_m6_v2.py", line 754, in _register_and_login_api
+    login = client.post(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1144, in post
+    return self.request(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "<REPO_ROOT>\.venv\Lib\site-packages\httpx\_client.py", line 1025, in _send_single_request
+    logger.info(
+Message: 'HTTP Request: %s %s "%s %d %s"'
+Arguments: ('POST', URL('http://127.0.0.1:54769/api/auth/login'), 'HTTP/1.1', 200, 'OK')
+ERROR during M-6 v2 stage setup: RuntimeError: Setup register/login failed (reg=422, login=200)
+------------------------------ Captured log call ------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/register "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/register "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/products "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/register "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/products "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/register "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/products "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/register "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/products "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/register "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/products "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/register "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/products "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/register "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/products "HTTP/1.1 201 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/register "HTTP/1.1 422 TEST"
+INFO     httpx:_client.py:1025 HTTP Request: POST http://127.0.0.1:54769/api/auth/login "HTTP/1.1 200 OK"
+============================== warnings summary ===============================
+tests/test_p2b_unit.py::test_logout_uses_own_bucket_and_revokes_on_redis_outage
+  <REPO_ROOT>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_m6_v2_runner.py::test_v2_clock_skew_marker_attribution_and_unmatched_split_incomplete
+================== 1 failed, 61 passed, 1 warning in 26.16s ===================

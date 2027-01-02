@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<REPO_ROOT>\scripts\trigger_alert.py", line 725, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "<REPO_ROOT>\scripts\trigger_alert.py", line 711, in main
+    res = _trigger_worker_metrics_absent(env_path)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO_ROOT>\scripts\trigger_alert.py", line 520, in _trigger_worker_metrics_absent
+    hit = _wait_for_alert(
+          ^^^^^^^^^^^^^^^^
+  File "<REPO_ROOT>\scripts\trigger_alert.py", line 205, in _wait_for_alert
+    raise TimeoutError(f"Alert {alertname} did not reach status={status} within {timeout_s}s")
+TimeoutError: Alert WorkerMetricsAbsent did not reach status=firing within 150s

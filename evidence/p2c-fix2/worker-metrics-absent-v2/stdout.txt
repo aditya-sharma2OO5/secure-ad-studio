@@ -1,0 +1,13 @@
+{
+  "alert": "WorkerMetricsAbsent",
+  "label": "DRILL_PROMETHEUS_OVERRIDE",
+  "triggered_since_utc": "2027-01-02T13:26:33.815778+00:00",
+  "firing": {
+    "source": "alertmanager_api",
+    "observed_utc": "2027-01-02T13:32:10.784208+00:00",
+    "alertname": "WorkerMetricsAbsent",
+    "state": "active",
+    "startsAt": "2027-01-02T13:32:09.233Z"
+  },
+  "restored_worker_up": 1.0
+}

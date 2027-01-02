@@ -1,0 +1,109 @@
+{
+  "all_passed": true,
+  "cases": [
+    {
+      "case": "unexpired_waiver_warns_only",
+      "now_utc": "2027-01-02T12:00:00Z",
+      "exit_code": 0,
+      "stdout": [
+        "::warning title=Waived Dependency Advisory::CVE-2026-137940 in pillow==13.0.0 (owner=repo-maintainer, expires=2027-01-09)",
+        "{",
+        "  \"exit_code\": 0,",
+        "  \"critical_count\": 0,",
+        "  \"unwaived_ids\": [],",
+        "  \"waived_count\": 1,",
+        "  \"waived_details\": [",
+        "    {",
+        "      \"id\": \"CVE-2026-137940\",",
+        "      \"package\": \"pillow\",",
+        "      \"version\": \"13.0.0\",",
+        "      \"owner\": \"repo-maintainer\",",
+        "      \"expires_date\": \"2027-01-09\",",
+        "      \"expires_utc\": \"2027-01-09T23:59:59Z\"",
+        "    }",
+        "  ],",
+        "  \"waived_earliest_expiry_epoch\": 1799539199.0,",
+        "  \"expired_waiver_count\": 0,",
+        "  \"expired_waiver_ids\": []",
+        "}"
+      ],
+      "stderr": ""
+    },
+    {
+      "case": "unwaived_advisory_fails",
+      "now_utc": "2027-01-02T12:00:00Z",
+      "exit_code": 1,
+      "stdout": [
+        "::warning title=Waived Dependency Advisory::CVE-2026-137940 in pillow==13.0.0 (owner=repo-maintainer, expires=2027-01-09)",
+        "::error title=Unwaived Dependency Advisory::CVE-2099-0001",
+        "{",
+        "  \"exit_code\": 1,",
+        "  \"critical_count\": 1,",
+        "  \"unwaived_ids\": [",
+        "    \"CVE-2099-0001\"",
+        "  ],",
+        "  \"waived_count\": 1,",
+        "  \"waived_details\": [",
+        "    {",
+        "      \"id\": \"CVE-2026-137940\",",
+        "      \"package\": \"pillow\",",
+        "      \"version\": \"13.0.0\",",
+        "      \"owner\": \"repo-maintainer\",",
+        "      \"expires_date\": \"2027-01-09\",",
+        "      \"expires_utc\": \"2027-01-09T23:59:59Z\"",
+        "    }",
+        "  ],",
+        "  \"waived_earliest_expiry_epoch\": 1799539199.0,",
+        "  \"expired_waiver_count\": 0,",
+        "  \"expired_waiver_ids\": []",
+        "}"
+      ],
+      "stderr": ""
+    },
+    {
+      "case": "expired_waiver_matched_fails",
+      "now_utc": "2027-01-10T00:00:00Z",
+      "exit_code": 1,
+      "stdout": [
+        "::error title=Expired Dependency Waiver::Waiver CVE-2026-137940 has expired",
+        "::error title=Unwaived Dependency Advisory::CVE-2026-137940",
+        "{",
+        "  \"exit_code\": 1,",
+        "  \"critical_count\": 1,",
+        "  \"unwaived_ids\": [",
+        "    \"CVE-2026-137940\"",
+        "  ],",
+        "  \"waived_count\": 0,",
+        "  \"waived_details\": [],",
+        "  \"waived_earliest_expiry_epoch\": null,",
+        "  \"expired_waiver_count\": 1,",
+        "  \"expired_waiver_ids\": [",
+        "    \"CVE-2026-137940\"",
+        "  ]",
+        "}"
+      ],
+      "stderr": ""
+    },
+    {
+      "case": "expired_waiver_clean_deps_fails",
+      "now_utc": "2027-01-10T00:00:00Z",
+      "exit_code": 1,
+      "stdout": [
+        "::error title=Expired Dependency Waiver::Waiver CVE-2026-137940 has expired",
+        "{",
+        "  \"exit_code\": 1,",
+        "  \"critical_count\": 0,",
+        "  \"unwaived_ids\": [],",
+        "  \"waived_count\": 0,",
+        "  \"waived_details\": [],",
+        "  \"waived_earliest_expiry_epoch\": null,",
+        "  \"expired_waiver_count\": 1,",
+        "  \"expired_waiver_ids\": [",
+        "    \"CVE-2026-137940\"",
+        "  ]",
+        "}"
+      ],
+      "stderr": ""
+    }
+  ]
+}

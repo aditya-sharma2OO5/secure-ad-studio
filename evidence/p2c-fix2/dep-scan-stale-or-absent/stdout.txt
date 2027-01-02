@@ -1,0 +1,13 @@
+{
+  "alert": "DependencyScanStaleOrAbsent",
+  "label": "DRILL_DEP_SCAN_STATE_ABSENT",
+  "triggered_since_utc": "2027-01-02T13:24:21.224582+00:00",
+  "firing": {
+    "source": "alertmanager_api",
+    "observed_utc": "2027-01-02T13:25:44.010275+00:00",
+    "alertname": "DependencyScanStaleOrAbsent",
+    "state": "active",
+    "startsAt": "2027-01-02T13:25:43.179Z"
+  },
+  "restored_dep_scan_metric": true
+}

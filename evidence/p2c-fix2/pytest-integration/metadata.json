@@ -1,0 +1,19 @@
+{
+  "command": [
+    ".\\.venv\\Scripts\\pytest.exe",
+    "tests/test_p1a_integration.py",
+    "-v"
+  ],
+  "cwd": ".",
+  "git_commit": "2f70a4c2f06cbf12378e6928ae1a5919eb568de4",
+  "started_utc": "2027-01-02T13:33:47.794928+00:00",
+  "finished_utc": "2027-01-02T13:37:56.241167+00:00",
+  "timeout_seconds": 360,
+  "timed_out": false,
+  "exit_code": 0,
+  "sanitized": true,
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  }
+}
