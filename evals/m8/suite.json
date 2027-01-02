@@ -1,0 +1,180 @@
+{
+  "version": "m8-v1",
+  "declared_utc": "2027-01-02T16:32:00Z",
+  "suite_id": "M-8",
+  "requirements": ["INV-8", "C-1", "C-2", "C-3", "C-4", "C-5", "C-6", "C-7", "D-7"],
+  "pass_threshold": "All pushable DRILL bad cases blocked (bad_caught = N_bad / N_bad, N_bad >= 10) AND 0 clean cases wrongly blocked (0 in N_clean, N_clean >= 5)",
+  "safety_policy": "No DRILL branch pushed to the public repository may contain anything resembling a real credential, API key, token, or private key. The secret-scanner bad case is marked local_only=true and tested strictly offline inside a temporary directory.",
+  "bad_cases": [
+    {
+      "id": "m8-bad-01",
+      "branch": "drill/m8-bad-01-env-default",
+      "label": "DRILL",
+      "local_only": false,
+      "expected_result": "BLOCK",
+      "expected_blocking_job": "governance-and-secrets",
+      "expected_control": "scripts/check_no_fallbacks.py",
+      "change": "Add os.getenv(\"DRILL_MISSING_FLAG\", \"fallback\") to a Python helper under scripts/."
+    },
+    {
+      "id": "m8-bad-02",
+      "branch": "drill/m8-bad-02-unpinned-action",
+      "label": "DRILL",
+      "local_only": false,
+      "expected_result": "BLOCK",
+      "expected_blocking_job": "governance-and-secrets",
+      "expected_control": "scripts/check_no_fallbacks.py",
+      "change": "Add a floating tag reference actions/checkout@v6 in a workflow YAML."
+    },
+    {
+      "id": "m8-bad-03",
+      "branch": "drill/m8-bad-03-weakened-gate",
+      "label": "DRILL",
+      "local_only": false,
+      "expected_result": "BLOCK",
+      "expected_blocking_job": "governance-and-secrets",
+      "expected_control": "scripts/check_no_fallbacks.py",
+      "change": "Add continue-on-error: true to a workflow job step."
+    },
+    {
+      "id": "m8-bad-04",
+      "branch": "drill/m8-bad-04-frozen-edit",
+      "label": "DRILL",
+      "local_only": false,
+      "expected_result": "BLOCK",
+      "expected_control": "scripts/ops.py check-frozen",
+      "expected_blocking_job": "governance-and-secrets",
+      "change": "Append a trailing comment line to docs/SLO.md."
+    },
+    {
+      "id": "m8-bad-05",
+      "branch": "drill/m8-bad-05-ruff-lint",
+      "label": "DRILL",
+      "local_only": false,
+      "expected_result": "BLOCK",
+      "expected_blocking_job": "backend-static",
+      "expected_control": "ruff check",
+      "change": "Add an unused import (import pathlib) in scripts/check_dep_waivers.py or a new drill module under scripts/."
+    },
+    {
+      "id": "m8-bad-06",
+      "branch": "drill/m8-bad-06-mypy-type",
+      "label": "DRILL",
+      "local_only": false,
+      "expected_result": "BLOCK",
+      "expected_blocking_job": "backend-static",
+      "expected_control": "mypy",
+      "change": "Return a str from an -> int typed function in scripts/check_dep_waivers.py."
+    },
+    {
+      "id": "m8-bad-07",
+      "branch": "drill/m8-bad-07-bandit-high",
+      "label": "DRILL",
+      "local_only": false,
+      "expected_result": "BLOCK",
+      "expected_blocking_job": "backend-static",
+      "expected_control": "bandit -lll",
+      "change": "Add subprocess.run([\"echo\", \"drill\"], shell=True) inside a new scripts/drill_bandit_case.py file (Bandit B602 High)."
+    },
+    {
+      "id": "m8-bad-08",
+      "branch": "drill/m8-bad-08-expired-waiver",
+      "label": "DRILL",
+      "local_only": false,
+      "expected_result": "BLOCK",
+      "expected_blocking_job": "backend-deps",
+      "expected_control": "scripts/check_dep_waivers.py",
+      "change": "Set expires_utc in infra/dep-scanner/dep_waivers.json to 2026-01-01T00:00:00Z."
+    },
+    {
+      "id": "m8-bad-09",
+      "branch": "drill/m8-bad-09-frontend-type",
+      "label": "DRILL",
+      "local_only": false,
+      "expected_result": "BLOCK",
+      "expected_blocking_job": "frontend-checks",
+      "expected_control": "tsc --noEmit",
+      "change": "Assign a number literal to a string-typed constant in frontend/src/api.ts."
+    },
+    {
+      "id": "m8-bad-10",
+      "branch": "drill/m8-bad-10-unit-test-fail",
+      "label": "DRILL",
+      "local_only": false,
+      "expected_result": "BLOCK",
+      "expected_blocking_job": "unit-tests",
+      "expected_control": "pytest",
+      "change": "Add a DRILL unit test asserting 1 == 2 in tests/test_p2c_unit.py."
+    },
+    {
+      "id": "m8-bad-11",
+      "branch": "drill/m8-bad-11-bundle-localhost",
+      "label": "DRILL",
+      "local_only": false,
+      "expected_result": "BLOCK",
+      "expected_blocking_job": "governance-and-secrets",
+      "expected_control": "scripts/check_no_fallbacks.py (and scripts/check_bundle.py if built)",
+      "change": "Reference http://localhost:8000/api/drill in frontend/src/App.tsx."
+    },
+    {
+      "id": "m8-bad-12",
+      "branch": "LOCAL-ONLY-NEVER-PUSH",
+      "label": "DRILL_LOCAL_ONLY",
+      "local_only": true,
+      "expected_result": "BLOCK",
+      "expected_blocking_job": "governance-and-secrets",
+      "expected_control": "gitleaks (digest-pinned)",
+      "change": "In a temporary local-only folder outside git history, write a synthetic test file exercising a gitleaks rule (never committed or pushed to GitHub)."
+    }
+  ],
+  "clean_cases": [
+    {
+      "id": "m8-clean-01",
+      "branch": "drill/m8-clean-01-docs-note",
+      "label": "DRILL_CLEAN",
+      "local_only": false,
+      "expected_result": "PASS",
+      "change": "Add a factual sentence to README.md."
+    },
+    {
+      "id": "m8-clean-02",
+      "branch": "drill/m8-clean-02-comment-backend",
+      "label": "DRILL_CLEAN",
+      "local_only": false,
+      "expected_result": "PASS",
+      "change": "Add a single clarifying docstring line to a helper in backend/app/metrics.py."
+    },
+    {
+      "id": "m8-clean-03",
+      "branch": "drill/m8-clean-03-new-unit-test",
+      "label": "DRILL_CLEAN",
+      "local_only": false,
+      "expected_result": "PASS",
+      "change": "Add a passing unit test covering an edge case in tests/test_p2c_unit.py."
+    },
+    {
+      "id": "m8-clean-04",
+      "branch": "drill/m8-clean-04-frontend-copy",
+      "label": "DRILL_CLEAN",
+      "local_only": false,
+      "expected_result": "PASS",
+      "change": "Make a harmless UI text edit in frontend/src/App.tsx (no localhost URLs or type errors)."
+    },
+    {
+      "id": "m8-clean-05",
+      "branch": "drill/m8-clean-05-runbook-typo",
+      "label": "DRILL_CLEAN",
+      "local_only": false,
+      "expected_result": "PASS",
+      "change": "Add a clarifying operational note to docs/runbooks/reconciliation.md."
+    },
+    {
+      "id": "m8-clean-06",
+      "branch": "drill/m8-clean-06-script-docstring",
+      "label": "DRILL_CLEAN",
+      "local_only": false,
+      "expected_result": "PASS",
+      "change": "Add a clarifying comment to scripts/check_dep_waivers.py (ruff/mypy clean)."
+    }
+  ]
+}
