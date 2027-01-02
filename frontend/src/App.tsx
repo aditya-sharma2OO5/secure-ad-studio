@@ -77,6 +77,7 @@ export function App() {
   const userRef = useRef<UserMe | null>(null);
   const isMountedRef = useRef(true);
   const refreshRetryTimerRef = useRef<number | null>(null);
+  const initRetryTimerRef = useRef<number | null>(null);
 
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -107,11 +108,29 @@ export function App() {
       window.clearTimeout(refreshRetryTimerRef.current);
       refreshRetryTimerRef.current = null;
     }
+    if (initRetryTimerRef.current !== null) {
+      window.clearTimeout(initRetryTimerRef.current);
+      initRetryTimerRef.current = null;
+    }
   }, []);
 
   const clearErrorFor = useCallback((...sources: ErrorSource[]) => {
     setError((cur) => (cur !== null && sources.includes(cur.source) ? null : cur));
   }, []);
+
+  const handleSessionExpired = useCallback(() => {
+    clearRefreshRetryTimer();
+    setSettlementPending(false);
+    userRef.current = null;
+    setUser(null);
+    setProducts([]);
+    setJobs([]);
+    setCredits(null);
+    setAdminUsers([]);
+    setAdminJobs([]);
+    setAdminAudit([]);
+    setError({ source: "action", message: "Your session expired. Please sign in again." });
+  }, [clearRefreshRetryTimer]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -169,9 +188,13 @@ export function App() {
         await refreshData(activeUser);
         if (!isMountedRef.current || userRef.current?.id !== activeUser.id) return;
         setSettlementPending(false);
-        clearErrorFor(source, "settlement");
+        clearErrorFor("initial", "refresh", "settlement");
       } catch (err: unknown) {
         if (!isMountedRef.current || userRef.current?.id !== activeUser.id) return;
+        if (err instanceof ApiError && err.status === 401) {
+          handleSessionExpired();
+          return;
+        }
         if (err instanceof ApiError && err.status === 429) {
           const waitMs = retryWaitMs(err);
           setError({ source, message: formatRetryMessage(err, waitMs) });
@@ -183,12 +206,11 @@ export function App() {
         setError({ source, message: errorMessage(err) });
       }
     },
-    [clearErrorFor, clearRefreshRetryTimer, refreshData]
+    [clearErrorFor, clearRefreshRetryTimer, handleSessionExpired, refreshData]
   );
 
   useEffect(() => {
     let active = true;
-    let initTimer: number | null = null;
 
     const loadInitial = async () => {
       try {
@@ -207,7 +229,7 @@ export function App() {
         } else if (err instanceof ApiError && err.status === 429) {
           const waitMs = retryWaitMs(err);
           setError({ source: "initial", message: formatRetryMessage(err, waitMs) });
-          initTimer = window.setTimeout(() => {
+          initRetryTimerRef.current = window.setTimeout(() => {
             void loadInitial();
           }, waitMs);
         } else {
@@ -221,8 +243,9 @@ export function App() {
     void loadInitial();
     return () => {
       active = false;
-      if (initTimer !== null) {
-        window.clearTimeout(initTimer);
+      if (initRetryTimerRef.current !== null) {
+        window.clearTimeout(initRetryTimerRef.current);
+        initRetryTimerRef.current = null;
       }
     };
   }, [clearErrorFor, refreshWithRetry]);
@@ -257,6 +280,10 @@ export function App() {
         schedule(POLL_MS);
       } catch (err: unknown) {
         if (cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          handleSessionExpired();
+          return;
+        }
         if (err instanceof ApiError && err.status === 429) {
           const waitMs = retryWaitMs(err);
           setError({ source: "poll", message: formatRetryMessage(err, waitMs) });
@@ -275,7 +302,7 @@ export function App() {
         window.clearTimeout(timerId);
       }
     };
-  }, [user, hasActiveJobs, clearErrorFor]);
+  }, [user, hasActiveJobs, clearErrorFor, handleSessionExpired]);
 
   useEffect(() => {
     if (user === null || !settlementPending) return;
@@ -291,6 +318,10 @@ export function App() {
         setSettlementPending(false);
       } catch (err: unknown) {
         if (cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          handleSessionExpired();
+          return;
+        }
         if (err instanceof ApiError && err.status === 429) {
           const waitMs = retryWaitMs(err);
           setError({ source: "settlement", message: formatRetryMessage(err, waitMs) });
@@ -313,7 +344,7 @@ export function App() {
         window.clearTimeout(timerId);
       }
     };
-  }, [user, settlementPending, refreshSettlementData, clearErrorFor]);
+  }, [user, settlementPending, refreshSettlementData, clearErrorFor, handleSessionExpired]);
 
   async function handleAuthSubmit(ev: FormEvent) {
     ev.preventDefault();
